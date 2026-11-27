@@ -52,6 +52,5 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 
 ## Open before the chunks that need them
 
-- **Minimum note size** (before chunk 3): round 4 said 180×120, DESIGN.md says 200×160.
 - **Dashboard width with the editor pane** (before chunk 7): DESIGN.md's 720px minimum leaves the list very narrow next to a 320px pane and the 196px sidebar.
 - **Mica** (before chunk 7): keep it or drop it from DESIGN.md.
