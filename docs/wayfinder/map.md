@@ -41,6 +41,7 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [Export and import formats](tickets/export-import.md): Markdown per note (export only) and a JSON backup that can be restored
 - [Where app updates are published](tickets/updater-hosting.md): GitHub Releases from the public repo, built by a GitHub Action
 - [Measure 30 note windows](tickets/webview-ram-spike.md): ~68 MB + ~19 MB per note (438 MB at 20); Low cuts RAM in use to near zero but only pages it out
+- [Commit to one webview per note?](tickets/one-webview-per-note.md): yes; Low on unfocused notes, hidden notes have no window
 - [What happens on first launch](tickets/first-run.md): welcome window with the hotkey, opt-in start-on-boot, one sample note
 
 ## Not yet specified
