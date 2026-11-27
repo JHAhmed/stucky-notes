@@ -1,0 +1,708 @@
+---
+version: alpha
+name: Stucky-design-system
+description: 'Light skeuomorphism for a Windows 11 sticky-notes app and its landing page. Graphite colours (true neutral greys, near-black ink, one marigold accent) on a Porcelain build: a grey window base, white content cards lifted on soft shadows, and controls with a 1px top highlight so they read as pressable. Light and dark are both first-class. Google Sans Flex carries every piece of interface text, Parkinsans carries the big headlines and the text inside notes, and Boldonse is the wordmark and nothing else. Every icon is a MageIcon.'
+
+colors:
+  canvas: '#f3f3f5'
+  surface: '#ffffff'
+  surface-sunken: '#f6f6f7'
+  raised-top: '#ffffff'
+  raised-bottom: '#f4f4f6'
+  fill: '#ececef'
+  backdrop: '#e6e6e9'
+  ink: '#111113'
+  ink-muted: '#55575e'
+  ink-subtle: '#6a6c73'
+  ink-disabled: '#8b8d94'
+  hairline: '#e6e6e9'
+  hairline-strong: '#d6d6db'
+  highlight: 'rgba(255,255,255,0.95)'
+  shade: 'rgba(17,17,19,0.06)'
+  accent: '#f6bd48'
+  accent-bottom: '#e8a526'
+  accent-edge: '#d4961c'
+  accent-ink: '#946405'
+  on-accent: '#1d1503'
+  focus-ring: '#946405'
+  danger: '#c93a3a'
+  success: '#25844a'
+  scrim: 'rgba(17,17,19,0.32)'
+
+colors-dark:
+  canvas: '#0c0c0e'
+  surface: '#131417'
+  surface-sunken: '#0e0f11'
+  raised-top: '#212226'
+  raised-bottom: '#1a1b1e'
+  fill: '#1a1b1f'
+  backdrop: '#050506'
+  ink: '#f1f1f2'
+  ink-muted: '#a0a2a8'
+  ink-subtle: '#82858c'
+  ink-disabled: '#5f6269'
+  hairline: '#222327'
+  hairline-strong: '#303237'
+  highlight: 'rgba(255,255,255,0.06)'
+  shade: 'rgba(0,0,0,0.35)'
+  accent: '#f6bd48'
+  accent-bottom: '#e5a52a'
+  accent-edge: '#c98f1c'
+  accent-ink: '#f4b740'
+  on-accent: '#1d1503'
+  focus-ring: '#f4b740'
+  danger: '#f07a7a'
+  success: '#4cc67c'
+  scrim: 'rgba(0,0,0,0.55)'
+
+note-colors:
+  yellow: { paper: '#fde68a', paper-dark: '#3a3218' }
+  mint: { paper: '#bbf7d0', paper-dark: '#183528' }
+  sky: { paper: '#bae6fd', paper-dark: '#16303f' }
+  pink: { paper: '#fbcfe8', paper-dark: '#3d1f30' }
+  lilac: { paper: '#ddd6fe', paper-dark: '#29243f' }
+  peach: { paper: '#fed7aa', paper-dark: '#3d2818' }
+  note-ink: '#2a2516'
+  note-ink-dark: '#f1ece0'
+
+typography:
+  wordmark-sm:
+    fontFamily: Boldonse
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.0
+    letterSpacing: -0.12px
+  wordmark-md:
+    fontFamily: Boldonse
+    fontSize: 18px
+    fontWeight: 400
+    lineHeight: 1.0
+    letterSpacing: -0.18px
+  display-xl:
+    fontFamily: Parkinsans
+    fontSize: 64px
+    fontWeight: 600
+    lineHeight: 1.05
+    letterSpacing: -1.9px
+  display-lg:
+    fontFamily: Parkinsans
+    fontSize: 44px
+    fontWeight: 600
+    lineHeight: 1.10
+    letterSpacing: -1.2px
+  display-md:
+    fontFamily: Parkinsans
+    fontSize: 30px
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: -0.7px
+  headline:
+    fontFamily: Google Sans Flex
+    fontSize: 22px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.3px
+  subhead:
+    fontFamily: Google Sans Flex
+    fontSize: 17px
+    fontWeight: 400
+    lineHeight: 1.50
+    letterSpacing: -0.1px
+  body-lg:
+    fontFamily: Google Sans Flex
+    fontSize: 15px
+    fontWeight: 400
+    lineHeight: 1.55
+    letterSpacing: 0
+  title:
+    fontFamily: Google Sans Flex
+    fontSize: 17px
+    fontWeight: 600
+    lineHeight: 1.30
+    letterSpacing: -0.25px
+  body:
+    fontFamily: Google Sans Flex
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: 0
+  body-strong:
+    fontFamily: Google Sans Flex
+    fontSize: 13px
+    fontWeight: 500
+    lineHeight: 1.45
+    letterSpacing: 0
+  caption:
+    fontFamily: Google Sans Flex
+    fontSize: 11.5px
+    fontWeight: 400
+    lineHeight: 1.40
+    letterSpacing: 0
+  label:
+    fontFamily: Google Sans Flex
+    fontSize: 11.5px
+    fontWeight: 600
+    lineHeight: 1.30
+    letterSpacing: 0
+  button:
+    fontFamily: Google Sans Flex
+    fontSize: 12.5px
+    fontWeight: 500
+    lineHeight: 1.20
+    letterSpacing: 0
+  button-lg:
+    fontFamily: Google Sans Flex
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.20
+    letterSpacing: 0
+  kbd:
+    fontFamily: Google Sans Flex
+    fontSize: 11px
+    fontWeight: 500
+    lineHeight: 1.0
+    letterSpacing: 0
+  note-body:
+    fontFamily: Parkinsans
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.50
+    letterSpacing: 0
+
+rounded:
+  xs: 4px
+  sm: 6px
+  md: 8px
+  lg: 12px
+  xl: 14px
+  pill: 9999px
+
+spacing:
+  xxs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
+  section: 96px
+
+components:
+  button-primary:
+    backgroundColor: 'linear-gradient({colors.accent}, {colors.accent-bottom})'
+    textColor: '{colors.on-accent}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
+    height: 32px
+  button-secondary:
+    backgroundColor: 'linear-gradient({colors.raised-top}, {colors.raised-bottom})'
+    textColor: '{colors.ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
+    height: 32px
+  button-danger:
+    backgroundColor: 'linear-gradient({colors.raised-top}, {colors.raised-bottom})'
+    textColor: '{colors.danger}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 0 12px
+    height: 32px
+  icon-button:
+    backgroundColor: transparent
+    textColor: '{colors.ink-subtle}'
+    rounded: '{rounded.sm}'
+    size: 28px
+  segmented-track:
+    backgroundColor: '{colors.surface-sunken}'
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: 2px
+  segmented-option-selected:
+    backgroundColor: 'linear-gradient({colors.raised-top}, {colors.raised-bottom})'
+    textColor: '{colors.ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.sm}'
+    padding: 5px 10px
+  switch:
+    backgroundColor: '{colors.hairline-strong}'
+    rounded: '{rounded.pill}'
+    size: 36px x 20px
+  switch-on:
+    backgroundColor: 'linear-gradient({colors.accent}, {colors.accent-bottom})'
+    rounded: '{rounded.pill}'
+  text-input:
+    backgroundColor: '{colors.surface-sunken}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+    padding: 0 10px
+    height: 34px
+  kbd:
+    backgroundColor: 'linear-gradient({colors.raised-top}, {colors.raised-bottom})'
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.kbd}'
+    rounded: 5px
+    padding: 3px 6px
+  nav-item:
+    backgroundColor: transparent
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+    padding: 0 10px
+    height: 34px
+  nav-item-selected:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+  content-card:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.lg}'
+    padding: 18px 20px
+  settings-group:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.lg}'
+  settings-row:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body-strong}'
+    padding: 12px 14px
+  note-row:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    height: 44px
+    padding: 0 20px
+  popover:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.lg}'
+    padding: 6px
+  dialog:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.xl}'
+    padding: 24px
+  note-window:
+    backgroundColor: '{note-colors.<color>.paper}'
+    textColor: '{note-colors.note-ink}'
+    typography: '{typography.note-body}'
+    rounded: '{rounded.md}'
+  note-header:
+    backgroundColor: transparent
+    textColor: '{note-colors.note-ink}'
+    height: 32px
+    padding: 0 4px 0 10px
+  note-header-button:
+    backgroundColor: transparent
+    textColor: '{note-colors.note-ink}'
+    rounded: '{rounded.sm}'
+    size: 24px
+  checklist-item:
+    textColor: '{note-colors.note-ink}'
+    typography: '{typography.note-body}'
+    padding: 2px 0
+  landing-nav:
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.body-lg}'
+    height: 60px
+  landing-hero:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.display-xl}'
+    rounded: '{rounded.xl}'
+    padding: 48px
+  product-frame:
+    backgroundColor: '{colors.canvas}'
+    rounded: '{rounded.xl}'
+    padding: 0
+  feature-card:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body-lg}'
+    rounded: '{rounded.lg}'
+    padding: 24px
+  footer:
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink-subtle}'
+    typography: '{typography.caption}'
+    padding: 64px 32px
+---
+
+## Overview
+
+Stucky is a sticky-notes app for Windows 11. The interface around the notes (the Dashboard, Settings, the first-run welcome window) and the landing page share one system, described here. The notes themselves follow the same foundations with a few rules of their own, in [Note windows](#note-windows).
+
+The look is **light skeuomorphism**: flat colour, but every lifted surface carries a soft shadow and a 1px highlight along its top edge, and every control has a faint top-to-bottom gradient. Things look pressable without looking like plastic. It sits between the warm, lifted cards of tools like Duplicati and Cloudflare's dashboard and the dense, neutral precision of Linear.
+
+The palette is **Graphite**: true neutral greys with no blue or warm cast, near-black ink, and a single **marigold** accent (`{colors.accent}` #f6bd48) that ties the chrome to the idea of a paper note. Marigold fills always carry dark text (`{colors.on-accent}`), never white.
+
+The structure is **Porcelain**: a grey window base (`{colors.canvas}`) with the working area on a white card (`{colors.surface}`) lifted on a soft shadow. Navigation lives on the base, content lives on the card.
+
+**Key characteristics**
+
+- Light and dark are equal. Every colour token in `colors` has a twin with the same name in `colors-dark`.
+- One accent, marigold. It marks the primary action, the "On top" pin, a switch that is on, and keyboard focus.
+- Depth comes from soft shadows plus a 1px top highlight. No hard borders as the only separation on raised things.
+- Three typefaces with strict jobs: Google Sans Flex for interface text, Parkinsans for big headlines and note text, Boldonse for the wordmark.
+- Every icon is a MageIcon. No Unicode symbols, no emoji.
+- The notes bring the colour. The chrome stays neutral so six note colours never fight it.
+
+## Colors
+
+### Surfaces
+
+- **Canvas** (`{colors.canvas}`): the window base behind the sidebar and around the content card. Also the landing page background.
+- **Surface** (`{colors.surface}`): content cards, settings groups, popovers, dialogs, the selected nav item.
+- **Surface sunken** (`{colors.surface-sunken}`): inside of text inputs, search fields and segmented-control tracks.
+- **Raised top / raised bottom** (`{colors.raised-top}` → `{colors.raised-bottom}`): the vertical gradient on secondary buttons, keys and the selected segment.
+- **Fill** (`{colors.fill}`): neutral hover and pressed state for rows and ghost buttons.
+- **Backdrop** (`{colors.backdrop}`): behind product frames on the landing page, standing in for a desktop.
+
+### Text
+
+- **Ink** (`{colors.ink}`): headings, note titles in the list, setting names, button labels.
+- **Ink muted** (`{colors.ink-muted}`): secondary text, unselected nav items, body copy on the landing page. 7.2:1 on surface.
+- **Ink subtle** (`{colors.ink-subtle}`): captions, timestamps, counts, placeholder text, setting descriptions. Tuned to pass 4.5:1 on both surface and canvas.
+- **Ink disabled** (`{colors.ink-disabled}`): disabled controls only. It fails 4.5:1 on purpose, so never use it for text someone needs to read.
+
+### Lines and light
+
+- **Hairline** (`{colors.hairline}`): 1px dividers between rows and around cards.
+- **Hairline strong** (`{colors.hairline-strong}`): borders on buttons, keys and the switch track when off.
+- **Highlight** (`{colors.highlight}`): the 1px inset line along the top edge of anything raised. Nearly white in light mode, 6% white in dark mode.
+- **Shade** (`{colors.shade}`): the colour of soft shadows and inset shadows.
+
+### Accent
+
+- **Accent** (`{colors.accent}` → `{colors.accent-bottom}`, edged with `{colors.accent-edge}`): primary buttons, the switch when on. Fills only.
+- **Accent ink** (`{colors.accent-ink}`): the accent where it must read as text or a line: the "On top" pin icon, links in the interface, the focus ring. In light mode it is a darker amber (#946405, 5.1:1 on white) because marigold itself is too pale to read on white.
+- **On accent** (`{colors.on-accent}`): text and icons on a marigold fill. 10.6:1.
+
+### Semantic
+
+- **Danger** (`{colors.danger}`): "Delete forever", "Empty Trash" and destructive confirmations. Used as text or icon colour on a neutral button, never as a fill.
+- **Success** (`{colors.success}`): rare confirmations such as "Backup saved". Text and icon only.
+- Semantic colours don't count as accents.
+
+## Typography
+
+### Families
+
+| Role              | Family               | Fallback stack                                                | Where                                                                                                                                                |
+| ----------------- | -------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interface         | **Google Sans Flex** | `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif` | Every piece of app text: Dashboard, Settings, menus, dialogs, buttons, the note header's tooltips. Landing page body, nav, buttons and H3 and below. |
+| Display and notes | **Parkinsans**       | `"Google Sans Flex", "Segoe UI", sans-serif`                  | Landing page H1 and H2, the welcome window's heading, and the text inside every note.                                                                |
+| Wordmark          | **Boldonse**         | `"Arial Black", sans-serif`                                   | The word "Stucky" and nothing else.                                                                                                                  |
+
+All three are on Google Fonts under open licences. **The app bundles them**: ship the woff2 files with the app (for example in `static/fonts/`, with each licence file beside them) and load them with `@font-face`. The app works offline, so it never fetches fonts from Google at runtime. The landing page may load them from Google Fonts or self-host the same files.
+
+Parkinsans has a slightly playful character. It earns its place in large headlines and inside notes, where personality is welcome. It stays out of the Dashboard and Settings, where people scan lists and labels.
+
+### Hierarchy
+
+| Token                      | Family           | Size   | Weight | Line height | Tracking | Use                                                   |
+| -------------------------- | ---------------- | ------ | ------ | ----------- | -------- | ----------------------------------------------------- |
+| `{typography.display-xl}`  | Parkinsans       | 64px   | 600    | 1.05        | -1.9px   | Landing hero H1                                       |
+| `{typography.display-lg}`  | Parkinsans       | 44px   | 600    | 1.10        | -1.2px   | Landing section H2                                    |
+| `{typography.display-md}`  | Parkinsans       | 30px   | 600    | 1.15        | -0.7px   | Welcome window heading; landing H2 on phones          |
+| `{typography.headline}`    | Google Sans Flex | 22px   | 600    | 1.25        | -0.3px   | Landing H3, feature card titles, dialog titles        |
+| `{typography.subhead}`     | Google Sans Flex | 17px   | 400    | 1.50        | -0.1px   | Landing hero lead paragraph                           |
+| `{typography.body-lg}`     | Google Sans Flex | 15px   | 400    | 1.55        | 0        | Landing body copy                                     |
+| `{typography.title}`       | Google Sans Flex | 17px   | 600    | 1.30        | -0.25px  | App pane titles ("Notes", "Trash", "Settings")        |
+| `{typography.body}`        | Google Sans Flex | 13px   | 400    | 1.45        | 0        | Default app text, note rows                           |
+| `{typography.body-strong}` | Google Sans Flex | 13px   | 500    | 1.45        | 0        | Setting names, emphasised labels                      |
+| `{typography.caption}`     | Google Sans Flex | 11.5px | 400    | 1.40        | 0        | Timestamps, counts, setting descriptions, layer chips |
+| `{typography.label}`       | Google Sans Flex | 11.5px | 600    | 1.30        | 0        | Settings group labels ("General", "Backup")           |
+| `{typography.button}`      | Google Sans Flex | 12.5px | 500    | 1.20        | 0        | App buttons and segmented options                     |
+| `{typography.button-lg}`   | Google Sans Flex | 14px   | 500    | 1.20        | 0        | Landing page buttons                                  |
+| `{typography.kbd}`         | Google Sans Flex | 11px   | 500    | 1.0         | 0        | Hotkey keys (Ctrl, Alt, N)                            |
+| `{typography.note-body}`   | Parkinsans       | 14px   | 400    | 1.50        | 0        | All text inside a note                                |
+| `{typography.wordmark-sm}` | Boldonse         | 12px   | 400    | 1.0         | -0.12px  | Wordmark at the top of the app sidebar                |
+| `{typography.wordmark-md}` | Boldonse         | 18px   | 400    | 1.0         | -0.18px  | Wordmark in the landing nav and footer                |
+
+### Principles
+
+- Use `font-variant-numeric: tabular-nums` wherever digits line up: counts, timestamps, sizes.
+- Headings get `text-wrap: balance`.
+- Weights stop at 600. Nothing in the system uses 700 or heavier, apart from Boldonse, which only has one weight.
+- Group labels in Settings are sentence case, not uppercase.
+- The wordmark appears once per window and once per landing page. It never sits in a sentence and is never restyled.
+
+## Icons
+
+**Every icon comes from MageIcons**, the `mage` set on Iconify (1,042 icons, outline style at a 1.5px stroke on a 24px grid, with `-fill` variants).
+
+- **No Unicode symbols and no emoji**, anywhere in the app or on the landing page. That includes ×, ✓, ✕, →, ←, •, ·, ★, ⌘, ▶ and arrows of any kind. If you need a glyph, it is a MageIcon. Separators are spacing or a hairline, not a middle dot.
+- **The one exception** is window chrome that Windows draws itself, such as the minimise, maximise and close buttons of a native title bar.
+- **Implementation**: `unplugin-icons` with `@iconify-json/mage`, so icons compile into the bundle as Svelte components and nothing is fetched at runtime. Usage: `import PinIcon from '~icons/mage/pin'`.
+- **Sizes**: 16px in the app (14px inside chips and the note header's compact states), 20px on landing feature cards. The stroke stays at the set's 1.5px; never scale an icon to change its weight.
+- **Colour**: always `currentColor`, inheriting from text tokens. Icons beside text use the same colour as that text, or one step quieter (`{colors.ink-subtle}`).
+- **Outline at rest, fill for "on"**: use the outline icon by default and its `-fill` twin only to show an active state, such as `pin-fill` for a note that stays on top.
+- **Missing icon**: pick the nearest MageIcon that reads correctly. If nothing fits, stop and ask. Never draw a custom SVG or borrow from another set.
+
+### Icon map
+
+| Meaning                        | MageIcon                         |
+| ------------------------------ | -------------------------------- |
+| Notes (nav), text note         | `note-text`                      |
+| Checklist note                 | `checklist-note`                 |
+| Trash (nav), move to Trash     | `trash`                          |
+| Empty Trash, delete forever    | `trash-2`                        |
+| Restore from Trash             | `reload-reverse`                 |
+| Settings                       | `settings`                       |
+| Search                         | `search`                         |
+| Visible / show                 | `eye`                            |
+| Hidden / hide                  | `eye-off`                        |
+| On top (active)                | `pin-fill`                       |
+| On top (inactive, note header) | `pin`                            |
+| On desktop                     | `stack`                          |
+| New note                       | `plus`                           |
+| Hide note (note header)        | `multiply`                       |
+| More actions                   | `dots-horizontal`                |
+| Note colour                    | `color-swatch`                   |
+| Hotkey                         | `keyboard`                       |
+| Start with Windows             | `clock`                          |
+| Theme                          | `sun` / `moon`                   |
+| Export                         | `file-download`                  |
+| Import / restore backup        | `file-upload`                    |
+| Checked                        | `check`                          |
+| Disclosure                     | `chevron-down` / `chevron-right` |
+
+## Layout
+
+### Spacing
+
+- Base unit 4px. Tokens: `{spacing.xxs}` 4 · `{spacing.xs}` 8 · `{spacing.sm}` 12 · `{spacing.md}` 16 · `{spacing.lg}` 24 · `{spacing.xl}` 32 · `{spacing.xxl}` 48 · `{spacing.section}` 96.
+- Lay out siblings with flex or grid and `gap`, not per-element margins.
+
+### App windows
+
+- **Dashboard**: a 196px sidebar on `{colors.canvas}` (wordmark, nav, then "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with an 8px gap to the window's right and bottom edges.
+- **Settings**: a single column on `{colors.canvas}` with `settings-group` cards, each preceded by a `{typography.label}` group label. Max width 560px.
+- **Welcome window**: centred column, `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch`, and one primary button.
+- The Dashboard and Settings use the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. Note windows are frameless (see below).
+
+### Landing page
+
+- Content max width 1200px with a 16px minimum side gutter (`max(16px, env(safe-area-inset-left))`).
+- Sections are separated by `{spacing.section}` 96px, 64px on phones.
+- The hero leads with the product: a `product-frame` showing the Dashboard beside a few real notes on a desktop backdrop.
+- Feature cards go 3-up at desktop, 2-up below 1024px and 1-up below 768px.
+
+## Elevation and depth
+
+Depth is soft shadow plus a 1px top highlight. Values below are for light mode; dark mode uses the same recipes with the `colors-dark` tokens, where `{colors.highlight}` drops to 6% white and `{colors.shade}` gets darker.
+
+| Level          | Recipe                                                                                                                                                       | Used on                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Sunken         | `inset 0 1px 2px {shade}`, 1px `{hairline}` border, `{surface-sunken}` fill                                                                                  | Text inputs, search, segmented tracks, switch track |
+| Flat           | No shadow                                                                                                                                                    | Text on canvas, sidebar, note rows                  |
+| Raised control | Raised gradient, 1px `{hairline-strong}` border, `inset 0 1px 0 {highlight}, 0 1px 2px {shade}`                                                              | Secondary buttons, keys, selected segment           |
+| Card           | `{surface}` fill, `0 0 0 1px {hairline}, 0 1px 3px {shade}, inset 0 1px 0 {highlight}`                                                                       | Content card, settings groups, selected nav item    |
+| Floating       | `0 0 0 1px {hairline}, 0 1px 2px {shade}, 0 12px 32px -8px rgba(17,17,19,0.14)`                                                                              | Popovers, menus, dialogs, landing product frames    |
+| Primary        | Marigold gradient, 1px `{accent-edge}` border, `inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 2px rgba(160,105,10,0.35), 0 4px 10px -4px rgba(200,140,20,0.5)` | Primary buttons                                     |
+| Focus          | 2px `{focus-ring}` outline, 2px offset                                                                                                                       | Every focusable element on keyboard focus           |
+
+### Translucency (optional, careful)
+
+A little of Windows 11's Mica is allowed in one place: the Dashboard and Settings window base.
+
+- Apply real Mica through Tauri's window effects (`windowEffects: { effects: ["mica"] }` on a transparent window) and paint `{colors.canvas}` at about 72% opacity in light mode and 60% in dark, so a faint tint of the wallpaper shows through the sidebar and around the card.
+- The content card, settings groups, popovers and dialogs stay **fully opaque**. Text never sits on a translucent surface.
+- Notes are never translucent.
+- When Windows has transparency effects turned off, or the effect isn't available, fall back to the solid `{colors.canvas}`. The design has to look finished without it.
+- On the landing page, the only translucency is a sticky nav with `backdrop-filter: blur(12px)` over `{colors.canvas}` at 85%.
+- No other glass, frosted cards or blurred gradients.
+
+## Shapes
+
+| Token            | Value  | Use                                                            |
+| ---------------- | ------ | -------------------------------------------------------------- |
+| `{rounded.xs}`   | 4px    | Swatches in the note list, tiny chips                          |
+| `{rounded.sm}`   | 6px    | Icon buttons, segmented options, note header buttons           |
+| `{rounded.md}`   | 8px    | Buttons, inputs, nav items, segmented tracks, **note windows** |
+| `{rounded.lg}`   | 12px   | Content card, settings groups, popovers, feature cards         |
+| `{rounded.xl}`   | 14px   | Dialogs, landing hero card, product frames                     |
+| `{rounded.pill}` | 9999px | Switch track and thumb only                                    |
+
+Buttons are never pill-shaped. Nested corners shrink: a control inside a card uses a smaller radius than the card.
+
+## Components
+
+### Buttons
+
+- **`button-primary`**: marigold gradient with dark text. One per view at most: "New note", "Download for Windows", the confirm button of a dialog. Hover lightens by moving the gradient one step lighter; pressed swaps the gradient direction and drops the outer shadow.
+- **`button-secondary`**: the raised neutral button. Everything that isn't the main action: "Export", "Import", "Cancel".
+- **`button-danger`**: a secondary button with `{colors.danger}` text and icon, for "Empty Trash" and "Delete forever". Always followed by a confirmation `dialog`.
+- **`icon-button`**: 28px square, transparent, icon in `{colors.ink-subtle}`. On hover it takes the raised-control treatment. Every icon button has an `aria-label` and a tooltip.
+- Height 32px in the app, 38px on the landing page (`{typography.button-lg}`, padding 0 16px).
+
+### Inputs and choices
+
+- **`text-input`** and search: sunken. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right.
+- **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
+- **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow.
+- **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
+
+### Navigation
+
+- **`nav-item`**: 34px tall, icon plus label plus an optional count on the right in `{typography.caption}`.
+- **`nav-item-selected`**: lifts onto `{colors.surface}` with the card shadow. No accent colour, no indicator bar.
+
+### Dashboard
+
+- **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, the view's segmented filter.
+- **`note-row`**: 44px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
+- **Swatches** always use the note's light `paper` colour, in both themes, so a note's colour is recognisable at a glance.
+- **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
+- **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
+- **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
+- **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
+
+### Settings
+
+- **`settings-group`**: a card holding rows divided by hairlines.
+- **`settings-row`**: 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right.
+
+### Popovers, menus and dialogs
+
+- **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills.
+- **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the primary (or danger) action last.
+
+### Landing page
+
+- **`landing-nav`**: wordmark left (`{typography.wordmark-md}`), a few links in `{colors.ink-muted}`, "Download for Windows" as `button-primary` on the right.
+- **`landing-hero`**: `{typography.display-xl}` Parkinsans headline, `{typography.subhead}` lead, primary and secondary buttons, then the product.
+- **`product-frame`**: real screenshots or live renders of the app, at `{rounded.xl}` with the floating shadow, on `{colors.backdrop}`. Never mock up a fake UI that the app doesn't have.
+- **`feature-card`**: card level, a 20px MageIcon, a `{typography.headline}` title and one or two sentences.
+- **`footer`**: wordmark, a short link grid in `{colors.ink-subtle}`, the licence and repo link.
+
+## Note windows
+
+Notes are the product. They share the foundations above (icons, focus ring, motion, theme setting) and add their own paper, type and chrome.
+
+### Paper colours
+
+Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
+
+| Colour           | Light paper | Dark paper |
+| ---------------- | ----------- | ---------- |
+| Yellow (default) | #fde68a     | #3a3218    |
+| Mint             | #bbf7d0     | #183528    |
+| Sky              | #bae6fd     | #16303f    |
+| Pink             | #fbcfe8     | #3d1f30    |
+| Lilac            | #ddd6fe     | #29243f    |
+| Peach            | #fed7aa     | #3d2818    |
+
+- Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is above 10:1.
+- Note colours are separate from the interface accent. Never use marigold `{colors.accent}` as a note colour, and never use a note colour in the chrome.
+- Secondary text inside a note (sub-task text, the checked state) is note ink at 60% opacity, not a grey token.
+
+### The window
+
+- Frameless and transparent; the note itself is a CSS shape with `{rounded.md}` 8px corners, matching Windows 11.
+- Edge and depth: `0 0 0 1px rgba(0,0,0,0.08)` so a note holds its shape on any wallpaper, an inner top highlight of `inset 0 1px 0 rgba(255,255,255,0.5)` (6% white on dark paper), and a tight shadow `0 2px 4px rgba(0,0,0,0.10), 0 8px 16px -8px rgba(0,0,0,0.25)` kept inside a small transparent margin.
+- Never translucent, never blurred, never tilted. The rotated notes on the landing page are illustration only.
+
+### Header
+
+- **`note-header`**: 32px, also the drag region. Left to right: the kind toggle (`note-text` / `checklist-note`), then on the right the colour button (`color-swatch`), the layer pin, and hide (`multiply`).
+- **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
+- **`note-header-button`**: 24px square, 16px icon, note ink at 55% opacity at rest, 100% with an 8% note-ink fill on hover.
+- The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
+- Delete lives in the `dots-horizontal` menu or the Dashboard, never as a one-click header button. Hide (`multiply`) is safe because hidden notes stay in the Dashboard.
+
+### Body
+
+- All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Padding 4px 14px 14px under the header.
+- **Text notes**: plain paragraphs. No headings, bold or font-size controls.
+- **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 60% opacity with a line-through.
+- **Sub-tasks**: one level only, indented 24px.
+- **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue.
+- Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app.
+
+### Customisation
+
+- **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, the current one ringed in note ink with a `check` on top. Each swatch has its colour name as its label.
+- **Layer mode**: the header pin toggles it; the default for new notes is set in Settings.
+- **Kind**: the header toggle switches between Text and Checklist.
+- Any further note customisation (text size, for example) is added to this section before it is built.
+
+## Motion
+
+- Hover and press: 120ms ease-out on colour, background and shadow.
+- Popovers and menus: 160ms, fade plus 4px rise in, 100ms fade out.
+- Note header buttons: 150ms fade.
+- Switch thumb: 150ms ease-out.
+- Nothing bounces, and nothing animates on page load in the app.
+- Under `prefers-reduced-motion: reduce`, keep the colour changes and drop the movement.
+
+## Do's and Don'ts
+
+### Do
+
+- Put working content on a `{colors.surface}` card and navigation on `{colors.canvas}`.
+- Give every raised thing its 1px top highlight.
+- Keep marigold scarce: the primary action, the on-top pin in lists, a switch that is on, and focus.
+- Use `{colors.accent-ink}` wherever the accent has to be readable as text or a line on a light background.
+- Check both themes for every screen.
+- Use Google Sans Flex for all interface text and Parkinsans only for the headings and notes listed above.
+
+### Don't
+
+- Don't use emoji or Unicode symbols as icons, bullets, separators or decoration.
+- Don't use icons from any set other than MageIcons, and don't draw custom ones.
+- Don't put white text on marigold.
+- Don't add a second accent colour or use a note colour in the chrome.
+- Don't use Parkinsans in the Dashboard, Settings, menus or buttons.
+- Don't use Boldonse for anything except the wordmark.
+- Don't pill-round buttons.
+- Don't use translucency anywhere except the window base described above.
+- Don't use pure #000000 or #ffffff as a dark-mode surface or text colour.
+- Don't use gradients as decoration. The only gradients are the subtle ones on controls and the primary button.
+
+## Responsive behaviour
+
+The app windows are desktop-only but resizable:
+
+- Dashboard minimum size 720 × 480. Below 860px wide, the layer chip collapses to its icon and the time column hides.
+- Settings minimum width 420px; rows wrap the control below the text under 480px.
+- Notes have a minimum size of 200 × 160.
+
+The landing page:
+
+| Width    | Changes                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1200px | Full layout                                                                                                         |
+| < 1024px | Feature cards 2-up                                                                                                  |
+| < 768px  | Nav links collapse into a menu; feature cards 1-up; `display-xl` scales to about 40px, `display-lg` to `display-md` |
+| < 480px  | Single column, hero product frame scrolls horizontally inside its own container                                     |
+
+Tap targets on the landing page are at least 40px tall.
+
+## Iteration guide
+
+1. Theme switching: the Settings theme choice sets `data-theme="light"` or `data-theme="dark"` on `<html>`; "System" removes it and lets `prefers-color-scheme` decide. Define every `colors` token on `:root`, and the `colors-dark` values under both `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` and `:root[data-theme="dark"]`.
+2. Map the tokens into Tailwind v4's `@theme` in `src/routes/layout.css` (for example `--color-canvas: var(--canvas);`, `--font-ui: "Google Sans Flex", …`, `--radius-md: 8px`), so components use classes like `bg-canvas` and `rounded-md` instead of raw values.
+3. Build one component at a time and name it by its `components:` key.
+4. Before adding a surface, decide which elevation level it lives on.
+5. New variants get their own entry under `components:`.
+6. Add any new icon to the icon map above.
+
+## Known gaps
+
+- Form validation and error states for inputs aren't designed yet. Start from `{colors.danger}` text under the field and a danger-coloured border.
+- Toasts and inline notifications aren't designed yet.
+- The Mica tint opacities are starting values and need checking against real wallpapers.
+- Note text size is not a Phase 1 option. If it becomes one, add it under Note windows first.

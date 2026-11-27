@@ -2,7 +2,7 @@
 	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
 	"productName": "Stucky Notes",
 	"version": "0.1.0",
-	"identifier": "com.stuckynotes.desktop",
+	"identifier": "studio.wurks.stuckynotes",
 	"build": {
 		"frontendDist": "../build",
 		"devUrl": "http://localhost:1420",

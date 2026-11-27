@@ -1,0 +1,19 @@
+---
+title: Behaviour details before the build plan
+type: grilling
+status: closed
+assignee:
+blocked_by: []
+---
+
+## Question
+
+Round 4: what happens when a monitor comes back, undo, note size, the tray icon and the theme setting.
+
+## Resolution
+
+- **Monitors:** a note on an unplugged monitor is moved onto a remaining screen. It keeps its "home" rect and goes back there when that monitor reappears. Moving a rescued note by hand makes the new spot its home. The monitor is identified by its physical position and size, because `Monitor.name` isn't stable (docs/research/monitors-dpi.md).
+- **Undo:** Phase 1 has the webview's built-in undo while typing in a line. Undoing structural edits (deleted rows, indents) is parked in docs/ideas.md.
+- **Size:** new notes start at 260×260 and can't shrink below 180×120. The window is a few pixels larger than the visible note, leaving room for the shadow in DESIGN.md.
+- **Tray:** left-click opens the Dashboard. The right-click menu has New note, Dashboard, Settings, Show all notes, Hide all notes and Quit.
+- **Theme:** System / Light / Dark in Settings, System by default. It applies to the Dashboard, Settings and every note.
