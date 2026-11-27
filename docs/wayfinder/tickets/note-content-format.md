@@ -32,3 +32,5 @@ Everything above, plus the toggle (round 3):
 - The toggle is **per note**: a note is either Text or Checklist, switched from the header. Stored as a `kind` column (`text` / `checklist`) next to the content.
 - **Text → Checklist:** each non-empty line becomes an unticked task.
 - **Checklist → Text:** the words stay and the boxes go; sub-tasks keep their indent.
+- **Links** (decided 2026-11-27, chunk 4): a plain click edits; **Ctrl+click opens** the URL in the default browser. Hovering a link shows "Ctrl+click to open".
+- **Ctrl+X** (added 2026-11-28, chunk 4): with nothing selected it cuts the whole line, like VS Code. The line goes to the clipboard with a line break, so pasting it back makes a row of its own.

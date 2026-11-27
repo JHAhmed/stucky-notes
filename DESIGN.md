@@ -313,7 +313,7 @@ components:
     backgroundColor: '{note-colors.note-header}'
     textColor: '{note-colors.note-ink}'
     height: 22px
-    padding: 0 2px 0 8px
+    padding: 0 2px
   note-header-button:
     backgroundColor: transparent
     textColor: '{note-colors.note-ink}'
@@ -635,7 +635,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Header
 
-- **`note-header`**: 22px, also the drag region. A faint black wash over the paper (`{note-colors.note-header}`, 5%; `note-header-dark`, 16%) marks it as the header even while its buttons are hidden. Left to right: the kind toggle (`note-text` / `checklist-note`), then on the right the colour button (`color-swatch`), the layer pin, and hide (`multiply`).
+- **`note-header`**: 22px, also the drag region. A faint black wash over the paper (`{note-colors.note-header}`, 5%; `note-header-dark`, 16%) marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the colour button (`color-swatch`), the layer pin, the `dots-horizontal` menu (Move to Trash) and hide (`multiply`). 2px padding at both ends.
 - **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
 - **`note-header-button`**: 18px square, 14px icon, note ink at 55% opacity at rest, 100% with an 8% note-ink fill on hover.
 - The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
@@ -647,7 +647,9 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Text notes**: plain paragraphs. No headings, bold or font-size controls.
 - **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 60% opacity with a line-through.
 - **Sub-tasks**: one level only, indented 24px.
-- **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue.
+- **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
+- **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
+- **Scrollbar**: 6px wide with a 4px rounded thumb in `{note-colors.note-header}`, turning note ink at 30% on hover or drag. No arrows, no track.
 - Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app.
 
 ### Customisation
