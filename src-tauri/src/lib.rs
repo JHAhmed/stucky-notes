@@ -1,6 +1,25 @@
+use tauri_plugin_sql::{Migration, MigrationKind};
+
+// Schema versions, applied in order. The plugin records which versions a
+// database has had, so each runs once. include_str! copies the SQL file into
+// the app at compile time.
+fn migrations() -> Vec<Migration> {
+  vec![Migration {
+    version: 1,
+    description: "create notes",
+    sql: include_str!("../migrations/0001_create_notes.sql"),
+    kind: MigrationKind::Up,
+  }]
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .plugin(
+      tauri_plugin_sql::Builder::new()
+        .add_migrations("sqlite:notes.db", migrations())
+        .build(),
+    )
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
