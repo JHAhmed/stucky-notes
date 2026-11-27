@@ -60,6 +60,29 @@
 }
 
 /* DESIGN.md typography tokens, one class each: class="type-body". */
+/* DESIGN.md note scrollbar: a 4px thumb in the header's wash, no arrows, no
+   track. Chromium skips these ::-webkit-scrollbar rules if the standard
+   scrollbar-width or scrollbar-color is set, so neither is. */
+@utility scrollbar-note {
+	&::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+	&::-webkit-scrollbar-track,
+	&::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+	&::-webkit-scrollbar-thumb {
+		border: 1px solid transparent;
+		border-radius: 9999px;
+		background: var(--note-header) padding-box;
+	}
+	&::-webkit-scrollbar-thumb:hover,
+	&::-webkit-scrollbar-thumb:active {
+		background: color-mix(in srgb, var(--note-ink) 30%, transparent) padding-box;
+	}
+}
+
 @utility type-wordmark-sm {
 	font-family: var(--font-wordmark);
 	font-size: 12px;

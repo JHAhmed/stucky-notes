@@ -197,7 +197,7 @@
 					</NoteHeaderButton>
 				</div>
 			</header>
-			<div class="flex-1 overflow-auto px-3.5 pt-2 pb-3.5 type-note-body">
+			<div class="scrollbar-note flex-1 overflow-auto px-3.5 pt-2 pb-3.5 type-note-body">
 				{#key revision}
 					<RowEditor kind={note.kind} content={note.content} onchange={contentChanged} />
 				{/key}
