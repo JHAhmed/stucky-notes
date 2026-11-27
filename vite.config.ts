@@ -1,5 +1,3 @@
-import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
-import { enhancedImages } from '@sveltejs/enhanced-img';
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -7,8 +5,6 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [
-		svelteDevtools(),
-		enhancedImages(),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -16,8 +12,22 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			// Tauri has no server, so the app is built as a single-page app:
+			// every route falls back to index.html and runs in the browser.
+			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
-	devtools: { apply: 'serve', clientAuth: true }
+
+	// Tauri's recommended dev settings:
+	// - keep Rust's compiler output on screen instead of clearing it
+	clearScreen: false,
+	server: {
+		// - a fixed port that tauri.conf.json's `devUrl` will point at.
+		//   1420 is Tauri's convention and stays clear of your other Vite projects on 5173.
+		port: 1420,
+		// - fail loudly if the port is taken, instead of quietly moving to another one
+		strictPort: true,
+		// - the Rust side rebuilds itself; Vite shouldn't watch it
+		watch: { ignored: ['**/src-tauri/**'] }
+	}
 });

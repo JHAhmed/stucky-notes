@@ -9,6 +9,7 @@ Sticky notes that actually stick to your screen. They look like real sticky note
 ## Phase 1: Local MVP (Windows)
 
 **Core**
+
 - Each note is its own frameless, transparent window
 - Pin a note on top (`alwaysOnTop`) or keep it on the desktop
 - Hidden from the taskbar (`skipTaskbar`), so the app lives in the system tray
@@ -17,10 +18,12 @@ Sticky notes that actually stick to your screen. They look like real sticky note
 - No sign-in required
 
 **Storage** (in the app data folder)
+
 - SQLite (`tauri-plugin-sql`) for notes. Each note's position, size and pin state go in its own row
 - JSON (`tauri-plugin-store`) for settings and theme
 
 **Must-haves**
+
 - Global hotkey for a new note (`tauri-plugin-global-shortcut`)
 - Single instance (`tauri-plugin-single-instance`)
 - Multi-monitor and DPI handling: save which monitor each note is on, and pull notes back into view if that monitor is gone
@@ -30,6 +33,7 @@ Sticky notes that actually stick to your screen. They look like real sticky note
 - Decide how notes behave on Show Desktop (Win+D). Making them survive it needs Win32 work (WorkerW); test it on every Windows build you support
 
 **Small notes**
+
 - Code signing, to avoid the SmartScreen warning
 - `tauri-plugin-updater` from day one
 - Export to Markdown/JSON

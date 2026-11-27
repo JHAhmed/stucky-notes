@@ -1,0 +1,3 @@
+# Keep LF line endings in the repo and on checkout.
+# Your git converts to CRLF on Windows (core.autocrlf), which makes `prettier --check` fail.
+* text=auto eol=lf

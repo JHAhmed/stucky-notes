@@ -3,6 +3,8 @@
 		"svelte.svelte-vscode",
 		"esbenp.prettier-vscode",
 		"dbaeumer.vscode-eslint",
-		"bradlc.vscode-tailwindcss"
+		"bradlc.vscode-tailwindcss",
+		"rust-lang.rust-analyzer",
+		"tauri-apps.tauri-vscode"
 	]
 }
