@@ -690,7 +690,7 @@ git commit -m "Add MageIcons via unplugin-icons, drop the unused typography plug
 - [ ] **Step 1: Keep the page out of release builds, `src/routes/dev/design/+page.ts`**
 
 ```ts
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 
 // A design reference for development only.
@@ -703,7 +703,7 @@ export function load() {
 
 ```svelte
 <script lang="ts">
-	import { applyTheme, type ThemeSetting } from '#lib/theme';
+	import { applyTheme, type ThemeSetting } from '#lib/theme.ts';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import PinIcon from '~icons/mage/pin';
@@ -717,7 +717,6 @@ export function load() {
 
 	const themes: ThemeSetting[] = ['system', 'light', 'dark'];
 	let theme: ThemeSetting = $state('system');
-	$effect(() => applyTheme(theme));
 
 	const surfaces = ['canvas', 'surface', 'surface-sunken', 'fill', 'backdrop'];
 	const inks = ['ink', 'ink-muted', 'ink-subtle', 'ink-disabled'];
@@ -762,7 +761,10 @@ export function load() {
 							? 'border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom text-ink shadow-raised'
 							: 'text-ink-muted'
 					]}
-					onclick={() => (theme = option)}
+					onclick={() => {
+						theme = option;
+						applyTheme(option);
+					}}
 				>
 					{option}
 				</button>
@@ -850,13 +852,14 @@ It becomes the Dashboard in chunk 7. Until then it's a placeholder that links to
 
 ```svelte
 <script lang="ts">
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
+	import { resolve } from '$app/paths';
 </script>
 
 <main class="grid min-h-screen place-content-center gap-3 text-center">
 	<span class="type-wordmark-md">Stucky</span>
 	{#if dev}
-		<a class="type-body text-accent-ink underline underline-offset-2" href="/dev/design">
+		<a class="type-body text-accent-ink underline underline-offset-2" href={resolve('/dev/design')}>
 			Design tokens
 		</a>
 	{/if}
