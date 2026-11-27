@@ -47,6 +47,7 @@
 		"@fontsource-variable/google-sans-flex": "^5.3.2",
 		"@fontsource-variable/parkinsans": "^5.3.0",
 		"@fontsource/boldonse": "^5.3.0",
+		"@tauri-apps/plugin-opener": "~2.7.3",
 		"@tauri-apps/plugin-sql": "~2.6.0"
 	}
 }

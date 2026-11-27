@@ -26,6 +26,7 @@ log = "0.4"
 tauri = { version = "~2.12.7", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-sql = { version = "2.6", features = ["sqlite"] }
+tauri-plugin-opener = "2.7"
 
 # Raw Win32 and WebView2 access (src/win32.rs). Versions must match the ones
 # Tauri already uses; see Cargo.lock.
