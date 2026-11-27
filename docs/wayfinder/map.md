@@ -45,6 +45,7 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [Behaviour details before the build plan](tickets/behaviour-details.md): notes return home when a monitor comes back; built-in undo only; 260×260 default; tray menu; System/Light/Dark theme
 - [Editing a note from the Dashboard](tickets/dashboard-editing.md): side pane beside the list; the focused window edits, saves at once and tells the others via `note:changed`
 - [What happens on first launch](tickets/first-run.md): welcome window with the hotkey, opt-in start-on-boot, one sample note
+- [Note transparency and translucency](tickets/note-transparency.md): an opacity slider for whole notes (solid while in use) and a frosted-blur toggle, in Settings; the blur needs a spike first
 
 ## Not yet specified
 

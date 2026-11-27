@@ -533,7 +533,7 @@ A little of Windows 11's Mica is allowed in one place: the Dashboard and Setting
 
 - Apply real Mica through Tauri's window effects (`windowEffects: { effects: ["mica"] }` on a transparent window) and paint `{colors.canvas}` at about 72% opacity in light mode and 60% in dark, so a faint tint of the wallpaper shows through the sidebar and around the card.
 - The content card, settings groups, popovers and dialogs stay **fully opaque**. Text never sits on a translucent surface.
-- Notes are never translucent.
+- Notes are opaque by default. The one exception is the user's own choice in Settings: a note opacity slider and a frosted-blur toggle (see Note windows).
 - When Windows has transparency effects turned off, or the effect isn't available, fall back to the solid `{colors.canvas}`. The design has to look finished without it.
 - On the landing page, the only translucency is a sticky nav with `backdrop-filter: blur(12px)` over `{colors.canvas}` at 85%.
 - No other glass, frosted cards or blurred gradients.
@@ -630,7 +630,8 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 - Frameless and transparent; the note itself is a CSS shape with `{rounded.md}` 8px corners, matching Windows 11.
 - Edge and depth: `0 0 0 1px rgba(0,0,0,0.08)` so a note holds its shape on any wallpaper, an inner top highlight of `inset 0 1px 0 rgba(255,255,255,0.5)` (6% white on dark paper), and a tight shadow `0 2px 4px rgba(0,0,0,0.10), 0 8px 16px -8px rgba(0,0,0,0.25)` kept inside a small transparent margin.
-- Never translucent, never blurred, never tilted. The rotated notes on the landing page are illustration only.
+- Opaque by default. Settings can fade every note (whole note: paper, text and buttons) down to 30%, and add a frosted blur of what's behind it. A faded note turns fully solid while the pointer is over it or it has focus.
+- Never tilted. The rotated notes on the landing page are illustration only.
 
 ### Header
 
