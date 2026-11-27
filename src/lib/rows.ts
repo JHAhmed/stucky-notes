@@ -82,3 +82,79 @@ export function progress(rows: Row[], i: number): { done: number; total: number 
 	if (children.length === 0) return null;
 	return { done: children.filter((j) => rows[j].done).length, total: children.length };
 }
+
+/** New rows, plus the row and character the caret should land on. */
+export type Edit = { rows: Row[]; focus: { id: number; offset: number } };
+
+function replaceRow(rows: Row[], i: number, row: Row): Row[] {
+	return rows.map((existing, j) => (j === i ? row : existing));
+}
+
+/** Replaces characters start..end of row i with text. Line breaks in the text split the row. */
+export function insertText(rows: Row[], i: number, start: number, end: number, text: string): Edit {
+	const row = rows[i];
+	const lines = text.replace(/\r\n?/g, '\n').split('\n');
+	const before = row.text.slice(0, start);
+	const after = row.text.slice(end);
+
+	if (lines.length === 1) {
+		const updated = { ...row, text: before + lines[0] + after };
+		return {
+			rows: replaceRow(rows, i, updated),
+			focus: { id: row.id, offset: before.length + lines[0].length }
+		};
+	}
+
+	const lastLine = lines[lines.length - 1];
+	const first = { ...row, text: before + lines[0] };
+	const middle = lines.slice(1, -1).map((line) => newRow(line, row.indent));
+	const last = newRow(lastLine + after, row.indent);
+	// Enter at the very start of a ticked row opens an empty row above it;
+	// the tick stays with the words.
+	if (first.text === '' && row.done) {
+		first.done = false;
+		last.done = true;
+	}
+	return {
+		rows: [...rows.slice(0, i), first, ...middle, last, ...rows.slice(i + 1)],
+		focus: { id: last.id, offset: lastLine.length }
+	};
+}
+
+/** Makes row i a sub-task of the row above. */
+export function indentRow(rows: Row[], i: number, offset: number): Edit | null {
+	const row = rows[i];
+	const hasSubTasks = rows[i + 1]?.indent === 1;
+	if (i === 0 || row.indent === 1 || hasSubTasks) return null;
+	return { rows: replaceRow(rows, i, { ...row, indent: 1 }), focus: { id: row.id, offset } };
+}
+
+export function outdentRow(rows: Row[], i: number, offset: number): Edit | null {
+	const row = rows[i];
+	if (row.indent === 0) return null;
+	return { rows: replaceRow(rows, i, { ...row, indent: 0 }), focus: { id: row.id, offset } };
+}
+
+/** Deletes row i (used for Backspace in an empty row). */
+export function removeRow(rows: Row[], i: number): Edit | null {
+	if (rows.length === 1) return null;
+	const target = i > 0 ? rows[i - 1] : rows[1];
+	const remaining = rows.filter((_, j) => j !== i);
+	// A sub-task left at the top has no parent any more.
+	if (remaining[0].indent === 1) remaining[0] = { ...remaining[0], indent: 0 };
+	return {
+		rows: remaining,
+		focus: { id: target.id, offset: i > 0 ? target.text.length : 0 }
+	};
+}
+
+/** Joins row i onto the end of the row above (Backspace at the start of a row). */
+export function mergeWithPrevious(rows: Row[], i: number): Edit | null {
+	if (i === 0) return null;
+	const previous = rows[i - 1];
+	const merged = { ...previous, text: previous.text + rows[i].text };
+	return {
+		rows: [...rows.slice(0, i - 1), merged, ...rows.slice(i + 1)],
+		focus: { id: previous.id, offset: previous.text.length }
+	};
+}

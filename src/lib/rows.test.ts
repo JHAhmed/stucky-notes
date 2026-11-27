@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
 	convertContent,
+	indentRow,
+	insertText,
+	mergeWithPrevious,
 	newRow,
+	outdentRow,
 	parseRows,
 	progress,
+	removeRow,
 	serializeRows,
 	toggleRow,
 	type Row
@@ -103,5 +108,84 @@ describe('toggleRow and progress', () => {
 	it('keeps row ids when toggling', () => {
 		const rows = [newRow('a')];
 		expect(toggleRow(rows, 0)[0].id).toBe(rows[0].id);
+	});
+});
+
+describe('insertText', () => {
+	it('splits a row where Enter is pressed', () => {
+		const rows = parseRows('  - [x] Milk and bread', 'checklist');
+		const edit = insertText(rows, 0, 9, 9, '\n');
+		expect(shape(edit.rows)).toEqual([
+			{ text: 'Milk and ', done: true, indent: 1 },
+			{ text: 'bread', done: false, indent: 1 }
+		]);
+		expect(edit.focus).toEqual({ id: edit.rows[1].id, offset: 0 });
+	});
+
+	it('keeps the tick with the words when Enter is pressed at the start of a row', () => {
+		const edit = insertText(parseRows('- [x] Milk', 'checklist'), 0, 0, 0, '\n');
+		expect(shape(edit.rows)).toEqual([
+			{ text: '', done: false, indent: 0 },
+			{ text: 'Milk', done: true, indent: 0 }
+		]);
+	});
+
+	it('replaces the selection with pasted text', () => {
+		const edit = insertText(parseRows('Hello world', 'text'), 0, 6, 11, 'there');
+		expect(shape(edit.rows)).toEqual([{ text: 'Hello there', done: false, indent: 0 }]);
+		expect(edit.focus.offset).toBe(11);
+	});
+
+	it('pastes several lines as several rows', () => {
+		const edit = insertText(parseRows('ab', 'text'), 0, 1, 1, 'one\r\ntwo\nthree');
+		expect(shape(edit.rows).map((row) => row.text)).toEqual(['aone', 'two', 'threeb']);
+		expect(edit.focus).toEqual({ id: edit.rows[2].id, offset: 5 });
+	});
+});
+
+describe('indentRow and outdentRow', () => {
+	const list = () => parseRows('- [ ] A\n- [ ] B\n  - [ ] B1\n- [ ] C', 'checklist');
+
+	it('indents a row under the one above', () => {
+		const edit = indentRow(list(), 3, 1);
+		expect(edit?.rows[3].indent).toBe(1);
+		expect(edit?.focus).toEqual({ id: edit?.rows[3].id, offset: 1 });
+	});
+
+	it('never indents the first row, a sub-task, or a row with sub-tasks', () => {
+		expect(indentRow(list(), 0, 0)).toBeNull();
+		expect(indentRow(list(), 2, 0)).toBeNull();
+		expect(indentRow(list(), 1, 0)).toBeNull();
+	});
+
+	it('outdents a sub-task, and does nothing to a top-level row', () => {
+		expect(outdentRow(list(), 2, 0)?.rows[2].indent).toBe(0);
+		expect(outdentRow(list(), 1, 0)).toBeNull();
+	});
+});
+
+describe('removeRow and mergeWithPrevious', () => {
+	it('removes a row and puts the caret at the end of the row above', () => {
+		const rows = parseRows('Milk\n\nBread', 'text');
+		const edit = removeRow(rows, 1);
+		expect(shape(edit?.rows ?? []).map((row) => row.text)).toEqual(['Milk', 'Bread']);
+		expect(edit?.focus).toEqual({ id: rows[0].id, offset: 4 });
+	});
+
+	it('keeps the last row', () => {
+		expect(removeRow(parseRows('', 'text'), 0)).toBeNull();
+	});
+
+	it('promotes a sub-task that would end up first', () => {
+		const rows = parseRows('- [ ] \n  - [ ] Milk', 'checklist');
+		expect(removeRow(rows, 0)?.rows[0].indent).toBe(0);
+	});
+
+	it('joins a row onto the end of the one above', () => {
+		const rows = parseRows('Milk\nBread', 'text');
+		const edit = mergeWithPrevious(rows, 1);
+		expect(shape(edit?.rows ?? []).map((row) => row.text)).toEqual(['MilkBread']);
+		expect(edit?.focus).toEqual({ id: rows[0].id, offset: 4 });
+		expect(mergeWithPrevious(rows, 0)).toBeNull();
 	});
 });
