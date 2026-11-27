@@ -25,3 +25,5 @@ Keep **one webview per note**, with two levers on top:
 - Hidden notes have no window at all: × destroys it (see "Closing, hiding, collapsing and deleting a note").
 
 No renderer-limit flag: it's unsupported in production and couples notes' crashes. Still to check when the note window is built: whether the first click or keystroke in an idle (Low) note lags noticeably. If it does, keep the most recently used few notes at Normal.
+
+- Lag check, 2026-11-27, chunk 3: no noticeable lag hovering and pinning notes left at Low for over two minutes, and their memory in use dropped as the spike measured. Typing is rechecked in chunk 4, once there is an editor.

@@ -212,3 +212,13 @@ Permissions: `core:window:allow-set-always-on-top`, `core:window:allow-set-alway
 3. Does `WS_EX_TOOLWINDOW` set on a note break focus, Alt+Tab-to-main, or the `TaskbarCreated` re-apply in tao?
 4. Does `noRedirectionBitmap` interact badly with `alwaysOnBottom` or with hiding and showing notes?
 5. Memory per note window.
+
+### Answered in chunk 3 (2026-11-27, Windows 11, tauri 2.12.7)
+
+1. Clicking a desktop note focuses it without it coming in front of other apps; no flicker was noticed.
+2. With the 8px transparent margin, the resize strip doesn't eat into the paper.
+3. `WS_EX_TOOLWINDOW` keeps notes out of Alt+Tab and the taskbar with no focus problems seen. Explorer restarts weren't tested.
+4. `noRedirectionBitmap` showed no white flash, and switching layers back and forth worked.
+5. Answered by the RAM spike (docs/wayfinder/tickets/webview-ram-spike.md).
+
+Also seen: a note pinned on top **survives Win+D**; only desktop notes are hidden by it. That matches the maintainer's observation in section 4, point 5.
