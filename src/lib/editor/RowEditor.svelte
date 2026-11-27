@@ -5,6 +5,7 @@
 	import { findLinks, linkAt, type Link } from '../links';
 	import type { NoteKind } from '../notes';
 	import {
+		cutRow,
 		indentRow,
 		insertText,
 		mergeWithPrevious,
@@ -101,6 +102,14 @@
 			// Enter on an empty sub-task steps it back out, like most list editors.
 			if (row.text === '' && row.indent === 1) void apply(outdentRow(rows, i, 0));
 			else void apply(insertText(rows, i, start, end, '\n'));
+		} else if (event.key === 'x' && event.ctrlKey && collapsed) {
+			// Ctrl+X with nothing selected cuts the whole line, like VS Code. The
+			// line break means pasting it back makes it a row of its own again.
+			event.preventDefault();
+			void navigator.clipboard.writeText(row.text + '\n').then(() => {
+				const at = rows.findIndex((other) => other.id === row.id);
+				if (at !== -1) void apply(cutRow(rows, at, start));
+			});
 		} else if (event.key === 'Tab') {
 			event.preventDefault();
 			void apply(event.shiftKey ? outdentRow(rows, i, start) : indentRow(rows, i, start));

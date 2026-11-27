@@ -135,16 +135,34 @@ export function outdentRow(rows: Row[], i: number, offset: number): Edit | null 
 	return { rows: replaceRow(rows, i, { ...row, indent: 0 }), focus: { id: row.id, offset } };
 }
 
+/** The rows without row i. A sub-task left at the top has no parent any more, so it's promoted. */
+function withoutRow(rows: Row[], i: number): Row[] {
+	const remaining = rows.filter((_, j) => j !== i);
+	if (remaining[0].indent === 1) remaining[0] = { ...remaining[0], indent: 0 };
+	return remaining;
+}
+
 /** Deletes row i (used for Backspace in an empty row). */
 export function removeRow(rows: Row[], i: number): Edit | null {
 	if (rows.length === 1) return null;
 	const target = i > 0 ? rows[i - 1] : rows[1];
-	const remaining = rows.filter((_, j) => j !== i);
-	// A sub-task left at the top has no parent any more.
-	if (remaining[0].indent === 1) remaining[0] = { ...remaining[0], indent: 0 };
+	return {
+		rows: withoutRow(rows, i),
+		focus: { id: target.id, offset: i > 0 ? target.text.length : 0 }
+	};
+}
+
+/** Ctrl+X with nothing selected: removes row i, keeping the caret's column on the row that takes its place. */
+export function cutRow(rows: Row[], i: number, offset: number): Edit {
+	if (rows.length === 1) {
+		const emptied = { ...rows[0], text: '', done: false };
+		return { rows: [emptied], focus: { id: emptied.id, offset: 0 } };
+	}
+	const remaining = withoutRow(rows, i);
+	const target = remaining[Math.min(i, remaining.length - 1)];
 	return {
 		rows: remaining,
-		focus: { id: target.id, offset: i > 0 ? target.text.length : 0 }
+		focus: { id: target.id, offset: Math.min(offset, target.text.length) }
 	};
 }
 

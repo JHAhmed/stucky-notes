@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	convertContent,
+	cutRow,
 	indentRow,
 	insertText,
 	mergeWithPrevious,
@@ -187,5 +188,30 @@ describe('removeRow and mergeWithPrevious', () => {
 		expect(shape(edit?.rows ?? []).map((row) => row.text)).toEqual(['MilkBread']);
 		expect(edit?.focus).toEqual({ id: rows[0].id, offset: 4 });
 		expect(mergeWithPrevious(rows, 0)).toBeNull();
+	});
+});
+
+describe('cutRow', () => {
+	it('removes the row and keeps the caret’s column on the row that takes its place', () => {
+		const rows = parseRows('Milk\nBread\nEggs', 'text');
+		const edit = cutRow(rows, 1, 3);
+		expect(shape(edit.rows).map((row) => row.text)).toEqual(['Milk', 'Eggs']);
+		expect(edit.focus).toEqual({ id: rows[2].id, offset: 3 });
+	});
+
+	it('moves up to the new last row when the last row is cut', () => {
+		const rows = parseRows('Milk\nBread', 'text');
+		expect(cutRow(rows, 1, 5).focus).toEqual({ id: rows[0].id, offset: 4 });
+	});
+
+	it('empties the only row instead of removing it', () => {
+		const edit = cutRow(parseRows('- [x] Milk', 'checklist'), 0, 2);
+		expect(shape(edit.rows)).toEqual([{ text: '', done: false, indent: 0 }]);
+		expect(edit.focus.offset).toBe(0);
+	});
+
+	it('promotes a sub-task that would end up first', () => {
+		const rows = parseRows('- [ ] Groceries\n  - [ ] Milk', 'checklist');
+		expect(cutRow(rows, 0, 0).rows[0].indent).toBe(0);
 	});
 });
