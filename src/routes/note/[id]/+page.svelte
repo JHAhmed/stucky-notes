@@ -85,7 +85,7 @@
 			     buttons inside still click. -->
 			<header
 				data-tauri-drag-region="deep"
-				class="flex h-8 shrink-0 items-center justify-end pr-1 pl-2.5"
+				class="flex h-5.5 shrink-0 items-center justify-end bg-note-header pr-0.5 pl-2"
 			>
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
@@ -101,18 +101,18 @@
 						onclick={() => void togglePin()}
 					>
 						{#if note.layer === 'top'}
-							<PinFillIcon class="size-4" />
+							<PinFillIcon class="size-3.5" />
 						{:else}
-							<PinIcon class="size-4" />
+							<PinIcon class="size-3.5" />
 						{/if}
 					</NoteHeaderButton>
 					<NoteHeaderButton label="Hide" onclick={() => void hide()}>
-						<MultiplyIcon class="size-4" />
+						<MultiplyIcon class="size-3.5" />
 					</NoteHeaderButton>
 				</div>
 			</header>
 			<!-- Read-only until the editor arrives in chunk 4. -->
-			<p class="flex-1 overflow-auto px-3.5 pt-1 pb-3.5 type-note-body whitespace-pre-wrap">
+			<p class="flex-1 overflow-auto px-3.5 pt-2 pb-3.5 type-note-body whitespace-pre-wrap">
 				{note.content}
 			</p>
 		</article>

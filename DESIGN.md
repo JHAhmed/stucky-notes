@@ -68,6 +68,8 @@ note-colors:
   peach: { paper: '#fed7aa', paper-dark: '#3d2818' }
   note-ink: '#2a2516'
   note-ink-dark: '#f1ece0'
+  note-header: 'rgba(0,0,0,0.05)'
+  note-header-dark: 'rgba(0,0,0,0.16)'
 
 typography:
   wordmark-sm:
@@ -308,15 +310,15 @@ components:
     typography: '{typography.note-body}'
     rounded: '{rounded.md}'
   note-header:
-    backgroundColor: transparent
+    backgroundColor: '{note-colors.note-header}'
     textColor: '{note-colors.note-ink}'
-    height: 32px
-    padding: 0 4px 0 10px
+    height: 22px
+    padding: 0 2px 0 8px
   note-header-button:
     backgroundColor: transparent
     textColor: '{note-colors.note-ink}'
-    rounded: '{rounded.sm}'
-    size: 24px
+    rounded: '{rounded.xs}'
+    size: 18px
   checklist-item:
     textColor: '{note-colors.note-ink}'
     typography: '{typography.note-body}'
@@ -632,15 +634,15 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Header
 
-- **`note-header`**: 32px, also the drag region. Left to right: the kind toggle (`note-text` / `checklist-note`), then on the right the colour button (`color-swatch`), the layer pin, and hide (`multiply`).
+- **`note-header`**: 22px, also the drag region. A faint black wash over the paper (`{note-colors.note-header}`, 5%; `note-header-dark`, 16%) marks it as the header even while its buttons are hidden. Left to right: the kind toggle (`note-text` / `checklist-note`), then on the right the colour button (`color-swatch`), the layer pin, and hide (`multiply`).
 - **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
-- **`note-header-button`**: 24px square, 16px icon, note ink at 55% opacity at rest, 100% with an 8% note-ink fill on hover.
+- **`note-header-button`**: 18px square, 14px icon, note ink at 55% opacity at rest, 100% with an 8% note-ink fill on hover.
 - The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
 - Delete lives in the `dots-horizontal` menu or the Dashboard, never as a one-click header button. Hide (`multiply`) is safe because hidden notes stay in the Dashboard.
 
 ### Body
 
-- All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Padding 4px 14px 14px under the header.
+- All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Padding 8px 14px 14px under the header.
 - **Text notes**: plain paragraphs. No headings, bold or font-size controls.
 - **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 60% opacity with a line-through.
 - **Sub-tasks**: one level only, indented 24px.

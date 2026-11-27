@@ -38,6 +38,7 @@
 	--color-paper-lilac: var(--paper-lilac);
 	--color-paper-peach: var(--paper-peach);
 	--color-note-ink: var(--note-ink);
+	--color-note-header: var(--note-header);
 
 	--shadow-sunken: var(--elev-sunken);
 	--shadow-raised: var(--elev-raised);

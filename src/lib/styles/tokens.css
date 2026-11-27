@@ -42,6 +42,7 @@
 	--paper-peach: #fed7aa;
 	--note-ink: #2a2516;
 	--note-highlight: rgba(255, 255, 255, 0.5);
+	--note-header: rgba(0, 0, 0, 0.05);
 
 	/* Elevation recipes (DESIGN.md "Elevation and depth"). */
 	--elev-sunken: inset 0 1px 2px var(--shade);
@@ -94,6 +95,7 @@
 		--paper-peach: #3d2818;
 		--note-ink: #f1ece0;
 		--note-highlight: rgba(255, 255, 255, 0.06);
+		--note-header: rgba(0, 0, 0, 0.16);
 	}
 }
 
@@ -135,4 +137,5 @@
 	--paper-peach: #3d2818;
 	--note-ink: #f1ece0;
 	--note-highlight: rgba(255, 255, 255, 0.06);
+	--note-header: rgba(0, 0, 0, 0.16);
 }
