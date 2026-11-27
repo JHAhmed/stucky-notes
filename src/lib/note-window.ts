@@ -15,13 +15,30 @@ export function otherLayer(layer: NoteLayer): NoteLayer {
 	return layer === 'top' ? 'desktop' : 'top';
 }
 
-/** Wraps fn so it runs once, ms after the last call. */
-export function debounce(fn: () => void, ms: number): () => void {
+export type Debounced = (() => void) & { flush(): void; cancel(): void };
+
+/** Wraps fn so it runs once, ms after the last call. flush() runs a waiting call now; cancel() drops it. */
+export function debounce(fn: () => void, ms: number): Debounced {
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	return () => {
-		clearTimeout(timer);
-		timer = setTimeout(fn, ms);
+	const run = () => {
+		timer = undefined;
+		fn();
 	};
+	const later = () => {
+		clearTimeout(timer);
+		timer = setTimeout(run, ms);
+	};
+	return Object.assign(later, {
+		flush() {
+			if (timer === undefined) return;
+			clearTimeout(timer);
+			run();
+		},
+		cancel() {
+			clearTimeout(timer);
+			timer = undefined;
+		}
+	});
 }
 
 // The Rust commands in src-tauri/src/notes.rs. invoke() calls a Rust command

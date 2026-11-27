@@ -69,4 +69,29 @@ describe('debounce', () => {
 		vi.advanceTimersByTime(100);
 		expect(fn).toHaveBeenCalledOnce();
 	});
+
+	it('flush runs a waiting call at once, and only once', () => {
+		vi.useFakeTimers();
+		const fn = vi.fn();
+		const later = debounce(fn, 400);
+
+		later();
+		later.flush();
+		expect(fn).toHaveBeenCalledOnce();
+		vi.advanceTimersByTime(400);
+		expect(fn).toHaveBeenCalledOnce();
+		later.flush();
+		expect(fn).toHaveBeenCalledOnce();
+	});
+
+	it('cancel drops a waiting call', () => {
+		vi.useFakeTimers();
+		const fn = vi.fn();
+		const later = debounce(fn, 400);
+
+		later();
+		later.cancel();
+		vi.advanceTimersByTime(400);
+		expect(fn).not.toHaveBeenCalled();
+	});
 });
