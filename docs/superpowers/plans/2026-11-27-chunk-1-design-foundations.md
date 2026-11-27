@@ -750,16 +750,16 @@ export function load() {
 	];
 </script>
 
-<main class="bg-canvas text-ink min-h-screen space-y-6 p-6">
+<main class="min-h-screen space-y-6 bg-canvas p-6 text-ink">
 	<header class="flex items-center justify-between">
 		<span class="type-wordmark-md">Stucky</span>
-		<div class="border-hairline bg-surface-sunken shadow-sunken flex gap-1 rounded-md border p-0.5">
+		<div class="flex gap-1 rounded-md border border-hairline bg-surface-sunken p-0.5 shadow-sunken">
 			{#each themes as option (option)}
 				<button
 					class={[
-						'type-button rounded-sm px-2.5 py-1 capitalize',
+						'rounded-sm px-2.5 py-1 type-button capitalize',
 						theme === option
-							? 'border-hairline-strong from-raised-top to-raised-bottom text-ink shadow-raised border bg-linear-to-b'
+							? 'border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom text-ink shadow-raised'
 							: 'text-ink-muted'
 					]}
 					onclick={() => (theme = option)}
@@ -770,14 +770,14 @@ export function load() {
 		</div>
 	</header>
 
-	<section class="bg-surface shadow-card space-y-3 rounded-lg p-5">
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
 		<h2 class="type-title">Colours</h2>
 		{#each [surfaces, inks, signals] as group, i (i)}
 			<div class="flex flex-wrap gap-3">
 				{#each group as name (name)}
 					<div class="w-28 space-y-1">
 						<div
-							class="border-hairline h-10 rounded-md border"
+							class="h-10 rounded-md border border-hairline"
 							style:background="var(--{name})"
 						></div>
 						<p class="type-caption text-ink-subtle">{name}</p>
@@ -787,7 +787,7 @@ export function load() {
 		{/each}
 	</section>
 
-	<section class="bg-surface shadow-card space-y-3 rounded-lg p-5">
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
 		<h2 class="type-title">Type</h2>
 		{#each types as name (name)}
 			<p class={name}>{name}: Pack a bag for the weekend</p>
@@ -795,32 +795,32 @@ export function load() {
 		<p class="type-wordmark-sm">Stucky</p>
 	</section>
 
-	<section class="bg-surface shadow-card space-y-3 rounded-lg p-5">
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
 		<h2 class="type-title">Elevation</h2>
 		<div class="flex flex-wrap gap-4">
 			<div
-				class="type-caption border-hairline bg-surface-sunken shadow-sunken rounded-md border p-4"
+				class="rounded-md border border-hairline bg-surface-sunken p-4 type-caption shadow-sunken"
 			>
 				sunken
 			</div>
 			<div
-				class="type-caption border-hairline-strong from-raised-top to-raised-bottom shadow-raised rounded-md border bg-linear-to-b p-4"
+				class="rounded-md border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom p-4 type-caption shadow-raised"
 			>
 				raised
 			</div>
-			<div class="type-caption bg-surface shadow-card rounded-lg p-4">card</div>
-			<div class="type-caption bg-surface shadow-floating rounded-lg p-4">floating</div>
+			<div class="rounded-lg bg-surface p-4 type-caption shadow-card">card</div>
+			<div class="rounded-lg bg-surface p-4 type-caption shadow-floating">floating</div>
 			<button
-				class="type-button border-accent-edge from-accent to-accent-bottom text-on-accent shadow-primary h-8 rounded-md border bg-linear-to-b px-3"
+				class="h-8 rounded-md border border-accent-edge bg-linear-to-b from-accent to-accent-bottom px-3 type-button text-on-accent shadow-primary"
 			>
 				New note
 			</button>
 		</div>
 	</section>
 
-	<section class="bg-surface shadow-card space-y-3 rounded-lg p-5">
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
 		<h2 class="type-title">Icons</h2>
-		<div class="text-ink-subtle flex gap-3">
+		<div class="flex gap-3 text-ink-subtle">
 			{#each icons as Icon, i (i)}
 				<Icon class="size-4" />
 			{/each}
@@ -832,7 +832,7 @@ export function load() {
 		<div class="flex flex-wrap gap-4">
 			{#each papers as paper (paper)}
 				<div
-					class="type-note-body text-note-ink shadow-note w-44 rounded-md p-3.5"
+					class="w-44 rounded-md p-3.5 type-note-body text-note-ink shadow-note"
 					style:background="var(--paper-{paper})"
 				>
 					<p class="capitalize">{paper}</p>
