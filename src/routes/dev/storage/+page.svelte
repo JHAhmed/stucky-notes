@@ -20,6 +20,8 @@
 	import ReloadReverseIcon from '~icons/mage/reload-reverse';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import { closeNoteWindow, openNoteWindow } from '#lib/note-window.ts';
+	import ArrowUpRightIcon from '~icons/mage/arrow-up-right';
 
 	let notes: Note[] = $state([]);
 	let trash: Note[] = $state([]);
@@ -37,6 +39,16 @@
 		}
 	}
 
+	async function setVisible(note: Note, visible: boolean) {
+		await updateNote(db, note.id, { visible });
+		await (visible ? openNoteWindow(note.id) : closeNoteWindow(note.id));
+	}
+
+	async function moveToTrash(note: Note) {
+		await closeNoteWindow(note.id);
+		await trashNote(db, note.id);
+	}
+
 	onMount(() => {
 		void run();
 	});
@@ -45,6 +57,9 @@
 	const row =
 		'-mx-3 flex h-11 items-center gap-3 border-t border-hairline px-3 transition-colors duration-120 ease-out hover:bg-fill';
 </script>
+
+<!-- Re-read when you come back here: a note may have hidden itself. -->
+<svelte:window onfocus={() => void run()} />
 
 <main class="mx-auto max-w-2xl space-y-6 p-6">
 	<header class="flex items-center justify-between">
@@ -72,13 +87,18 @@
 						{note.content || 'Empty note'}
 					</span>
 					<span class="type-caption text-ink-subtle tabular-nums">{time(note.updatedAt)}</span>
+					{#if note.visible}
+						<IconButton label="Open window" onclick={() => void run(() => openNoteWindow(note.id))}>
+							<ArrowUpRightIcon class="size-4" />
+						</IconButton>
+					{/if}
 					<IconButton
 						label={note.visible ? 'Hide' : 'Show'}
-						onclick={() => void run(() => updateNote(db, note.id, { visible: !note.visible }))}
+						onclick={() => void run(() => setVisible(note, !note.visible))}
 					>
 						{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 					</IconButton>
-					<IconButton label="Move to Trash" onclick={() => void run(() => trashNote(db, note.id))}>
+					<IconButton label="Move to Trash" onclick={() => void run(() => moveToTrash(note))}>
 						<TrashIcon class="size-4" />
 					</IconButton>
 				</li>
