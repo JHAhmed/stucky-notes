@@ -9,6 +9,8 @@ colors:
   surface-sunken: '#f6f6f7'
   raised-top: '#ffffff'
   raised-bottom: '#f4f4f6'
+  raised-hover-top: '#ffffff'
+  raised-hover-bottom: '#ececef'
   fill: '#ececef'
   backdrop: '#e6e6e9'
   ink: '#111113'
@@ -35,6 +37,8 @@ colors-dark:
   surface-sunken: '#0e0f11'
   raised-top: '#212226'
   raised-bottom: '#1a1b1e'
+  raised-hover-top: '#2a2b30'
+  raised-hover-bottom: '#212226'
   fill: '#1a1b1f'
   backdrop: '#050506'
   ink: '#f1f1f2'
@@ -372,6 +376,7 @@ The structure is **Porcelain**: a grey window base (`{colors.canvas}`) with the 
 - **Surface** (`{colors.surface}`): content cards, settings groups, popovers, dialogs, the selected nav item.
 - **Surface sunken** (`{colors.surface-sunken}`): inside of text inputs, search fields and segmented-control tracks.
 - **Raised top / raised bottom** (`{colors.raised-top}` → `{colors.raised-bottom}`): the vertical gradient on secondary buttons, keys and the selected segment.
+- **Raised hover** (`{colors.raised-hover-top}` → `{colors.raised-hover-bottom}`): the raised gradient under the pointer. One step lighter in dark mode; in light mode the bottom deepens instead, because white can't get lighter.
 - **Fill** (`{colors.fill}`): neutral hover and pressed state for rows and ghost buttons.
 - **Backdrop** (`{colors.backdrop}`): behind product frames on the landing page, standing in for a desktop.
 
@@ -552,6 +557,9 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **`button-secondary`**: the raised neutral button. Everything that isn't the main action: "Export", "Import", "Cancel".
 - **`button-danger`**: a secondary button with `{colors.danger}` text and icon, for "Empty Trash" and "Delete forever". Always followed by a confirmation `dialog`.
 - **`icon-button`**: 28px square, transparent, icon in `{colors.ink-subtle}`. On hover it takes the raised-control treatment. Every icon button has an `aria-label` and a tooltip.
+- **Hover**: primary moves to flat `{colors.accent}`; secondary and danger move to the raised-hover gradient; an icon button takes the raised-control treatment and its icon goes to `{colors.ink}` (danger icons stay `{colors.danger}`).
+- **Pressed**: every button reverses its gradient and swaps its shadow for the Sunken recipe, so it reads as pushed in.
+- **Disabled**: no hover or press. Neutral buttons and icon buttons drop their text and icon to `{colors.ink-disabled}`; a disabled primary button keeps its look at 50% opacity.
 - Height 32px in the app, 38px on the landing page (`{typography.button-lg}`, padding 0 16px).
 
 ### Inputs and choices

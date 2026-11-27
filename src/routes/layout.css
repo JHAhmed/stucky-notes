@@ -12,6 +12,8 @@
 	--color-surface-sunken: var(--surface-sunken);
 	--color-raised-top: var(--raised-top);
 	--color-raised-bottom: var(--raised-bottom);
+	--color-raised-hover-top: var(--raised-hover-top);
+	--color-raised-hover-bottom: var(--raised-hover-bottom);
 	--color-fill: var(--fill);
 	--color-backdrop: var(--backdrop);
 	--color-ink: var(--ink);

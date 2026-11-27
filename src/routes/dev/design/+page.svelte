@@ -10,6 +10,9 @@
 	import SettingsIcon from '~icons/mage/settings';
 	import SearchIcon from '~icons/mage/search';
 	import MultiplyIcon from '~icons/mage/multiply';
+	import PlusIcon from '~icons/mage/plus';
+	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 
 	const themes: ThemeSetting[] = ['system', 'light', 'dark'];
 	let theme: ThemeSetting = $state('system');
@@ -52,10 +55,10 @@
 			{#each themes as option (option)}
 				<button
 					class={[
-						'rounded-sm px-2.5 py-1 type-button capitalize',
+						'rounded-sm border px-2.5 py-1 type-button capitalize transition duration-120 ease-out',
 						theme === option
-							? 'border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom text-ink shadow-raised'
-							: 'text-ink-muted'
+							? 'border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom text-ink shadow-raised'
+							: 'border-transparent text-ink-muted hover:text-ink'
 					]}
 					onclick={() => {
 						theme = option;
@@ -108,12 +111,24 @@
 			</div>
 			<div class="rounded-lg bg-surface p-4 type-caption shadow-card">card</div>
 			<div class="rounded-lg bg-surface p-4 type-caption shadow-floating">floating</div>
-			<button
-				class="h-8 rounded-md border border-accent-edge bg-linear-to-b from-accent to-accent-bottom px-3 type-button text-on-accent shadow-primary"
-			>
-				New note
-			</button>
 		</div>
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Buttons</h2>
+		<p class="type-caption text-ink-subtle">Hover and hold each one. The second row is disabled.</p>
+		{#each [false, true] as disabled (disabled)}
+			<div class="flex flex-wrap items-center gap-3">
+				<Button variant="primary" {disabled}><PlusIcon class="size-4" /> New note</Button>
+				<Button {disabled}>Export</Button>
+				<Button variant="danger" {disabled}>Empty Trash</Button>
+				<IconButton label="Hide" {disabled}><EyeOffIcon class="size-4" /></IconButton>
+				<IconButton label="Settings" {disabled}><SettingsIcon class="size-4" /></IconButton>
+				<IconButton label="Delete forever" tone="danger" {disabled}>
+					<TrashIcon class="size-4" />
+				</IconButton>
+			</div>
+		{/each}
 	</section>
 
 	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">

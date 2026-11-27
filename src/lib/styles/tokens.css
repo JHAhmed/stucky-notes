@@ -11,6 +11,8 @@
 	--surface-sunken: #f6f6f7;
 	--raised-top: #ffffff;
 	--raised-bottom: #f4f4f6;
+	--raised-hover-top: #ffffff;
+	--raised-hover-bottom: #ececef;
 	--fill: #ececef;
 	--backdrop: #e6e6e9;
 	--ink: #111113;
@@ -62,6 +64,8 @@
 		--surface-sunken: #0e0f11;
 		--raised-top: #212226;
 		--raised-bottom: #1a1b1e;
+		--raised-hover-top: #2a2b30;
+		--raised-hover-bottom: #212226;
 		--fill: #1a1b1f;
 		--backdrop: #050506;
 		--ink: #f1f1f2;
@@ -101,6 +105,8 @@
 	--surface-sunken: #0e0f11;
 	--raised-top: #212226;
 	--raised-bottom: #1a1b1e;
+	--raised-hover-top: #2a2b30;
+	--raised-hover-bottom: #212226;
 	--fill: #1a1b1f;
 	--backdrop: #050506;
 	--ink: #f1f1f2;
