@@ -5,6 +5,8 @@ node_modules
 .cloudflare
 /.svelte-kit
 /build
+/src-tauri/target
+/src-tauri/gen/schemas
 
 # OS
 .DS_Store

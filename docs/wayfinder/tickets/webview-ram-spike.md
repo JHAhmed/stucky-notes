@@ -2,7 +2,7 @@
 title: Measure 30 note windows
 type: prototype
 status: open
-assignee:
+assignee: claude
 blocked_by: [install-rust, research-webview2-memory, research-frameless-windows]
 ---
 

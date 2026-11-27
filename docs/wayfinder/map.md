@@ -36,12 +36,17 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [Where a new note appears, and the default hotkey](tickets/new-note-placement.md): next to the cursor, focused; Ctrl+Alt+N, changeable
 - [Hide notes from Alt+Tab?](tickets/hide-from-alt-tab.md): yes, via `WS_EX_TOOLWINDOW`
 - [Multi-window plumbing and version compatibility](tickets/research-multi-window.md): `note-*` capabilities, windows created from Rust, single-statement SQL writes, event-based sync; tauri 2.12.x
+- [How note content is written and stored](tickets/note-content-format.md): structured rows, one level of sub-tasks, clickable URLs; per-note Text/Checklist toggle stored as `kind`
+- [What the Dashboard and Settings windows hold](tickets/dashboard-and-settings.md): all notes with search, show/hide, delete and a Trash tab; hotkey, start on boot, default layer, export/import
+- [Export and import formats](tickets/export-import.md): Markdown per note (export only) and a JSON backup that can be restored
+- [Where app updates are published](tickets/updater-hosting.md): GitHub Releases from the public repo, built by a GitHub Action
+- [What happens on first launch](tickets/first-run.md): welcome window with the hotkey, opt-in start-on-boot, one sample note
 
 ## Not yet specified
 
 - **Storage schema:** tables and columns. Needs the content format and note lifecycle first. Already fixed: UUIDs, `updated_at`, soft deletes, physical-pixel geometry plus scale, and single-statement writes. Still open: a separate "home" rect alongside the current one, and the monitor key.
 - **Cross-window sync:** how an edit in the dashboard reaches an open note window, and the reverse.
-- **Editor implementation:** waits on `DESIGN.md` and the content format.
+- **Editor implementation:** waits on `DESIGN.md`. The content format is settled.
 - **Build order:** the final chunk plan, handed to `writing-plans`.
 
 ## Out of scope
@@ -49,4 +54,5 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - Phase 2: sign-in, cloud sync, macOS and Linux ports. Phase 1 only keeps the schema sync-ready.
 - Phase 3: collaboration and shared lists.
 - The landing page (separate repo).
+- [Surviving Win+D](tickets/desktop-notes-survive-win-d.md): the first item after Phase 1, Rainmeter-style behind a setting; in Phase 1 desktop notes hide on Win+D.
 - Ideas set aside with no phase, such as collapsing a note to a strip: [docs/ideas.md](../ideas.md).

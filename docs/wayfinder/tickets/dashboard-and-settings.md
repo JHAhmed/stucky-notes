@@ -1,7 +1,7 @@
 ---
 title: What the Dashboard and Settings windows hold
 type: grilling
-status: open
+status: closed
 assignee:
 blocked_by: []
 ---
@@ -9,3 +9,8 @@ blocked_by: []
 ## Question
 
 Which notes, actions and views the Dashboard shows (hidden notes, search, Trash), and which options Settings exposes (hotkey, start on boot, default layer mode, theme).
+
+## Resolution
+
+- **Dashboard:** a list of every note, visible and hidden, with its first line, color and layer mode, plus a search box. Each row has show/hide and delete. A **Trash** tab offers restore and "empty trash".
+- **Settings:** the new-note hotkey, start on boot, the default layer mode for new notes, and export/import. Theme and appearance options wait for `DESIGN.md`.

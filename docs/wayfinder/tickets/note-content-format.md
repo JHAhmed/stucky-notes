@@ -1,7 +1,7 @@
 ---
 title: How note content is written and stored
 type: grilling
-status: open
+status: closed
 assignee:
 blocked_by: []
 ---
@@ -24,3 +24,11 @@ Content is stored as Markdown-style text (`- [ ] task`, indented `- [ ] sub-task
 - Ticking a parent ticks its sub-tasks; unticking any sub-task unticks the parent. The parent shows an "n/m" count; there's no auto-tick.
 - No inline formatting, except **clickable URLs** that open in the default browser (`opener` plugin).
 - **Not every note is a checklist**, so there must be a way to toggle. Open: per note or per line, and what happens to content on conversion.
+
+## Resolution
+
+Everything above, plus the toggle (round 3):
+
+- The toggle is **per note**: a note is either Text or Checklist, switched from the header. Stored as a `kind` column (`text` / `checklist`) next to the content.
+- **Text → Checklist:** each non-empty line becomes an unticked task.
+- **Checklist → Text:** the words stay and the boxes go; sub-tasks keep their indent.
