@@ -1,5 +1,9 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 
+mod notes;
+#[cfg(windows)]
+mod win32;
+
 // Schema versions, applied in order. The plugin records which versions a
 // database has had, so each runs once. include_str! copies the SQL file into
 // the app at compile time.
@@ -20,6 +24,12 @@ pub fn run() {
         .add_migrations("sqlite:notes.db", migrations())
         .build(),
     )
+    // The Rust functions JS can call with invoke().
+    .invoke_handler(tauri::generate_handler![
+      notes::open_note,
+      notes::close_note,
+      notes::set_note_layer
+    ])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

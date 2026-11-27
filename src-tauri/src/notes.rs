@@ -1,0 +1,91 @@
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+// A note window is the note plus a transparent margin that holds its shadow
+// and Windows' resize strip. Logical pixels. The note page pads by the same
+// 8px (p-2).
+const MARGIN: f64 = 8.0;
+const NOTE_SIZE: (f64, f64) = (260.0, 260.0);
+const NOTE_MIN_SIZE: (f64, f64) = (200.0, 160.0);
+
+fn label(id: &str) -> String {
+  format!("note-{id}")
+}
+
+/// Opens the note's window, or brings it forward if it's already open.
+/// The window starts hidden: the note page moves it to its saved spot and
+/// then shows it through set_note_layer.
+// Async because building a window from a sync command deadlocks on Windows.
+#[tauri::command]
+pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
+  if let Some(window) = app.get_webview_window(&label(&id)) {
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())?;
+    return Ok(());
+  }
+
+  let url = WebviewUrl::App(format!("note/{id}").into());
+  let window = WebviewWindowBuilder::new(&app, label(&id), url)
+    .title("Note")
+    .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
+    .min_inner_size(NOTE_MIN_SIZE.0 + 2.0 * MARGIN, NOTE_MIN_SIZE.1 + 2.0 * MARGIN)
+    .center()
+    .visible(false)
+    // Frameless and see-through: the page draws the note itself.
+    .decorations(false)
+    .transparent(true)
+    // No Windows shadow or border; the note's shadow is CSS.
+    .shadow(false)
+    // Avoids a white flash before the page paints.
+    .no_redirection_bitmap(true)
+    .skip_taskbar(true)
+    // Stops a double-click on the header from maximizing the note.
+    .maximizable(false)
+    .build()
+    .map_err(|e| e.to_string())?;
+
+  #[cfg(windows)]
+  crate::win32::hide_from_alt_tab(&window).map_err(|e| e.to_string())?;
+
+  Ok(())
+}
+
+/// Destroys the note's window if it's open. Destroying (not hiding) frees
+/// its memory.
+#[tauri::command]
+pub fn close_note(app: AppHandle, id: String) -> Result<(), String> {
+  if let Some(window) = app.get_webview_window(&label(&id)) {
+    window.destroy().map_err(|e| e.to_string())?;
+  }
+  Ok(())
+}
+
+/// Puts the calling note window on top of everything or on the desktop
+/// under everything, then shows it.
+#[tauri::command]
+pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String> {
+  let on_top = match layer.as_str() {
+    "top" => true,
+    "desktop" => false,
+    other => return Err(format!("unknown layer: {other}")),
+  };
+  // Tauri keeps "on top" and "on bottom" as two separate flags and never
+  // clears one when you set the other, so clear the old one first.
+  let result = if on_top {
+    window
+      .set_always_on_bottom(false)
+      .and_then(|_| window.set_always_on_top(true))
+  } else {
+    window
+      .set_always_on_top(false)
+      .and_then(|_| window.set_always_on_bottom(true))
+  };
+  result.map_err(|e| e.to_string())?;
+
+  window.show().map_err(|e| e.to_string())?;
+  // Showing a window focuses it, which can lift a desktop note above other
+  // apps until it loses focus. Push it down again.
+  if !on_top {
+    window.set_always_on_bottom(true).map_err(|e| e.to_string())?;
+  }
+  Ok(())
+}
