@@ -20,8 +20,8 @@ colors:
   highlight: 'rgba(255,255,255,0.95)'
   shade: 'rgba(17,17,19,0.06)'
   accent: '#f6bd48'
-  accent-bottom: '#e8a526'
-  accent-edge: '#d4961c'
+  accent-bottom: '#f0b23c'
+  accent-edge: '#e0a32e'
   accent-ink: '#946405'
   on-accent: '#1d1503'
   focus-ring: '#946405'
@@ -510,15 +510,15 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 Depth is soft shadow plus a 1px top highlight. Values below are for light mode; dark mode uses the same recipes with the `colors-dark` tokens, where `{colors.highlight}` drops to 6% white and `{colors.shade}` gets darker.
 
-| Level          | Recipe                                                                                                                                                       | Used on                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Sunken         | `inset 0 1px 2px {shade}`, 1px `{hairline}` border, `{surface-sunken}` fill                                                                                  | Text inputs, search, segmented tracks, switch track |
-| Flat           | No shadow                                                                                                                                                    | Text on canvas, sidebar, note rows                  |
-| Raised control | Raised gradient, 1px `{hairline-strong}` border, `inset 0 1px 0 {highlight}, 0 1px 2px {shade}`                                                              | Secondary buttons, keys, selected segment           |
-| Card           | `{surface}` fill, `0 0 0 1px {hairline}, 0 1px 3px {shade}, inset 0 1px 0 {highlight}`                                                                       | Content card, settings groups, selected nav item    |
-| Floating       | `0 0 0 1px {hairline}, 0 1px 2px {shade}, 0 12px 32px -8px rgba(17,17,19,0.14)`                                                                              | Popovers, menus, dialogs, landing product frames    |
-| Primary        | Marigold gradient, 1px `{accent-edge}` border, `inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 2px rgba(160,105,10,0.35), 0 4px 10px -4px rgba(200,140,20,0.5)` | Primary buttons                                     |
-| Focus          | 2px `{focus-ring}` outline, 2px offset                                                                                                                       | Every focusable element on keyboard focus           |
+| Level          | Recipe                                                                                                   | Used on                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Sunken         | `inset 0 1px 2px {shade}`, 1px `{hairline}` border, `{surface-sunken}` fill                              | Text inputs, search, segmented tracks, switch track |
+| Flat           | No shadow                                                                                                | Text on canvas, sidebar, note rows                  |
+| Raised control | Raised gradient, 1px `{hairline-strong}` border, `inset 0 1px 0 {highlight}, 0 1px 2px {shade}`          | Secondary buttons, keys, selected segment           |
+| Card           | `{surface}` fill, `0 0 0 1px {hairline}, 0 1px 3px {shade}, inset 0 1px 0 {highlight}`                   | Content card, settings groups, selected nav item    |
+| Floating       | `0 0 0 1px {hairline}, 0 1px 2px {shade}, 0 12px 32px -8px rgba(17,17,19,0.14)`                          | Popovers, menus, dialogs, landing product frames    |
+| Primary        | Marigold gradient, 1px `{accent-edge}` border, `inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 2px {shade}` | Primary buttons                                     |
+| Focus          | 2px `{focus-ring}` outline, 2px offset                                                                   | Every focusable element on keyboard focus           |
 
 ### Translucency (optional, careful)
 
