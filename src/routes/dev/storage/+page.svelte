@@ -21,6 +21,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import { closeNoteWindow, openNoteWindow } from '#lib/note-window.ts';
+	import { onNoteChanged } from '#lib/sync.ts';
 	import ArrowUpRightIcon from '~icons/mage/arrow-up-right';
 
 	let notes: Note[] = $state([]);
@@ -51,15 +52,15 @@
 
 	onMount(() => {
 		void run();
+		// Re-read whenever a note window saves (edits, hide, Trash, colour).
+		const stop = onNoteChanged(() => void run());
+		return () => void stop.then((unlisten) => unlisten());
 	});
 
 	const time = (ms: number) => new Date(ms).toLocaleTimeString();
 	const row =
 		'-mx-3 flex h-11 items-center gap-3 border-t border-hairline px-3 transition-colors duration-120 ease-out hover:bg-fill';
 </script>
-
-<!-- Re-read when you come back here: a note may have hidden itself. -->
-<svelte:window onfocus={() => void run()} />
 
 <main class="mx-auto max-w-2xl space-y-6 p-6">
 	<header class="flex items-center justify-between">
