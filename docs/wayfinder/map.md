@@ -26,10 +26,15 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [RAM budget for open notes](tickets/ram-budget.md): about 400 MB at 20 notes; fallback is that only visible notes own a window
 - [Supported Windows versions](tickets/supported-windows.md): Windows 11 only
 - [Who the first release is for](tickets/first-audience.md): author and friends first; code signing deferred, updater early
+- [How much memory each WebView2 window costs](tickets/research-webview2-memory.md): ~75 MB fixed + 15–30 MB per note; the 400 MB budget is at risk; hiding frees nothing, destroying does
+- [Frameless, transparent, layered note windows on Windows](tickets/research-frameless-windows.md): works with `shadow:false` + `noRedirectionBitmap`; corners in CSS; Alt+Tab needs Win32; save on every change
+- [Surviving Show Desktop (Win+D)](tickets/research-show-desktop.md): no API, fragile across builds; later, Rainmeter-style, never via WorkerW reparenting
+- [Monitors and DPI in Tauri 2](tickets/research-monitors-dpi.md): store physical px + scale; monitor names aren't stable; rescue placement as a pure function
+- [Multi-window plumbing and version compatibility](tickets/research-multi-window.md): `note-*` capabilities, windows created from Rust, single-statement SQL writes, event-based sync; tauri 2.12.x
 
 ## Not yet specified
 
-- **Storage schema:** tables and columns. Needs the content format and note lifecycle first. Already fixed: UUIDs, `updated_at`, soft deletes.
+- **Storage schema:** tables and columns. Needs the content format and note lifecycle first. Already fixed: UUIDs, `updated_at`, soft deletes, physical-pixel geometry plus scale, and single-statement writes. Still open: a separate "home" rect alongside the current one, and the monitor key.
 - **Cross-window sync:** how an edit in the dashboard reaches an open note window, and the reverse.
 - **Dashboard and Settings scope:** what each screen holds beyond the tray menu items.
 - **First-run flow:** the autostart opt-in, and possibly a hotkey intro.
