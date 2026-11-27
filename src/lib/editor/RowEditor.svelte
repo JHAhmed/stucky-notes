@@ -142,19 +142,42 @@
 		return range;
 	}
 
+	// One highlight for the whole page; several editors (the Dashboard) can
+	// share it, so each adds and removes only its own ranges.
+	function linkHighlight(): Highlight {
+		let highlight = CSS.highlights.get('note-link');
+		if (!highlight) {
+			highlight = new Highlight();
+			CSS.highlights.set('note-link', highlight);
+		}
+		return highlight;
+	}
+
+	let painted: Range[] = [];
+
+	function unpaintLinks() {
+		const highlight = linkHighlight();
+		for (const range of painted) highlight.delete(range);
+		painted = [];
+	}
+
 	function paintLinks() {
 		if (!list) return;
-		const ranges: Range[] = [];
+		unpaintLinks();
 		for (const span of list.querySelectorAll<HTMLElement>('[data-row-id]')) {
 			// Typing can leave a row as several text nodes; ranges need one.
 			span.normalize();
 			for (const link of findLinks(span.textContent ?? '')) {
 				const range = rangeOf(span, link);
-				if (range) ranges.push(range);
+				if (range) painted.push(range);
 			}
 		}
-		CSS.highlights.set('note-link', new Highlight(...ranges));
+		const highlight = linkHighlight();
+		for (const range of painted) highlight.add(range);
 	}
+
+	// Take this editor's underlines away when it unmounts.
+	$effect(() => unpaintLinks);
 
 	function linkUnder(event: MouseEvent, row: Row): Link | undefined {
 		const span = event.currentTarget as HTMLElement;
