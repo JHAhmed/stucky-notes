@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { debounce, otherLayer, savedPlacement } from './note-window';
+import type { Note } from './notes';
+
+const note = (changes: Partial<Note> = {}): Note => ({
+	id: 'n1',
+	kind: 'text',
+	content: '',
+	color: 'yellow',
+	layer: 'desktop',
+	visible: true,
+	x: null,
+	y: null,
+	width: null,
+	height: null,
+	scale: null,
+	homeX: null,
+	homeY: null,
+	homeMonitor: null,
+	createdAt: 0,
+	updatedAt: 0,
+	deletedAt: null,
+	...changes
+});
+
+describe('savedPlacement', () => {
+	it('is null for a note that was never placed', () => {
+		expect(savedPlacement(note())).toBeNull();
+	});
+
+	it('is null when any part of the rect is missing', () => {
+		expect(savedPlacement(note({ x: 10, y: 20, width: 300 }))).toBeNull();
+	});
+
+	it('returns the saved rect', () => {
+		// A negative x is a note on a monitor left of the main one.
+		expect(savedPlacement(note({ x: -5, y: 20, width: 300, height: 280 }))).toEqual({
+			x: -5,
+			y: 20,
+			width: 300,
+			height: 280
+		});
+	});
+});
+
+describe('otherLayer', () => {
+	it('swaps desktop and top', () => {
+		expect(otherLayer('desktop')).toBe('top');
+		expect(otherLayer('top')).toBe('desktop');
+	});
+});
+
+describe('debounce', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('runs once, after the calls stop for the given time', () => {
+		vi.useFakeTimers();
+		const fn = vi.fn();
+		const later = debounce(fn, 400);
+
+		later();
+		vi.advanceTimersByTime(300);
+		later();
+		vi.advanceTimersByTime(300);
+		expect(fn).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(100);
+		expect(fn).toHaveBeenCalledOnce();
+	});
+});
