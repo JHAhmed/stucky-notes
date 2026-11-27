@@ -708,8 +708,7 @@ export function load() {
 		<button
 			class="flex h-8 items-center gap-1.5 rounded-md border border-accent-edge bg-linear-to-b from-accent to-accent-bottom px-3 type-button text-on-accent shadow-primary"
 			onclick={() =>
-				void run(() => createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` }))}
-		>
+				void run(() => createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` }))}>
 			<PlusIcon class="size-4" /> New note
 		</button>
 	</header>
@@ -731,15 +730,13 @@ export function load() {
 					<button
 						class={[iconButton, 'text-ink-subtle']}
 						aria-label={note.visible ? 'Hide' : 'Show'}
-						onclick={() => void run(() => updateNote(db, note.id, { visible: !note.visible }))}
-					>
+						onclick={() => void run(() => updateNote(db, note.id, { visible: !note.visible }))}>
 						{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 					</button>
 					<button
 						class={[iconButton, 'text-ink-subtle']}
 						aria-label="Move to Trash"
-						onclick={() => void run(() => trashNote(db, note.id))}
-					>
+						onclick={() => void run(() => trashNote(db, note.id))}>
 						<TrashIcon class="size-4" />
 					</button>
 				</li>
@@ -755,8 +752,7 @@ export function load() {
 			<button
 				class="h-8 rounded-md border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom px-3 type-button text-danger shadow-raised disabled:opacity-50"
 				disabled={trash.length === 0}
-				onclick={() => void run(() => emptyTrash(db))}
-			>
+				onclick={() => void run(() => emptyTrash(db))}>
 				Empty Trash
 			</button>
 		</div>
@@ -768,15 +764,13 @@ export function load() {
 					<button
 						class={[iconButton, 'text-ink-subtle']}
 						aria-label="Restore"
-						onclick={() => void run(() => restoreNote(db, note.id))}
-					>
+						onclick={() => void run(() => restoreNote(db, note.id))}>
 						<ReloadReverseIcon class="size-4" />
 					</button>
 					<button
 						class={[iconButton, 'text-danger']}
 						aria-label="Delete forever"
-						onclick={() => void run(() => deleteForever(db, note.id))}
-					>
+						onclick={() => void run(() => deleteForever(db, note.id))}>
 						<Trash2Icon class="size-4" />
 					</button>
 				</li>

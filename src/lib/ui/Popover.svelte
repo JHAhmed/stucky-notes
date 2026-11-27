@@ -21,8 +21,7 @@
 	popover="auto"
 	data-tauri-drag-region="false"
 	class="popover m-0 rounded-lg bg-surface p-1.5 text-ink shadow-floating"
-	style:position-anchor={anchor}
->
+	style:position-anchor={anchor}>
 	{@render children()}
 </div>
 

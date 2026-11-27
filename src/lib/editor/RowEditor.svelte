@@ -220,11 +220,10 @@
 					aria-checked={row.done}
 					aria-label={row.text || 'Empty task'}
 					class={[
-						'mt-0.5 grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
+						'mt-1 grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
 						row.done && 'bg-note-ink'
 					]}
-					onclick={() => (rows = toggleRow(rows, i))}
-				>
+					onclick={() => (rows = toggleRow(rows, i))}>
 					{#if row.done}<CheckIcon class="size-3 text-(--paper)" />{/if}
 				</button>
 			{/if}
@@ -240,15 +239,14 @@
 				tabindex="0"
 				bind:textContent={row.text}
 				class={[
-					'min-w-0 flex-1 break-words whitespace-pre-wrap outline-none',
+					'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap outline-none',
 					checklist && row.done && 'line-through opacity-60'
 				]}
 				onkeydown={(event) => onkeydown(event, i)}
 				onpaste={(event) => onpaste(event, i)}
 				onmousemove={(event) => onmousemove(event, row)}
 				onmouseleave={() => CSS.highlights.delete('note-link-hover')}
-				onclick={(event) => onclick(event, row)}
-			></span>
+				onclick={(event) => onclick(event, row)}></span>
 			{#if count}
 				<span class="type-caption tabular-nums opacity-60">{count.done}/{count.total}</span>
 			{/if}

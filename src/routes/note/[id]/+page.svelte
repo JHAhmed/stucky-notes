@@ -160,21 +160,18 @@
 	{#if note}
 		<article
 			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note"
-			style:--paper="var(--paper-{note.color})"
-		>
+			style:--paper="var(--paper-{note.color})">
 			<!-- "deep": a press anywhere in the header drags the window; the
 			     buttons inside still click. -->
 			<header
 				data-tauri-drag-region="deep"
-				class="flex h-5.5 shrink-0 items-center justify-between bg-note-header px-0.5"
-			>
+				class="flex h-5.5 shrink-0 items-center justify-between bg-note-header px-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
 				<div class={['flex', fade]}>
 					<NoteHeaderButton
 						label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
-						onclick={() => void toggleKind()}
-					>
+						onclick={() => void toggleKind()}>
 						{#if note.kind === 'text'}
 							<NoteTextIcon class="size-3.5" />
 						{:else}
@@ -187,8 +184,7 @@
 					<NoteHeaderButton
 						label="Keep on top"
 						aria-pressed={note.layer === 'top'}
-						onclick={() => void togglePin()}
-					>
+						onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
 							<PinFillIcon class="size-3.5" />
 						{:else}

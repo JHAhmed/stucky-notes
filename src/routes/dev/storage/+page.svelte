@@ -68,8 +68,7 @@
 		<Button
 			variant="primary"
 			onclick={() =>
-				void run(() => createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` }))}
-		>
+				void run(() => createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` }))}>
 			<PlusIcon class="size-4" /> New note
 		</Button>
 	</header>
@@ -95,8 +94,7 @@
 					{/if}
 					<IconButton
 						label={note.visible ? 'Hide' : 'Show'}
-						onclick={() => void run(() => setVisible(note, !note.visible))}
-					>
+						onclick={() => void run(() => setVisible(note, !note.visible))}>
 						{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 					</IconButton>
 					<IconButton label="Move to Trash" onclick={() => void run(() => moveToTrash(note))}>
@@ -115,8 +113,7 @@
 			<Button
 				variant="danger"
 				disabled={trash.length === 0}
-				onclick={() => void run(() => emptyTrash(db))}
-			>
+				onclick={() => void run(() => emptyTrash(db))}>
 				Empty Trash
 			</Button>
 		</div>
@@ -131,8 +128,7 @@
 					<IconButton
 						label="Delete forever"
 						tone="danger"
-						onclick={() => void run(() => deleteForever(db, note.id))}
-					>
+						onclick={() => void run(() => deleteForever(db, note.id))}>
 						<Trash2Icon class="size-4" />
 					</IconButton>
 				</li>

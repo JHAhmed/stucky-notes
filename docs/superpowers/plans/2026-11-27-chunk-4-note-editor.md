@@ -996,8 +996,7 @@ Expected: all tests pass.
 						'mt-0.5 grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
 						row.done && 'bg-note-ink'
 					]}
-					onclick={() => (rows = toggleRow(rows, i))}
-				>
+					onclick={() => (rows = toggleRow(rows, i))}>
 					{#if row.done}<CheckIcon class="size-3 text-(--paper)" />{/if}
 				</button>
 			{/if}
@@ -1020,8 +1019,7 @@ Expected: all tests pass.
 				onpaste={(event) => onpaste(event, i)}
 				onmousemove={(event) => onmousemove(event, row)}
 				onmouseleave={() => CSS.highlights.delete('note-link-hover')}
-				onclick={(event) => onclick(event, row)}
-			></span>
+				onclick={(event) => onclick(event, row)}></span>
 			{#if count}
 				<span class="type-caption tabular-nums opacity-60">{count.done}/{count.total}</span>
 			{/if}
@@ -1113,8 +1111,7 @@ git commit -m "RowEditor: rows with Enter, Tab, Backspace and arrows; ticks; Ctr
 	popover="auto"
 	data-tauri-drag-region="false"
 	class="popover m-0 rounded-lg bg-surface p-1.5 text-ink shadow-floating"
-	style:position-anchor={anchor}
->
+	style:position-anchor={anchor}>
 	{@render children()}
 </div>
 
@@ -1201,8 +1198,7 @@ git commit -m "RowEditor: rows with Enter, Tab, Backspace and arrows; ticks; Ctr
 					color === value && 'ring-[1.5px] ring-note-ink'
 				]}
 				style:background="var(--paper-{color})"
-				onclick={() => pick(color)}
-			>
+				onclick={() => pick(color)}>
 				{#if color === value}<CheckIcon class="size-3" />{/if}
 			</button>
 		{/each}
@@ -1240,8 +1236,7 @@ git commit -m "RowEditor: rows with Enter, Tab, Backspace and arrows; ticks; Ctr
 	<button
 		type="button"
 		class="flex h-8 w-full items-center gap-2 rounded-sm px-2 type-body whitespace-nowrap transition-colors duration-120 ease-out hover:bg-fill"
-		onclick={trash}
-	>
+		onclick={trash}>
 		<TrashIcon class="size-4 text-ink-subtle" /> Move to Trash
 	</button>
 </Popover>
@@ -1444,21 +1439,18 @@ git commit -m "Popover, colour picker and the note's ... menu"
 	{#if note}
 		<article
 			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note"
-			style:--paper="var(--paper-{note.color})"
-		>
+			style:--paper="var(--paper-{note.color})">
 			<!-- "deep": a press anywhere in the header drags the window; the
 			     buttons inside still click. -->
 			<header
 				data-tauri-drag-region="deep"
-				class="flex h-5.5 shrink-0 items-center justify-between bg-note-header pr-0.5 pl-0.5"
-			>
+				class="flex h-5.5 shrink-0 items-center justify-between bg-note-header pr-0.5 pl-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
 				<div class={['flex', fade]}>
 					<NoteHeaderButton
 						label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
-						onclick={() => void toggleKind()}
-					>
+						onclick={() => void toggleKind()}>
 						{#if note.kind === 'text'}
 							<NoteTextIcon class="size-3.5" />
 						{:else}
@@ -1471,8 +1463,7 @@ git commit -m "Popover, colour picker and the note's ... menu"
 					<NoteHeaderButton
 						label="Keep on top"
 						aria-pressed={note.layer === 'top'}
-						onclick={() => void togglePin()}
-					>
+						onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
 							<PinFillIcon class="size-3.5" />
 						{:else}

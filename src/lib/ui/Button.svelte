@@ -45,7 +45,6 @@
 		variants[variant],
 		className
 	]}
-	{...rest}
->
+	{...rest}>
 	{@render children()}
 </button>

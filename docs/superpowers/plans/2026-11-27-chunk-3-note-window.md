@@ -508,8 +508,7 @@ git commit -m "Rust commands to open, close and layer note windows; hide notes f
 		'hover:bg-note-ink/8 hover:text-note-ink active:bg-note-ink/12',
 		className
 	]}
-	{...rest}
->
+	{...rest}>
 	{@render children()}
 </button>
 ```
@@ -598,25 +597,21 @@ git commit -m "Rust commands to open, close and layer note windows; hide notes f
 	{#if note}
 		<article
 			class="flex h-full flex-col overflow-hidden rounded-md text-note-ink shadow-note"
-			style:background="var(--paper-{note.color})"
-		>
+			style:background="var(--paper-{note.color})">
 			<header
 				data-tauri-drag-region="deep"
-				class="flex h-8 shrink-0 items-center justify-end pr-1 pl-2.5"
-			>
+				class="flex h-8 shrink-0 items-center justify-end pr-1 pl-2.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
 				<div
 					class={[
 						'flex gap-0.5 transition-opacity duration-150',
 						focused ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
-					]}
-				>
+					]}>
 					<NoteHeaderButton
 						label="Keep on top"
 						aria-pressed={note.layer === 'top'}
-						onclick={() => void togglePin()}
-					>
+						onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
 							<PinFillIcon class="size-4" />
 						{:else}
@@ -695,8 +690,7 @@ Replace the show/hide and trash buttons in the notes list with:
 {/if}
 <IconButton
 	label={note.visible ? 'Hide' : 'Show'}
-	onclick={() => void run(() => setVisible(note, !note.visible))}
->
+	onclick={() => void run(() => setVisible(note, !note.visible))}>
 	{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 </IconButton>
 <IconButton label="Move to Trash" onclick={() => void run(() => moveToTrash(note))}>

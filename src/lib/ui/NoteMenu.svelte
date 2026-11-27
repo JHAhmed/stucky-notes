@@ -25,8 +25,7 @@
 	<button
 		type="button"
 		class="flex h-8 w-full items-center gap-2 rounded-sm px-2 type-body whitespace-nowrap transition-colors duration-120 ease-out hover:bg-fill"
-		onclick={trash}
-	>
+		onclick={trash}>
 		<TrashIcon class="size-4 text-ink-subtle" /> Move to Trash
 	</button>
 </Popover>

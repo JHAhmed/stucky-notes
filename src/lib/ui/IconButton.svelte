@@ -35,7 +35,6 @@
 		tone === 'danger' ? 'text-danger' : 'text-ink-subtle enabled:hover:text-ink',
 		className
 	]}
-	{...rest}
->
+	{...rest}>
 	{@render children()}
 </button>

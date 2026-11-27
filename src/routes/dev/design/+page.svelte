@@ -63,8 +63,7 @@
 					onclick={() => {
 						theme = option;
 						applyTheme(option);
-					}}
-				>
+					}}>
 					{option}
 				</button>
 			{/each}
@@ -77,10 +76,8 @@
 			<div class="flex flex-wrap gap-3">
 				{#each group as name (name)}
 					<div class="w-28 space-y-1">
-						<div
-							class="h-10 rounded-md border border-hairline"
-							style:background="var(--{name})"
-						></div>
+						<div class="h-10 rounded-md border border-hairline" style:background="var(--{name})">
+						</div>
 						<p class="type-caption text-ink-subtle">{name}</p>
 					</div>
 				{/each}
@@ -100,13 +97,11 @@
 		<h2 class="type-title">Elevation</h2>
 		<div class="flex flex-wrap gap-4">
 			<div
-				class="rounded-md border border-hairline bg-surface-sunken p-4 type-caption shadow-sunken"
-			>
+				class="rounded-md border border-hairline bg-surface-sunken p-4 type-caption shadow-sunken">
 				sunken
 			</div>
 			<div
-				class="rounded-md border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom p-4 type-caption shadow-raised"
-			>
+				class="rounded-md border border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom p-4 type-caption shadow-raised">
 				raised
 			</div>
 			<div class="rounded-lg bg-surface p-4 type-caption shadow-card">card</div>
@@ -146,8 +141,7 @@
 			{#each papers as paper (paper)}
 				<div
 					class="w-44 rounded-md p-3.5 type-note-body text-note-ink shadow-note"
-					style:background="var(--paper-{paper})"
-				>
+					style:background="var(--paper-{paper})">
 					<p class="capitalize">{paper}</p>
 					<p class="opacity-60">Secondary text at 60%</p>
 				</div>

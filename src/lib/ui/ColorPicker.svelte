@@ -38,8 +38,7 @@
 					color === value && 'ring-[1.5px] ring-note-ink'
 				]}
 				style:background="var(--paper-{color})"
-				onclick={() => pick(color)}
-			>
+				onclick={() => pick(color)}>
 				{#if color === value}<CheckIcon class="size-3" />{/if}
 			</button>
 		{/each}

@@ -23,7 +23,6 @@
 		'hover:bg-note-ink/8 hover:text-note-ink active:bg-note-ink/12',
 		className
 	]}
-	{...rest}
->
+	{...rest}>
 	{@render children()}
 </button>
