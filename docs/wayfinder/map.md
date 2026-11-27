@@ -30,16 +30,17 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [Frameless, transparent, layered note windows on Windows](tickets/research-frameless-windows.md): works with `shadow:false` + `noRedirectionBitmap`; corners in CSS; Alt+Tab needs Win32; save on every change
 - [Surviving Show Desktop (Win+D)](tickets/research-show-desktop.md): no API, fragile across builds; later, Rainmeter-style, never via WorkerW reparenting
 - [Monitors and DPI in Tauri 2](tickets/research-monitors-dpi.md): store physical px + scale; monitor names aren't stable; rescue placement as a pure function
+- [Install the Rust toolchain](tickets/install-rust.md): Rust 1.100, MSVC toolchain
+- [Window layer modes per note](tickets/window-layers.md): two modes (on top / on desktop), new notes start on desktop, pin icon in the header
+- [Closing, hiding, collapsing and deleting a note](tickets/note-lifecycle.md): × hides (window destroyed), delete goes to a restorable Trash, no collapse, app survives zero windows
+- [Where a new note appears, and the default hotkey](tickets/new-note-placement.md): next to the cursor, focused; Ctrl+Alt+N, changeable
+- [Hide notes from Alt+Tab?](tickets/hide-from-alt-tab.md): yes, via `WS_EX_TOOLWINDOW`
 - [Multi-window plumbing and version compatibility](tickets/research-multi-window.md): `note-*` capabilities, windows created from Rust, single-statement SQL writes, event-based sync; tauri 2.12.x
 
 ## Not yet specified
 
 - **Storage schema:** tables and columns. Needs the content format and note lifecycle first. Already fixed: UUIDs, `updated_at`, soft deletes, physical-pixel geometry plus scale, and single-statement writes. Still open: a separate "home" rect alongside the current one, and the monitor key.
 - **Cross-window sync:** how an edit in the dashboard reaches an open note window, and the reverse.
-- **Dashboard and Settings scope:** what each screen holds beyond the tray menu items.
-- **First-run flow:** the autostart opt-in, and possibly a hotkey intro.
-- **Export / import:** Markdown per note, a JSON backup, and whether import is needed.
-- **Updater hosting:** where update files live (GitHub Releases or elsewhere).
 - **Editor implementation:** waits on `DESIGN.md` and the content format.
 - **Build order:** the final chunk plan, handed to `writing-plans`.
 
@@ -48,3 +49,4 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - Phase 2: sign-in, cloud sync, macOS and Linux ports. Phase 1 only keeps the schema sync-ready.
 - Phase 3: collaboration and shared lists.
 - The landing page (separate repo).
+- Ideas set aside with no phase, such as collapsing a note to a strip: [docs/ideas.md](../ideas.md).
