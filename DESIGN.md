@@ -280,6 +280,12 @@ components:
     typography: '{typography.body}'
     height: 44px
     padding: 0 20px
+  note-editor-pane:
+    backgroundColor: '{note-colors.<color>.paper}'
+    textColor: '{note-colors.note-ink}'
+    typography: '{typography.note-body}'
+    rounded: '{rounded.md}'
+    width: 320px
   popover:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
@@ -567,6 +573,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **Swatches** always use the note's light `paper` colour, in both themes, so a note's colour is recognisable at a glance.
 - **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
 - **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
+- **`note-editor-pane`** (draft, to review): clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 8px from the list. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
 - **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
 

@@ -43,13 +43,12 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - [Measure 30 note windows](tickets/webview-ram-spike.md): ~68 MB + ~19 MB per note (438 MB at 20); Low cuts RAM in use to near zero but only pages it out
 - [Commit to one webview per note?](tickets/one-webview-per-note.md): yes; Low on unfocused notes, hidden notes have no window
 - [Behaviour details before the build plan](tickets/behaviour-details.md): notes return home when a monitor comes back; built-in undo only; 260×260 default; tray menu; System/Light/Dark theme
+- [Editing a note from the Dashboard](tickets/dashboard-editing.md): side pane beside the list; the focused window edits, saves at once and tells the others via `note:changed`
 - [What happens on first launch](tickets/first-run.md): welcome window with the hotkey, opt-in start-on-boot, one sample note
 
 ## Not yet specified
 
 - **Storage schema:** tables and columns. Fixed so far: UUIDs, `updated_at`, soft deletes, `kind`, colour, layer mode, physical-pixel geometry plus scale, a home rect with its monitor's rect, and single-statement writes.
-- **Cross-window sync:** now that the Dashboard edits notes too, it depends on [Editing a note from the Dashboard](tickets/dashboard-editing.md).
-- **Editor implementation:** waits on `DESIGN.md`. The content format is settled.
 - **Build order:** the final chunk plan, handed to `writing-plans`.
 
 ## Out of scope
