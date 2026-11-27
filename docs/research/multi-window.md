@@ -193,9 +193,9 @@ Preload connects and runs migrations in the plugin's `setup`, before any window 
 
 ### Concurrency, locking, WAL
 
-- The plugin doesn't set a journal mode. sqlx "does not set a journal mode by default", so a new file uses SQLite's default rollback journal (`DELETE`). sqlx's defaults: busy timeout 5 s, `foreign_keys` on, `synchronous` FULL. ([docs.rs SqliteConnectOptions](https://docs.rs/sqlx/0.8.6/sqlx/sqlite/struct.SqliteConnectOptions.html))
+- **Measured in chunk 2: a new `notes.db` comes up in WAL mode** (`PRAGMA journal_mode` returns `wal`, and `notes.db-wal` / `notes.db-shm` appear beside it). The source reading below expected sqlx's default rollback journal; the running app says otherwise. sqlx's other defaults: busy timeout 5 s, `foreign_keys` on, `synchronous` FULL. ([docs.rs SqliteConnectOptions](https://docs.rs/sqlx/0.8.6/sqlx/sqlite/struct.SqliteConnectOptions.html))
 - All windows go through one process and one pool. Contention between windows is ordinary SQLite locking inside one process, and the 5 s busy timeout absorbs it. For small debounced single-row writes from a handful of note windows that's fine.
-- WAL is optional here. If you want it (readers don't block the writer), run `await db.execute('PRAGMA journal_mode=WAL')` once after startup. The setting persists in the file. (medium)
+- WAL is already on, so nothing to do. Back up or copy the database only while the app is closed, or the newest writes may still be in `notes.db-wal`.
 - **No transactions.** Issue [#886](https://github.com/tauri-apps/plugins-workspace/issues/886) is open. Comments from July 2026 confirm that `BEGIN`/`COMMIT`/`ROLLBACK` sent as separate `execute()` calls run on different pooled connections. A rollback silently does nothing, and a dangling `BEGIN` can leave the DB returning "database is locked". One workaround is a single `execute('BEGIN; ...; COMMIT;')` string. PR [#2784](https://github.com/tauri-apps/plugins-workspace/pull/2784) (configurable pool size) is still open.
 - **Numbers bind as f64.** `execute` binds every JSON number with `as_f64()`. INTEGER-affinity columns convert whole values back to integers, so ids and millisecond timestamps are fine. Don't rely on exact integer typing in untyped columns. (high for the binding, medium for the consequence)
 
