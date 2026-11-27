@@ -1,0 +1,167 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { readdirSync, readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	createNote,
+	deleteForever,
+	emptyTrash,
+	getNote,
+	listNotes,
+	listTrash,
+	restoreNote,
+	trashNote,
+	updateNote,
+	type Db,
+	type NoteColor
+} from './notes';
+
+const migrations = new URL('../../src-tauri/migrations/', import.meta.url);
+
+// A real SQLite database in memory, set up by the app's own migrations and
+// wrapped in the same Db interface the Tauri plugin provides.
+// node:sqlite binds $1, $2... by name, so the values go in as { 1: ..., 2: ... }.
+function createTestDb(): Db {
+	const sqlite = new DatabaseSync(':memory:');
+	for (const file of readdirSync(migrations).sort()) {
+		sqlite.exec(readFileSync(new URL(file, migrations), 'utf8'));
+	}
+	const named = (params: unknown[] = []) =>
+		Object.fromEntries(params.map((value, i) => [String(i + 1), value as SQLInputValue]));
+	return {
+		select: <T>(sql: string, params?: unknown[]) =>
+			Promise.resolve(sqlite.prepare(sql).all(named(params)) as T),
+		execute: (sql: string, params?: unknown[]) =>
+			Promise.resolve(sqlite.prepare(sql).run(named(params)))
+	};
+}
+
+let db: Db;
+
+beforeEach(() => {
+	db = createTestDb();
+});
+
+describe('createNote', () => {
+	it('makes a visible, yellow text note on the desktop by default', async () => {
+		const note = await createNote(db, {}, 1000);
+		expect(note).toMatchObject({
+			kind: 'text',
+			content: '',
+			color: 'yellow',
+			layer: 'desktop',
+			visible: true,
+			x: null,
+			homeMonitor: null,
+			createdAt: 1000,
+			updatedAt: 1000,
+			deletedAt: null
+		});
+		expect(note.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+	});
+
+	it('takes initial values', async () => {
+		const note = await createNote(db, {
+			kind: 'checklist',
+			color: 'mint',
+			x: 10,
+			y: 20,
+			width: 260,
+			height: 260,
+			scale: 1.5
+		});
+		expect(note).toMatchObject({
+			kind: 'checklist',
+			color: 'mint',
+			x: 10,
+			y: 20,
+			width: 260,
+			height: 260,
+			scale: 1.5
+		});
+	});
+
+	it('gives every note its own id', async () => {
+		const a = await createNote(db);
+		const b = await createNote(db);
+		expect(a.id).not.toBe(b.id);
+	});
+});
+
+describe('getNote', () => {
+	it('returns null for an unknown id', async () => {
+		expect(await getNote(db, 'nope')).toBeNull();
+	});
+});
+
+describe('updateNote', () => {
+	it('changes only the given fields and bumps updatedAt', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		await updateNote(db, note.id, { color: 'sky', visible: false }, 2000);
+		expect(await getNote(db, note.id)).toMatchObject({
+			content: 'milk',
+			color: 'sky',
+			visible: false,
+			createdAt: 1000,
+			updatedAt: 2000
+		});
+	});
+
+	it('ignores undefined and unknown fields', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		const changes = { content: undefined, ...({ id: 'other' } as object) };
+		await updateNote(db, note.id, changes, 2000);
+		expect(await getNote(db, note.id)).toMatchObject({
+			id: note.id,
+			content: 'milk',
+			updatedAt: 1000
+		});
+	});
+
+	it('rejects values the schema does not allow', async () => {
+		const note = await createNote(db);
+		await expect(updateNote(db, note.id, { color: 'red' as NoteColor })).rejects.toThrow(/CHECK/);
+	});
+});
+
+describe('listNotes', () => {
+	it('lists notes outside the Trash, most recently updated first', async () => {
+		const a = await createNote(db, {}, 1000);
+		const b = await createNote(db, {}, 2000);
+		const c = await createNote(db, {}, 3000);
+		await trashNote(db, c.id, 4000);
+		await updateNote(db, a.id, { content: 'edited' }, 5000);
+		expect((await listNotes(db)).map((n) => n.id)).toEqual([a.id, b.id]);
+	});
+});
+
+describe('the Trash', () => {
+	it('moves a note to the Trash and back', async () => {
+		const note = await createNote(db, {}, 1000);
+		await trashNote(db, note.id, 2000);
+		expect(await listTrash(db)).toMatchObject([{ id: note.id, deletedAt: 2000 }]);
+		expect(await listNotes(db)).toEqual([]);
+
+		await restoreNote(db, note.id, 3000);
+		expect(await listTrash(db)).toEqual([]);
+		expect(await getNote(db, note.id)).toMatchObject({ deletedAt: null, updatedAt: 3000 });
+	});
+
+	it('deletes forever only from the Trash', async () => {
+		const note = await createNote(db);
+		await deleteForever(db, note.id);
+		expect(await getNote(db, note.id)).not.toBeNull();
+
+		await trashNote(db, note.id);
+		await deleteForever(db, note.id);
+		expect(await getNote(db, note.id)).toBeNull();
+	});
+
+	it('empties the Trash and leaves other notes alone', async () => {
+		const kept = await createNote(db);
+		const gone = await createNote(db);
+		await trashNote(db, gone.id);
+		await emptyTrash(db);
+		expect(await getNote(db, gone.id)).toBeNull();
+		expect(await getNote(db, kept.id)).not.toBeNull();
+	});
+});
