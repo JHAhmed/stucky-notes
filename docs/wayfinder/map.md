@@ -49,7 +49,7 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 ## Not yet specified
 
 - **Storage schema:** tables and columns. Fixed so far: UUIDs, `updated_at`, soft deletes, `kind`, colour, layer mode, physical-pixel geometry plus scale, a home rect with its monitor's rect, and single-statement writes.
-- **Build order:** the final chunk plan, handed to `writing-plans`.
+- **Build order:** done: [Phase 1 Roadmap](../superpowers/plans/2026-11-27-phase-1-roadmap.md). Each chunk gets its own detailed plan when it starts.
 
 ## Out of scope
 
