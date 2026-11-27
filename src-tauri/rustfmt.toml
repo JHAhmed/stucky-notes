@@ -1,0 +1,2 @@
+# Match the 2-space indent the Tauri scaffold uses.
+tab_spaces = 2

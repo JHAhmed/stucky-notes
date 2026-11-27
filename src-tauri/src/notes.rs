@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 // A note window is the note plus a transparent margin that holds its shadow
 // and Windows' resize strip. Logical pixels. The note page pads by the same
@@ -27,7 +27,10 @@ pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
   let window = WebviewWindowBuilder::new(&app, label(&id), url)
     .title("Note")
     .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
-    .min_inner_size(NOTE_MIN_SIZE.0 + 2.0 * MARGIN, NOTE_MIN_SIZE.1 + 2.0 * MARGIN)
+    .min_inner_size(
+      NOTE_MIN_SIZE.0 + 2.0 * MARGIN,
+      NOTE_MIN_SIZE.1 + 2.0 * MARGIN,
+    )
     .center()
     .visible(false)
     // Frameless and see-through: the page draws the note itself.
@@ -44,7 +47,17 @@ pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?;
 
   #[cfg(windows)]
-  crate::win32::hide_from_alt_tab(&window).map_err(|e| e.to_string())?;
+  {
+    crate::win32::hide_from_alt_tab(&window).map_err(|e| e.to_string())?;
+
+    // Low memory while unfocused, normal while you're using the note.
+    let watched = window.clone();
+    window.on_window_event(move |event| {
+      if let WindowEvent::Focused(focused) = event {
+        crate::win32::set_low_memory(&watched, !focused);
+      }
+    });
+  }
 
   Ok(())
 }
@@ -85,7 +98,9 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
   // Showing a window focuses it, which can lift a desktop note above other
   // apps until it loses focus. Push it down again.
   if !on_top {
-    window.set_always_on_bottom(true).map_err(|e| e.to_string())?;
+    window
+      .set_always_on_bottom(true)
+      .map_err(|e| e.to_string())?;
   }
   Ok(())
 }
