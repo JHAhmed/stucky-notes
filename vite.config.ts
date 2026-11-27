@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import Icons from 'unplugin-icons/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -16,7 +17,9 @@ export default defineConfig({
 			// Tauri has no server, so the app is built as a single-page app:
 			// every route falls back to index.html and runs in the browser.
 			adapter: adapter({ fallback: 'index.html' })
-		})
+		}),
+		// MageIcons compiled into the bundle: import X from '~icons/mage/<name>'.
+		Icons({ compiler: 'svelte', scale: 1 })
 	],
 
 	// Tauri's recommended dev settings:
