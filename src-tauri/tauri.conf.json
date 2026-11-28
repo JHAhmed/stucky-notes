@@ -33,6 +33,13 @@
 	"plugins": {
 		"sql": {
 			"preload": ["sqlite:notes.db"]
+		},
+		"updater": {
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE1NEQxOEY3RkQ5ODIzNkQKUldSdEk1ajk5eGhOcFZoL3dqa0xuT3p1cFA1QUhMd0NJNkUrOUh4RmkyN2RwZ1UwZWJCTW5naWoK",
+			"endpoints": ["https://github.com/JHAhmed/stucky-notes/releases/latest/download/latest.json"],
+			"windows": {
+				"installMode": "passive"
+			}
 		}
 	}
 }
