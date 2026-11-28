@@ -713,9 +713,9 @@ At the end of the Resolution in `window-layers.md`:
 
 After the "Layer mode" line in DESIGN.md, add: "An on-desktop note comes in front of other apps while it has focus, and sinks under everything again when it loses focus."
 
-- [ ] **Step 4: README**
+- [x] **Step 4: README** (done early, 2026-11-28)
 
-Add an "Install" section near the top of `README.md`: "Download the newest `-setup.exe` from [Releases](https://github.com/JHAhmed/stucky-notes/releases). Windows SmartScreen will warn until the app is code-signed: choose More info → Run anyway. The app updates itself from then on."
+The README was rewritten as a proper README during Task 1, with an Install section. Its old Phase 2 and 3 plan moved to docs/ideas.md. Check its feature list still matches what shipped.
 
 - [ ] **Step 5: Format and commit**
 

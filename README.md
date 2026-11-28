@@ -1,57 +1,42 @@
-# Stucky Notes: Plan
+# Stucky Notes
 
-Sticky notes that actually stick to your screen. They look like real sticky notes by default, and the look is customizable.
+Sticky notes for Windows 11 that live on your desktop. Each note is its own small window: keep it on the desktop under everything, or pin it on top.
 
-**Stack:** Tauri 2 + SvelteKit (`adapter-static`, SSR off). Windows first, then macOS and Linux.
+Stucky Notes is in early development. It runs locally, with no account and no sync.
 
----
+## Features
 
-## Phase 1: Local MVP (Windows)
+- Text notes and checklists with one level of sub-tasks
+- Six paper colours, clickable links, a note per window
+- Pin a note on top, or keep it on the desktop
+- Ctrl+Alt+N opens a new note under the mouse cursor, from any app
+- Lives in the system tray; notes reopen where you left them
+- Notes that were on an unplugged monitor move onto a screen you have, and go back when it returns
+- Updates itself from GitHub Releases
 
-**Core**
+## Install
 
-- Each note is its own frameless, transparent window
-- Pin a note on top (`alwaysOnTop`) or keep it on the desktop
-- Hidden from the taskbar (`skipTaskbar`), so the app lives in the system tray
-- Tray menu: New note, Show all, Dashboard, Settings, Quit
-- Starts on boot (`tauri-plugin-autostart`), offered as an opt-in during first-run setup
-- No sign-in required
+Download the newest `-setup.exe` from [Releases](https://github.com/JHAhmed/stucky-notes/releases). The app isn't code-signed yet, so Windows SmartScreen warns about it: choose **More info**, then **Run anyway**. No admin rights are needed.
 
-**Storage** (in the app data folder)
+## Development
 
-- SQLite (`tauri-plugin-sql`) for notes. Each note's position, size and pin state go in its own row
-- JSON (`tauri-plugin-store`) for settings and theme
+You need [Bun](https://bun.sh), [Rust](https://rustup.rs) (MSVC toolchain) and the WebView2 runtime that ships with Windows 11.
 
-**Must-haves**
+```sh
+bun install
+bun tauri dev      # run the app
+bun run test       # unit tests
+bun run check      # type check
+bun run lint       # Prettier and ESLint
+```
 
-- Global hotkey for a new note (`tauri-plugin-global-shortcut`)
-- Single instance (`tauri-plugin-single-instance`)
-- Multi-monitor and DPI handling: save which monitor each note is on, and pull notes back into view if that monitor is gone
-- Test RAM use with 20 to 30 notes open before committing to one webview per note
-- Schema ready for sync: UUIDs, `updated_at`, soft deletes
-- Decide on rich text vs. plain text now
-- Decide how notes behave on Show Desktop (Win+D). Making them survive it needs Win32 work (WorkerW); test it on every Windows build you support
+The frontend is SvelteKit, built as a static single-page app; the desktop side is Tauri 2 (`src-tauri`). Notes are stored in SQLite in the app data folder.
 
-**Small notes**
+A dev build and an installed copy share the same notes and can't run at the same time. Quit the installed copy from the tray first.
 
-- Code signing, to avoid the SmartScreen warning
-- `tauri-plugin-updater` from day one
-- Export to Markdown/JSON
+## Docs
 
----
-
-## Phase 2: Sync + Cross-platform
-
-- Optional sign-in: Better Auth on Cloudflare (Workers + D1)
-- Cloud sync: the local DB stays the source of truth; push and pull changes, and when two copies conflict the newer edit wins
-- Free for now; work out pricing later
-- macOS port: set the native window level, hide the Dock icon (Accessory policy)
-- Linux port: X11 works fully. On Wayland, apps can't force always-on-top, so document that limitation
-
----
-
-## Phase 3: Collaboration
-
-- Shared to-do lists
-- Needs: proper conflict handling (look at Yjs), invites, permissions, real-time updates
-- Build this only once basic sync is stable
+- [DESIGN.md](DESIGN.md): the design system
+- [Phase 1 roadmap](docs/superpowers/plans/2026-11-27-phase-1-roadmap.md): what's built and what's next
+- [Releasing](docs/releasing.md): cutting a release
+- [Ideas](docs/ideas.md): set aside for later, including sync and other platforms
