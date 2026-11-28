@@ -3,6 +3,7 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod files;
 mod hotkey;
 mod monitors;
 mod notes;
@@ -37,6 +38,8 @@ pub fn run() {
     .plugin(tauri_plugin_store::Builder::new().build())
     // Start with Windows: Settings adds or removes the app in Windows' startup list.
     .plugin(tauri_plugin_autostart::Builder::new().build())
+    // Folder and file pickers for export and backup. Only Rust calls it.
+    .plugin(tauri_plugin_dialog::init())
     .plugin(
       tauri_plugin_sql::Builder::new()
         .add_migrations("sqlite:notes.db", migrations())
@@ -64,7 +67,8 @@ pub fn run() {
       settings::set_theme,
       hotkey::hotkey_status,
       hotkey::set_hotkey,
-      app_windows::take_view
+      app_windows::take_view,
+      files::export_markdown
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {
