@@ -7,7 +7,7 @@ use tauri::{
 use crate::{app_windows, notes, updates};
 
 /// The icon in the notification area: left-click opens the main window,
-/// right-click shows the menu. Settings joins the menu in chunk 8.
+/// right-click shows the menu.
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
   // One handler for every menu pick, so it survives set_menu below.
   app.on_menu_event(on_pick);
@@ -23,7 +23,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         ..
       } = event
       {
-        app_windows::open_main(tray.app_handle());
+        app_windows::open_main(tray.app_handle(), None);
       }
     });
   if let Some(icon) = app.default_window_icon() {
@@ -47,6 +47,7 @@ fn menu(app: &AppHandle, update: Option<&str>) -> tauri::Result<Menu<Wry>> {
     &[
       &MenuItem::with_id(app, "new-note", "New note", true, None::<&str>)?,
       &MenuItem::with_id(app, "dashboard", "Dashboard", true, None::<&str>)?,
+      &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
       &MenuItem::with_id(app, "show-all", "Show all notes", true, None::<&str>)?,
       &MenuItem::with_id(app, "hide-all", "Hide all notes", true, None::<&str>)?,
@@ -68,7 +69,8 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
   match event.id.as_ref() {
     "update" => updates::install(app),
     "new-note" => notes::new_note(app),
-    "dashboard" => app_windows::open_main(app),
+    "dashboard" => app_windows::open_main(app, None),
+    "settings" => app_windows::open_main(app, Some("settings")),
     "show-all" => app_windows::run_chore(app, "show-all"),
     // Each note window hides itself, saving as it goes.
     "hide-all" => {

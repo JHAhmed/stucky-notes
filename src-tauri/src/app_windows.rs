@@ -1,15 +1,31 @@
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 #[cfg(windows)]
 use tauri::{Theme, WebviewWindow, WindowEvent};
 
-/// Opens the main window (the Dashboard, from chunk 7), or brings it forward.
-/// It isn't created at launch, and closing it destroys it: the app keeps
-/// running in the tray.
-pub fn open_main(app: &AppHandle) {
+/// The view the Dashboard should show next ("settings" from the tray), until
+/// the page takes it with take_view.
+#[derive(Default)]
+pub struct PendingView(Mutex<Option<String>>);
+
+/// Opens the main window (the Dashboard, from chunk 7), or brings it forward,
+/// optionally on a view. It isn't created at launch, and closing it destroys
+/// it: the app keeps running in the tray.
+pub fn open_main(app: &AppHandle, view: Option<&str>) {
+  if let Some(view) = view
+    && let Ok(mut pending) = app.state::<PendingView>().0.lock()
+  {
+    *pending = Some(view.to_owned());
+  }
   if let Some(window) = app.get_webview_window("main") {
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
+    // An open Dashboard hears this and takes the view; a new one takes it as
+    // it loads.
+    if view.is_some() {
+      let _ = app.emit_to("main", "dashboard:view", ());
+    }
     return;
   }
   let app = app.clone();
@@ -45,6 +61,12 @@ pub fn open_main(app: &AppHandle) {
     let _ = window.show();
     let _ = window.set_focus();
   });
+}
+
+/// The view the tray asked for, if any. Taking it clears it.
+#[tauri::command]
+pub fn take_view(pending: State<PendingView>) -> Option<String> {
+  pending.0.lock().ok()?.take()
 }
 
 /// Settings changed the theme: tint the Dashboard's title bar to match.

@@ -30,6 +30,7 @@
 	} from '#lib/note-window.ts';
 	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
 	import { convertContent } from '#lib/rows.ts';
+	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
@@ -115,16 +116,19 @@
 		await moveTo(rect);
 	}
 
-	// A new note: save it where the cursor is, on the cursor's monitor.
+	// A new note: save it where the cursor is, on the cursor's monitor, in the
+	// colour and layer Settings picked.
 	async function createAtCursor(): Promise<Note> {
+		const settings = await loadSettings();
+		const defaults = { color: settings.defaultColor, layer: settings.defaultLayer };
 		const cursor = await cursorPosition();
 		const monitor = (await monitorFromPoint(cursor.x, cursor.y)) ?? (await primaryMonitor());
-		if (!monitor) return createNote(db, {}, Date.now(), params.id);
+		if (!monitor) return createNote(db, defaults, Date.now(), params.id);
 		const screen = toScreen(monitor);
 		const rect = newNoteRect(cursor, screen);
 		return createNote(
 			db,
-			{ ...rect, scale: screen.scale, homeX: rect.x, homeY: rect.y },
+			{ ...defaults, ...rect, scale: screen.scale, homeX: rect.x, homeY: rect.y },
 			Date.now(),
 			params.id
 		);

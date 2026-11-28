@@ -1,4 +1,4 @@
-use tauri::RunEvent;
+use tauri::{Manager, RunEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -30,11 +30,13 @@ pub fn run() {
     // First, so a second launch stops before anything else starts. The
     // running copy opens its main window instead.
     .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-      app_windows::open_main(app);
+      app_windows::open_main(app, None);
     }))
     .plugin(tauri_plugin_opener::init())
     // settings.json, shared by Rust and every window (src/lib/settings.ts).
     .plugin(tauri_plugin_store::Builder::new().build())
+    // Start with Windows: Settings adds or removes the app in Windows' startup list.
+    .plugin(tauri_plugin_autostart::Builder::new().build())
     .plugin(
       tauri_plugin_sql::Builder::new()
         .add_migrations("sqlite:notes.db", migrations())
@@ -61,7 +63,8 @@ pub fn run() {
       notes::set_note_raised,
       settings::set_theme,
       hotkey::hotkey_status,
-      hotkey::set_hotkey
+      hotkey::set_hotkey,
+      app_windows::take_view
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {
@@ -71,6 +74,7 @@ pub fn run() {
             .build(),
         )?;
       }
+      app.manage(app_windows::PendingView::default());
       hotkey::register_saved(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invoke } from '@tauri-apps/api/core';
+	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { innerWidth } from 'svelte/reactivity/window';
 	import { db } from '#lib/db.ts';
@@ -24,7 +25,16 @@
 		type NoteColor
 	} from '#lib/notes.ts';
 	import { closeNoteWindow, debounce, openNoteWindow } from '#lib/note-window.ts';
+	import { keysOf } from '#lib/hotkey.ts';
 	import { convertContent } from '#lib/rows.ts';
+	import {
+		DEFAULT_SETTINGS,
+		loadSettings,
+		onSettingsChanged,
+		saveSetting,
+		type EditableSetting,
+		type Settings
+	} from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -32,12 +42,14 @@
 	import NotePane from '#lib/ui/NotePane.svelte';
 	import NoteRow from '#lib/ui/NoteRow.svelte';
 	import SearchInput from '#lib/ui/SearchInput.svelte';
+	import SettingsView from '#lib/ui/SettingsView.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Sidebar from '#lib/ui/Sidebar.svelte';
 
 	const appWindow = getCurrentWindow();
 	let view: View = $state('notes');
-	// Your own choice, remembered on this PC. Settings (chunk 8) has the real store.
+	let settings: Settings = $state({ ...DEFAULT_SETTINGS });
+	// Your own choice, remembered on this PC.
 	let collapsedByYou = $state(readCollapsed());
 	const width = $derived(innerWidth.current ?? 1040);
 
@@ -124,6 +136,19 @@
 		view = next;
 	}
 
+	// The tray's Settings item asks Rust for a view; Rust holds it until we take it.
+	async function takeView() {
+		const wanted = await invoke<string | null>('take_view');
+		if (wanted === 'notes' || wanted === 'trash' || wanted === 'settings') showView(wanted);
+	}
+
+	async function changeSetting<K extends EditableSetting>(key: K, value: Settings[K]) {
+		settings[key] = value;
+		await saveSetting(key, value);
+		// The title bars and other native parts follow the theme through Rust.
+		if (key === 'theme') await invoke('set_theme', { theme: value });
+	}
+
 	function contentChanged(content: string) {
 		if (!selected) return;
 		selected.content = content;
@@ -205,7 +230,11 @@
 
 	onMount(() => {
 		void load();
+		void loadSettings().then((saved) => (settings = saved));
+		void takeView();
 		const stops = [
+			onSettingsChanged((changes) => Object.assign(settings, changes)),
+			listen('dashboard:view', () => void takeView()),
 			onNoteChanged(() => {
 				// Another window changed something: refresh the list, and the pane
 				// too unless you're typing in it (the focused window edits).
@@ -234,72 +263,77 @@
 		{collapsed}
 		noteCount={notes.length}
 		trashCount={trash.length}
+		hotkey={settings.hotkey}
 		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
-		<section class="flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
-			<header
-				class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-hairline px-5">
-				<h1 class="type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
-				<div class="flex items-center gap-2">
-					<SearchInput bind:value={query} bind:input={search} />
-					{#if view === 'trash' && trash.length > 0}
-						<Button variant="danger" onclick={() => (confirming = { kind: 'all' })}>
-							Empty Trash
-						</Button>
-					{/if}
-					{#if view === 'notes'}
-						<Segmented
-							label="Show"
-							bind:value={show}
-							options={[
-								{ value: 'all', label: 'All' },
-								{ value: 'visible', label: 'Visible' },
-								{ value: 'hidden', label: 'Hidden' }
-							]} />
-					{/if}
-				</div>
-			</header>
-			{#if rows.length > 0}
-				<ul class="min-h-0 flex-1 overflow-auto">
-					{#each rows as note (note.id)}
-						<NoteRow
-							{note}
-							{compact}
-							{now}
-							selected={note.id === selectedId}
-							inTrash={view === 'trash'}
-							onselect={() => select(note)}
-							onvisible={() => void toggleVisible(note)}
-							ontrash={() => void moveToTrash(note)}
-							onrestore={() => void restore(note)}
-							ondelete={() => (confirming = { kind: 'one', note })} />
-					{/each}
-				</ul>
-			{:else}
-				<p class="m-auto flex items-center gap-1.5 px-6 text-center type-body text-ink-muted">
-					{#if query.trim()}
-						No notes match "{query.trim()}".
-					{:else if view === 'trash'}
-						Notes you move to the Trash appear here.
-					{:else if notes.length === 0}
-						Press <Kbd keys={['Ctrl', 'Alt', 'N']} /> to make your first note.
-					{:else}
-						No {show} notes.
-					{/if}
-				</p>
+		{#if view === 'settings'}
+			<SettingsView {settings} onchange={(key, value) => void changeSetting(key, value)} />
+		{:else}
+			<section class="flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
+				<header
+					class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-hairline px-5">
+					<h1 class="type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
+					<div class="flex items-center gap-2">
+						<SearchInput bind:value={query} bind:input={search} />
+						{#if view === 'trash' && trash.length > 0}
+							<Button variant="danger" onclick={() => (confirming = { kind: 'all' })}>
+								Empty Trash
+							</Button>
+						{/if}
+						{#if view === 'notes'}
+							<Segmented
+								label="Show"
+								bind:value={show}
+								options={[
+									{ value: 'all', label: 'All' },
+									{ value: 'visible', label: 'Visible' },
+									{ value: 'hidden', label: 'Hidden' }
+								]} />
+						{/if}
+					</div>
+				</header>
+				{#if rows.length > 0}
+					<ul class="min-h-0 flex-1 overflow-auto">
+						{#each rows as note (note.id)}
+							<NoteRow
+								{note}
+								{compact}
+								{now}
+								selected={note.id === selectedId}
+								inTrash={view === 'trash'}
+								onselect={() => select(note)}
+								onvisible={() => void toggleVisible(note)}
+								ontrash={() => void moveToTrash(note)}
+								onrestore={() => void restore(note)}
+								ondelete={() => (confirming = { kind: 'one', note })} />
+						{/each}
+					</ul>
+				{:else}
+					<p class="m-auto flex items-center gap-1.5 px-6 text-center type-body text-ink-muted">
+						{#if query.trim()}
+							No notes match "{query.trim()}".
+						{:else if view === 'trash'}
+							Notes you move to the Trash appear here.
+						{:else if notes.length === 0}
+							Press <Kbd keys={keysOf(settings.hotkey)} /> to make your first note.
+						{:else}
+							No {show} notes.
+						{/if}
+					</p>
+				{/if}
+			</section>
+			{#if selected}
+				<NotePane
+					note={selected}
+					{revision}
+					readonly={view === 'trash'}
+					oncontent={contentChanged}
+					ontogglekind={() => void toggleKind()}
+					onpickcolor={(color: NoteColor) => void pickColor(color)}
+					onclose={closePane} />
 			{/if}
-		</section>
-		{#if selected}
-			<NotePane
-				note={selected}
-				{revision}
-				readonly={view === 'trash'}
-				oncontent={contentChanged}
-				ontogglekind={() => void toggleKind()}
-				onpickcolor={(color: NoteColor) => void pickColor(color)}
-				onclose={closePane} />
 		{/if}
 	</main>
 </div>

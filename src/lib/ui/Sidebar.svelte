@@ -2,6 +2,7 @@
 	import { dev } from '$app/env';
 	import { resolve } from '$app/paths';
 	import type { View } from '../dashboard';
+	import { keysOf } from '../hotkey';
 	import Button from './Button.svelte';
 	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
@@ -9,6 +10,7 @@
 	import LayoutLeftIcon from '~icons/mage/layout-left';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import PlusIcon from '~icons/mage/plus';
+	import SettingsIcon from '~icons/mage/settings';
 	import TrashIcon from '~icons/mage/trash';
 
 	type Props = {
@@ -16,15 +18,18 @@
 		collapsed: boolean;
 		noteCount: number;
 		trashCount: number;
+		/** The new-note accelerator, such as 'Ctrl+Alt+KeyN'. */
+		hotkey: string;
 		onview: (view: View) => void;
 		ontoggle: () => void;
 		onnew: () => void;
 	};
 
-	let { view, collapsed, noteCount, trashCount, onview, ontoggle, onnew }: Props = $props();
+	let { view, collapsed, noteCount, trashCount, hotkey, onview, ontoggle, onnew }: Props = $props();
+	const keys = $derived(keysOf(hotkey));
 </script>
 
-<!-- DESIGN.md: 208px on the canvas, or a 56px rail of square buttons. Settings joins the nav in chunk 8. -->
+<!-- DESIGN.md: 208px on the canvas, or a 56px rail of square buttons. -->
 <aside class={['flex shrink-0 flex-col gap-6 pt-3 pb-4', collapsed ? 'w-14 px-2' : 'w-52 px-3']}>
 	<div class={['flex h-8 items-center', collapsed ? 'justify-center' : 'justify-between pl-2.5']}>
 		{#if !collapsed}<span class="type-wordmark-sm">Stucky</span>{/if}
@@ -51,6 +56,12 @@
 			count={trashCount}
 			{collapsed}
 			onclick={() => onview('trash')} />
+		<NavItem
+			label="Settings"
+			icon={SettingsIcon}
+			selected={view === 'settings'}
+			{collapsed}
+			onclick={() => onview('settings')} />
 	</nav>
 
 	<div class="mt-auto flex flex-col gap-2.5">
@@ -71,7 +82,7 @@
 				square
 				class="self-center"
 				aria-label="New note"
-				title="New note (Ctrl Alt N)"
+				title="New note ({keys.join(' ')})"
 				onclick={onnew}>
 				<PlusIcon class="size-4" />
 			</Button>
@@ -79,7 +90,7 @@
 			<Button variant="primary" size="lg" onclick={onnew}>
 				<PlusIcon class="size-4" /> New note
 			</Button>
-			<div class="flex justify-center"><Kbd keys={['Ctrl', 'Alt', 'N']} /></div>
+			<div class="flex justify-center"><Kbd {keys} /></div>
 		{/if}
 	</div>
 </aside>
