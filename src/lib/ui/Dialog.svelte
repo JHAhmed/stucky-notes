@@ -6,12 +6,14 @@
 		title: string;
 		body: string;
 		confirm: string;
+		/** Red for what can't be undone (the default); primary otherwise. */
+		danger?: boolean;
 		onconfirm: () => void;
 		// Cancel, Escape, or the dialog closing any other way.
 		oncancel: () => void;
 	};
 
-	let { open, title, body, confirm, onconfirm, oncancel }: Props = $props();
+	let { open, title, body, confirm, danger = true, onconfirm, oncancel }: Props = $props();
 	let dialog: HTMLDialogElement | undefined = $state();
 
 	// showModal() gives focus trapping, Escape to cancel and the ::backdrop scrim.
@@ -31,6 +33,6 @@
 	<p class="mt-2 type-body text-ink-muted">{body}</p>
 	<div class="mt-5 flex justify-end gap-2">
 		<Button onclick={oncancel}>Cancel</Button>
-		<Button variant="danger" onclick={onconfirm}>{confirm}</Button>
+		<Button variant={danger ? 'danger' : 'primary'} onclick={onconfirm}>{confirm}</Button>
 	</div>
 </dialog>

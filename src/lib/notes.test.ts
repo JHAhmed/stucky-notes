@@ -12,6 +12,7 @@ import {
 	showAllNotes,
 	trashNote,
 	updateNote,
+	upsertNote,
 	type Db,
 	type NoteColor
 } from './notes';
@@ -186,5 +187,36 @@ describe('showAllNotes', () => {
 		expect((await getNote(db, hidden.id))?.visible).toBe(true);
 		expect((await getNote(db, hidden.id))?.updatedAt).toBe(5000);
 		expect((await getNote(db, trashed.id))?.visible).toBe(false);
+	});
+});
+
+describe('upsertNote', () => {
+	it('adds a note it doesn’t have, keeping every field', async () => {
+		const original = await createNote(db, { content: 'Hi', color: 'mint', x: 10 }, 1000);
+		const fresh = createTestDb();
+		await upsertNote(fresh, { ...original, updatedAt: 4000 });
+		expect(await getNote(fresh, original.id)).toEqual({ ...original, updatedAt: 4000 });
+	});
+
+	it('overwrites every field of a note it has, times included', async () => {
+		const note = await createNote(db, { content: 'Old' }, 1000);
+		const newer = {
+			...note,
+			content: 'New',
+			layer: 'top' as const,
+			visible: false,
+			updatedAt: 3000
+		};
+		await upsertNote(db, newer);
+		expect(await getNote(db, note.id)).toEqual(newer);
+	});
+
+	it('carries the Trash state across, both ways', async () => {
+		const note = await createNote(db, {}, 1000);
+		await upsertNote(db, { ...note, deletedAt: 2000, updatedAt: 2000 });
+		expect(await listTrash(db)).toHaveLength(1);
+		await upsertNote(db, { ...note, deletedAt: null, updatedAt: 3000 });
+		expect(await listTrash(db)).toHaveLength(0);
+		expect(await listNotes(db)).toHaveLength(1);
 	});
 });

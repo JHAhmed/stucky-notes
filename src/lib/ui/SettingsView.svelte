@@ -3,9 +3,6 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { invoke } from '@tauri-apps/api/core';
 	import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
-	import { revealItemInDir } from '@tauri-apps/plugin-opener';
-	import { markdownFiles } from '../backup';
-	import { db } from '../db';
 	import {
 		announceSettings,
 		type EditableSetting,
@@ -13,8 +10,8 @@
 		type Settings,
 		type ThemeSetting
 	} from '../settings';
-	import { listNotes, type NoteColor, type NoteLayer } from '../notes';
-	import Button from './Button.svelte';
+	import type { NoteColor, NoteLayer } from '../notes';
+	import BackupSettings from './BackupSettings.svelte';
 	import HotkeyInput from './HotkeyInput.svelte';
 	import Segmented from './Segmented.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
@@ -25,7 +22,6 @@
 	import ClockIcon from '~icons/mage/clock';
 	import ColorSwatchIcon from '~icons/mage/color-swatch';
 	import EyeIcon from '~icons/mage/eye';
-	import FileDownloadIcon from '~icons/mage/file-download';
 	import KeyboardIcon from '~icons/mage/keyboard';
 	import MoonIcon from '~icons/mage/moon';
 	import NoteTextIcon from '~icons/mage/note-text';
@@ -66,38 +62,6 @@
 			await (on ? enable() : disable());
 		} finally {
 			startWithWindows = await isEnabled();
-		}
-	}
-
-	// What the last export did: shown under its row.
-	type Outcome = { ok: true; text: string; folder: string } | { ok: false; text: string };
-	let exported: Outcome | null = $state(null);
-	let exporting = $state(false);
-
-	// "2026-11-28 1432", in your local time.
-	function stamp(date: Date): string {
-		const two = (n: number) => String(n).padStart(2, '0');
-		const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-		return `${day} ${two(date.getHours())}${two(date.getMinutes())}`;
-	}
-
-	async function exportMarkdown() {
-		exporting = true;
-		try {
-			const files = markdownFiles(await listNotes(db));
-			// Rust shows the folder picker; null means you cancelled it.
-			const folder = await invoke<string | null>('export_markdown', {
-				files,
-				stamp: stamp(new Date())
-			});
-			if (folder) {
-				const count = files.length === 1 ? '1 note' : `${files.length} notes`;
-				exported = { ok: true, text: `Exported ${count}`, folder };
-			}
-		} catch (error) {
-			exported = { ok: false, text: `Couldn't export: ${String(error)}` };
-		} finally {
-			exporting = false;
 		}
 	}
 
@@ -195,28 +159,6 @@
 			</SettingsRow>
 		</SettingsGroup>
 
-		<SettingsGroup label="Backup">
-			<SettingsRow
-				icon={FileDownloadIcon}
-				name="Export as Markdown"
-				description="Every note as a .md file, in a folder you pick">
-				{#snippet message()}
-					{#if exported?.ok}
-						<span class="flex gap-2 type-caption text-ink-muted">
-							{exported.text}
-							<button
-								type="button"
-								class="text-accent-ink underline underline-offset-2"
-								onclick={() => exported?.ok && void revealItemInDir(exported.folder)}>
-								Show folder
-							</button>
-						</span>
-					{:else if exported}
-						<span class="type-caption text-danger">{exported.text}</span>
-					{/if}
-				{/snippet}
-				<Button disabled={exporting} onclick={() => void exportMarkdown()}>Export…</Button>
-			</SettingsRow>
-		</SettingsGroup>
+		<BackupSettings />
 	</div>
 </div>

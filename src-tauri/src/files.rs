@@ -1,4 +1,4 @@
-//! Writing your notes out to files you pick: Markdown export now, backups next.
+//! Your notes in files you pick: a Markdown export, and a JSON backup to restore from.
 //! The page never sends a path. Rust shows Windows' own picker and writes only
 //! where you chose, so a page can't ask Rust to write just anywhere.
 
@@ -81,6 +81,56 @@ pub async fn export_markdown(
       .map_err(|e| format!("{}: {e}", file.name))?;
   }
   Ok(Some(folder.to_string_lossy().into_owned()))
+}
+
+/// A backup bigger than this isn't one of ours, so restore won't read it.
+const MAX_BACKUP_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Asks where to save the backup, suggesting `file_name`, and writes it.
+/// Returns where it went, or None if you cancelled. Windows' own dialog asks
+/// before it replaces a file.
+#[tauri::command]
+pub async fn save_backup(
+  app: AppHandle,
+  contents: String,
+  file_name: String,
+) -> Result<Option<String>, String> {
+  if !safe_name(&file_name) {
+    return Err("Bad file name".to_owned());
+  }
+  let Some(picked) = app
+    .dialog()
+    .file()
+    .set_file_name(&file_name)
+    .add_filter("Stucky Notes backup", &["json"])
+    .blocking_save_file()
+  else {
+    return Ok(None);
+  };
+  let path = picked.into_path().map_err(|e| e.to_string())?;
+  fs::write(&path, contents).map_err(|e| e.to_string())?;
+  Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+/// Asks for a backup file and returns its text, or None if you cancelled.
+#[tauri::command]
+pub async fn open_backup(app: AppHandle) -> Result<Option<String>, String> {
+  let Some(picked) = app
+    .dialog()
+    .file()
+    .add_filter("Stucky Notes backup", &["json"])
+    .blocking_pick_file()
+  else {
+    return Ok(None);
+  };
+  let path = picked.into_path().map_err(|e| e.to_string())?;
+  let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+  if size > MAX_BACKUP_BYTES {
+    return Err("That file is too big to be a backup".to_owned());
+  }
+  fs::read_to_string(&path)
+    .map(Some)
+    .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

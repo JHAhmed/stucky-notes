@@ -1,6 +1,6 @@
 import { emit, listen } from '@tauri-apps/api/event';
 import { load } from '@tauri-apps/plugin-store';
-import type { NoteColor, NoteLayer } from './notes';
+import { NOTE_COLORS, NOTE_LAYERS, type NoteColor, type NoteLayer } from './notes';
 
 // Every setting lives in one file, settings.json, through Tauri's store
 // plugin. Rust reads it too (src-tauri/src/settings.rs): the theme and the
@@ -34,8 +34,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	hotkey: 'Ctrl+Alt+KeyN'
 };
 
-const COLORS: readonly NoteColor[] = ['yellow', 'mint', 'sky', 'pink', 'lilac', 'peach'];
-
 function oneOf<T>(value: unknown, options: readonly T[], fallback: T): T {
 	return options.includes(value as T) ? (value as T) : fallback;
 }
@@ -49,8 +47,8 @@ export function readSettings(raw: Record<string, unknown>): Settings {
 		noteFontSize: oneOf(raw.noteFontSize, [12, 14, 16] as const, d.noteFontSize),
 		noteOpacity: Math.round(Math.min(100, Math.max(30, opacity))),
 		noteBlur: typeof raw.noteBlur === 'boolean' ? raw.noteBlur : d.noteBlur,
-		defaultColor: oneOf(raw.defaultColor, COLORS, d.defaultColor),
-		defaultLayer: oneOf(raw.defaultLayer, ['desktop', 'top'] as const, d.defaultLayer),
+		defaultColor: oneOf(raw.defaultColor, NOTE_COLORS, d.defaultColor),
+		defaultLayer: oneOf(raw.defaultLayer, NOTE_LAYERS, d.defaultLayer),
 		hotkey: typeof raw.hotkey === 'string' && raw.hotkey !== '' ? raw.hotkey : d.hotkey
 	};
 }

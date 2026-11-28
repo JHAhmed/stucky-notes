@@ -2,6 +2,18 @@ export type NoteKind = 'text' | 'checklist';
 export type NoteColor = 'yellow' | 'mint' | 'sky' | 'pink' | 'lilac' | 'peach';
 export type NoteLayer = 'desktop' | 'top';
 
+export const NOTE_KINDS: readonly NoteKind[] = ['text', 'checklist'];
+/** In the order the colour picker shows them. */
+export const NOTE_COLORS: readonly NoteColor[] = [
+	'yellow',
+	'mint',
+	'sky',
+	'pink',
+	'lilac',
+	'peach'
+];
+export const NOTE_LAYERS: readonly NoteLayer[] = ['desktop', 'top'];
+
 export type Note = {
 	id: string;
 	kind: NoteKind;
@@ -175,7 +187,6 @@ export async function restoreNote(db: Db, id: string, now = Date.now()): Promise
 	);
 }
 
-/** Only notes already in the Trash can be deleted for good. */
 /** "Show all notes" in the tray: every hidden note outside the Trash becomes visible. */
 export async function showAllNotes(db: Db, now = Date.now()): Promise<void> {
 	await db.execute(
@@ -184,10 +195,30 @@ export async function showAllNotes(db: Db, now = Date.now()): Promise<void> {
 	);
 }
 
+/** Only notes already in the Trash can be deleted for good. */
 export async function deleteForever(db: Db, id: string): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE id = $1 AND deleted_at IS NOT NULL', [id]);
 }
 
 export async function emptyTrash(db: Db): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE deleted_at IS NOT NULL');
+}
+
+/** Restore: writes the note exactly as given, times and Trash state included,
+ *  adding it or replacing the one with the same id. */
+export async function upsertNote(db: Db, note: Note): Promise<void> {
+	const row: Record<string, unknown> = { id: note.id };
+	for (const column of Object.values(COLUMNS)) row[column] = null;
+	for (const [key, value] of changedFields(note)) row[COLUMNS[key]] = value;
+	row.created_at = note.createdAt;
+	row.updated_at = note.updatedAt;
+	row.deleted_at = note.deletedAt;
+	const columns = Object.keys(row);
+	const placeholders = columns.map((_, i) => `$${i + 1}`);
+	const updates = columns.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`);
+	await db.execute(
+		`INSERT INTO notes (${columns.join(', ')}) VALUES (${placeholders.join(', ')})
+		 ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}`,
+		Object.values(row)
+	);
 }

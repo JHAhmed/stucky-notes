@@ -1,0 +1,167 @@
+<script lang="ts">
+	import { invoke } from '@tauri-apps/api/core';
+	import { revealItemInDir } from '@tauri-apps/plugin-opener';
+	import { makeBackup, markdownFiles, mergeBackup, parseBackup, type Merge } from '../backup';
+	import { db } from '../db';
+	import { openNoteWindow } from '../note-window';
+	import { listNotes, listTrash, upsertNote } from '../notes';
+	import { announceChange } from '../sync';
+	import Button from './Button.svelte';
+	import Dialog from './Dialog.svelte';
+	import SettingsGroup from './SettingsGroup.svelte';
+	import SettingsRow from './SettingsRow.svelte';
+	import FileDownloadIcon from '~icons/mage/file-download';
+	import FileUploadIcon from '~icons/mage/file-upload';
+
+	// What a button did last, shown under its row. A path gets a "Show" link.
+	type Outcome = { ok: true; text: string; path?: string } | { ok: false; text: string };
+	type Action = 'export' | 'backup' | 'restore';
+
+	let outcomes: Partial<Record<Action, Outcome>> = $state({});
+	// One file dialog at a time.
+	let busy = $state(false);
+	// A restore waiting for the dialog's answer.
+	let pending: (Merge & { skipped: number }) | null = $state(null);
+
+	const plural = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
+	const two = (n: number) => String(n).padStart(2, '0');
+	// "2026-11-28", in your local time.
+	const day = (date: Date) =>
+		`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+
+	async function allNotes() {
+		const [notes, trash] = await Promise.all([listNotes(db), listTrash(db)]);
+		return [...notes, ...trash];
+	}
+
+	// Runs one button's work, and shows its error under the row if it fails.
+	async function run(action: Action, work: () => Promise<Outcome | null>) {
+		busy = true;
+		try {
+			const outcome = await work();
+			if (outcome) outcomes[action] = outcome;
+		} catch (error) {
+			const text = error instanceof Error ? error.message : String(error);
+			outcomes[action] = { ok: false, text };
+		} finally {
+			busy = false;
+		}
+	}
+
+	// Rust shows the pickers and returns null when you cancel them.
+	const exportMarkdown = () =>
+		run('export', async () => {
+			const files = markdownFiles(await listNotes(db));
+			const now = new Date();
+			const stamp = `${day(now)} ${two(now.getHours())}${two(now.getMinutes())}`;
+			const folder = await invoke<string | null>('export_markdown', { files, stamp });
+			return folder ? { ok: true, text: `Exported ${plural(files.length)}`, path: folder } : null;
+		});
+
+	const backUp = () =>
+		run('backup', async () => {
+			const notes = await allNotes();
+			const path = await invoke<string | null>('save_backup', {
+				contents: makeBackup(notes, Date.now()),
+				fileName: `stucky-notes-backup-${day(new Date())}.json`
+			});
+			return path ? { ok: true, text: `Backed up ${plural(notes.length)}`, path } : null;
+		});
+
+	const chooseBackup = () =>
+		run('restore', async () => {
+			const text = await invoke<string | null>('open_backup');
+			if (text === null) return null;
+			const { notes, skipped } = parseBackup(text);
+			const merge = mergeBackup(await allNotes(), notes);
+			if (merge.write.length === 0) {
+				return { ok: true, text: 'Everything in this backup is already here.' };
+			}
+			pending = { ...merge, skipped };
+			return null;
+		});
+
+	const confirmBody = $derived.by(() => {
+		if (!pending) return '';
+		const { added, updated } = pending;
+		const parts = [
+			added > 0 && `${plural(added)} will be added`,
+			updated > 0 && `${added > 0 ? updated : plural(updated)} replaced by newer copies`
+		].filter(Boolean);
+		return `${parts.join(' and ')}. Nothing will be deleted.`;
+	});
+
+	function restore() {
+		const merge = pending;
+		// Cleared first, so the dialog's close doesn't count as a cancel.
+		pending = null;
+		if (!merge) return;
+		void run('restore', async () => {
+			for (const note of merge.write) await upsertNote(db, note);
+			// Every window reloads what it shows.
+			await announceChange('all');
+			// Restored notes come back as they were: visible ones open.
+			for (const note of merge.write) {
+				if (note.visible && note.deletedAt === null) await openNoteWindow(note.id);
+			}
+			const skipped = merge.skipped > 0 ? `, ${merge.skipped} skipped` : '';
+			return {
+				ok: true,
+				text: `Restored: ${merge.added} added, ${merge.updated} updated${skipped}`
+			};
+		});
+	}
+</script>
+
+{#snippet outcome(action: Action)}
+	{@const result = outcomes[action]}
+	{#if result?.ok}
+		<span class="flex flex-wrap gap-x-2 type-caption text-ink-muted">
+			{result.text}
+			{#if result.path}
+				{@const path = result.path}
+				<button
+					type="button"
+					class="text-accent-ink underline underline-offset-2"
+					onclick={() => void revealItemInDir(path)}>
+					{action === 'export' ? 'Show folder' : 'Show file'}
+				</button>
+			{/if}
+		</span>
+	{:else if result}
+		<span class="type-caption text-danger">{result.text}</span>
+	{/if}
+{/snippet}
+
+<SettingsGroup label="Backup">
+	<SettingsRow
+		icon={FileDownloadIcon}
+		name="Export as Markdown"
+		description="Every note as a .md file, in a folder you pick">
+		{#snippet message()}{@render outcome('export')}{/snippet}
+		<Button disabled={busy} onclick={() => void exportMarkdown()}>Export…</Button>
+	</SettingsRow>
+	<SettingsRow
+		icon={FileDownloadIcon}
+		name="Back up"
+		description="Everything in one file you can restore from">
+		{#snippet message()}{@render outcome('backup')}{/snippet}
+		<Button disabled={busy} onclick={() => void backUp()}>Back up…</Button>
+	</SettingsRow>
+	<SettingsRow
+		icon={FileUploadIcon}
+		name="Restore"
+		description="Adds notes from a backup; newer copies win">
+		{#snippet message()}{@render outcome('restore')}{/snippet}
+		<Button disabled={busy} onclick={() => void chooseBackup()}>Restore…</Button>
+	</SettingsRow>
+</SettingsGroup>
+
+<Dialog
+	open={pending !== null}
+	title="Restore from this backup?"
+	body={confirmBody}
+	confirm="Restore"
+	danger={false}
+	onconfirm={restore}
+	oncancel={() => (pending = null)} />

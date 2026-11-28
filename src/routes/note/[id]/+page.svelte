@@ -170,7 +170,8 @@
 			if (!payload) saveContent.flush();
 		});
 		await onNoteChanged((id) => {
-			if (id === params.id && !focused) void reload();
+			// 'all': a restore or Empty Trash touched many notes at once.
+			if ((id === params.id || id === 'all') && !focused) void reload();
 		});
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());

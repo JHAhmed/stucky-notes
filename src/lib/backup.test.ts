@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markdownFiles } from './backup';
+import { makeBackup, markdownFiles, mergeBackup, parseBackup } from './backup';
 import type { Note } from './notes';
 
 function note(changes: Partial<Note>): Note {
@@ -80,5 +80,77 @@ describe('markdownFiles', () => {
 		expect(names([note({ content: 'Gone', deletedAt: 5 }), note({ content: 'Kept' })])).toEqual([
 			'Kept'
 		]);
+	});
+});
+
+describe('makeBackup and parseBackup', () => {
+	it('round-trips every note, the Trash included', () => {
+		const notes = [
+			note({ content: 'A', x: 4, homeMonitor: '0,0,1920,1080' }),
+			note({ deletedAt: 9 })
+		];
+		const text = makeBackup(notes, 1234);
+		expect(JSON.parse(text)).toMatchObject({ app: 'stucky-notes', format: 1, exportedAt: 1234 });
+		expect(parseBackup(text)).toEqual({ notes, skipped: 0 });
+	});
+
+	it('refuses a file that isn’t a backup', () => {
+		expect(() => parseBackup('not json')).toThrow('Not a Stucky Notes backup');
+		expect(() => parseBackup('{"notes": []}')).toThrow('Not a Stucky Notes backup');
+		expect(() => parseBackup('[1, 2]')).toThrow('Not a Stucky Notes backup');
+	});
+
+	it('refuses a backup from a newer version', () => {
+		const text = JSON.stringify({ app: 'stucky-notes', format: 2, exportedAt: 0, notes: [] });
+		expect(() => parseBackup(text)).toThrow('Made by a newer version');
+	});
+
+	it('skips broken notes and counts them', () => {
+		const good = note({ content: 'Fine' });
+		const text = JSON.stringify({
+			app: 'stucky-notes',
+			format: 1,
+			exportedAt: 0,
+			notes: [
+				good,
+				{ ...good, id: 7 },
+				{ ...good, id: 'b', color: 'purple' },
+				{ ...good, id: 'c', x: 'left' },
+				{ ...good, id: 'd', updatedAt: null },
+				'nonsense'
+			]
+		});
+		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 5 });
+	});
+});
+
+describe('mergeBackup', () => {
+	const mine = note({ id: 'same', content: 'Mine', updatedAt: 100 });
+
+	it('adds notes the app doesn’t have', () => {
+		const other = note({ id: 'other' });
+		expect(mergeBackup([mine], [other])).toEqual({
+			write: [other],
+			added: 1,
+			updated: 0,
+			unchanged: 0
+		});
+	});
+
+	it('replaces a note with a newer copy', () => {
+		const newer = { ...mine, content: 'Theirs', updatedAt: 200 };
+		expect(mergeBackup([mine], [newer])).toEqual({
+			write: [newer],
+			added: 0,
+			updated: 1,
+			unchanged: 0
+		});
+	});
+
+	it('keeps the app’s copy when the backup’s is older or the same age', () => {
+		const older = { ...mine, content: 'Old', updatedAt: 50 };
+		const tie = { ...mine, content: 'Tie' };
+		expect(mergeBackup([mine], [older])).toEqual({ write: [], added: 0, updated: 0, unchanged: 1 });
+		expect(mergeBackup([mine], [tie])).toEqual({ write: [], added: 0, updated: 0, unchanged: 1 });
 	});
 });

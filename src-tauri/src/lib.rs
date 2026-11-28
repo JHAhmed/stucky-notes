@@ -68,7 +68,9 @@ pub fn run() {
       hotkey::hotkey_status,
       hotkey::set_hotkey,
       app_windows::take_view,
-      files::export_markdown
+      files::export_markdown,
+      files::save_backup,
+      files::open_backup
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {

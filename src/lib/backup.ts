@@ -1,5 +1,5 @@
 import { firstLine } from './dashboard';
-import type { Note } from './notes';
+import { NOTE_COLORS, NOTE_KINDS, NOTE_LAYERS, type Note } from './notes';
 
 /** One Markdown file: its name without ".md", and its text. */
 export type ExportFile = { name: string; content: string };
@@ -34,4 +34,99 @@ export function markdownFiles(notes: Note[]): ExportFile[] {
 			taken.add(name.toLowerCase());
 			return { name, content: `${note.content.trimEnd()}\n` };
 		});
+}
+
+/** A whole backup: every note, the Trash included, as one JSON file. */
+export type Backup = { app: 'stucky-notes'; format: 1; exportedAt: number; notes: Note[] };
+
+export function makeBackup(notes: Note[], now: number): string {
+	const backup: Backup = { app: 'stucky-notes', format: 1, exportedAt: now, notes };
+	return JSON.stringify(backup, null, 2);
+}
+
+type Fields = Record<string, unknown>;
+
+const isNumber = (value: unknown): value is number => Number.isFinite(value);
+const numberOrNull = (value: unknown) => value === null || isNumber(value);
+const stringOrNull = (value: unknown) => value === null || typeof value === 'string';
+const isOneOf = <T>(value: unknown, options: readonly T[]) => options.includes(value as T);
+
+// Field by field, since the file may have been edited by hand or come from
+// somewhere else. Extra fields are dropped.
+function readNote(raw: unknown): Note | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const n = raw as Fields;
+	const valid =
+		typeof n.id === 'string' &&
+		n.id !== '' &&
+		isOneOf(n.kind, NOTE_KINDS) &&
+		typeof n.content === 'string' &&
+		isOneOf(n.color, NOTE_COLORS) &&
+		isOneOf(n.layer, NOTE_LAYERS) &&
+		typeof n.visible === 'boolean' &&
+		[n.x, n.y, n.width, n.height, n.scale, n.homeX, n.homeY, n.deletedAt].every(numberOrNull) &&
+		stringOrNull(n.homeMonitor) &&
+		isNumber(n.createdAt) &&
+		isNumber(n.updatedAt);
+	if (!valid) return null;
+	const note = n as Note;
+	return {
+		id: note.id,
+		kind: note.kind,
+		content: note.content,
+		color: note.color,
+		layer: note.layer,
+		visible: note.visible,
+		x: note.x,
+		y: note.y,
+		width: note.width,
+		height: note.height,
+		scale: note.scale,
+		homeX: note.homeX,
+		homeY: note.homeY,
+		homeMonitor: note.homeMonitor,
+		createdAt: note.createdAt,
+		updatedAt: note.updatedAt,
+		deletedAt: note.deletedAt
+	};
+}
+
+/** Throws "Not a Stucky Notes backup" or "Made by a newer version".
+ *  Broken notes are skipped and counted. */
+export function parseBackup(text: string): { notes: Note[]; skipped: number } {
+	let raw: unknown;
+	try {
+		raw = JSON.parse(text);
+	} catch {
+		throw new Error('Not a Stucky Notes backup');
+	}
+	const file = (typeof raw === 'object' && raw !== null ? raw : {}) as Fields;
+	if (file.app !== 'stucky-notes' || !isNumber(file.format) || !Array.isArray(file.notes)) {
+		throw new Error('Not a Stucky Notes backup');
+	}
+	if (file.format > 1) throw new Error('Made by a newer version');
+	const notes = file.notes.map(readNote).filter((note) => note !== null);
+	return { notes, skipped: file.notes.length - notes.length };
+}
+
+/** What a restore would do: the notes to write, and how many of each kind. */
+export type Merge = { write: Note[]; added: number; updated: number; unchanged: number };
+
+/** Newer wins by updatedAt; a tie keeps the app's copy. Notes only in the app are untouched. */
+export function mergeBackup(current: Note[], incoming: Note[]): Merge {
+	const mine = new Map(current.map((note) => [note.id, note]));
+	const merge: Merge = { write: [], added: 0, updated: 0, unchanged: 0 };
+	for (const note of incoming) {
+		const have = mine.get(note.id);
+		if (!have) {
+			merge.write.push(note);
+			merge.added += 1;
+		} else if (note.updatedAt > have.updatedAt) {
+			merge.write.push(note);
+			merge.updated += 1;
+		} else {
+			merge.unchanged += 1;
+		}
+	}
+	return merge;
 }
