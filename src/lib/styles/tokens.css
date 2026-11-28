@@ -7,6 +7,8 @@
 	color-scheme: light;
 
 	--canvas: #f3f3f5;
+	/* The Dashboard canvas over Mica: see-through, so the material shows. */
+	--canvas-mica: rgba(243, 243, 245, 0.72);
 	--surface: #ffffff;
 	--surface-sunken: #f6f6f7;
 	--raised-top: #ffffff;
@@ -68,6 +70,7 @@
 		color-scheme: dark;
 
 		--canvas: #0c0c0e;
+		--canvas-mica: rgba(12, 12, 14, 0.6);
 		--surface: #131417;
 		--surface-sunken: #0e0f11;
 		--raised-top: #212226;
@@ -110,6 +113,7 @@
 	color-scheme: dark;
 
 	--canvas: #0c0c0e;
+	--canvas-mica: rgba(12, 12, 14, 0.6);
 	--surface: #131417;
 	--surface-sunken: #0e0f11;
 	--raised-top: #212226;

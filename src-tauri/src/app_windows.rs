@@ -1,3 +1,4 @@
+use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 /// Opens the main window (the Dashboard, from chunk 7), or brings it forward.
@@ -19,6 +20,10 @@ pub fn open_main(app: &AppHandle) {
       .inner_size(1040.0, 640.0)
       .min_inner_size(720.0, 480.0)
       .center()
+      // Mica behind the sidebar and around the card (DESIGN.md: Translucency).
+      // The page paints a see-through canvas so it shows.
+      .transparent(true)
+      .effects(EffectsBuilder::new().effect(Effect::Mica).build())
       .build();
     if let Err(error) = built {
       log::warn!("Couldn't open the main window: {error}");

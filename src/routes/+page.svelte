@@ -228,7 +228,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="flex h-screen bg-canvas text-ink">
+<div class="flex h-screen bg-(--canvas-mica) text-ink">
 	<Sidebar
 		{view}
 		{collapsed}
@@ -313,3 +313,11 @@
 	confirm={confirming?.kind === 'all' ? 'Empty Trash' : 'Delete forever'}
 	onconfirm={() => void confirmed()}
 	oncancel={() => (confirming = null)} />
+
+<style>
+	/* Let Windows' Mica show through: the page paints its own translucent canvas. */
+	:global(html),
+	:global(body) {
+		background: transparent;
+	}
+</style>
