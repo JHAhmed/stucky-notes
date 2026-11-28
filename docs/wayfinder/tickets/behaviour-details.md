@@ -17,3 +17,5 @@ Round 4: what happens when a monitor comes back, undo, note size, the tray icon 
 - **Size:** new notes start at 260×260 and can't shrink below 200×160 (DESIGN.md's value, chosen on 2026-11-27 over this round's 180×120). The window is a few pixels larger than the visible note, leaving room for the shadow in DESIGN.md.
 - **Tray:** left-click opens the Dashboard. The right-click menu has New note, Dashboard, Settings, Show all notes, Hide all notes and Quit.
 - **Theme:** System / Light / Dark in Settings, System by default. It applies to the Dashboard, Settings and every note.
+- **Launch and the tray** (decided 2026-11-28, chunk 5): launch shows notes only; the main window opens from the tray. Settings joins the tray menu in chunk 8. A second launch is stopped, and the running copy opens its main window.
+- **Monitor changes** (chunk 5): Rust compares the monitor list every 2 seconds, because tao has no display-change event. A move made while the note is focused sets its home; moves by the app or Windows don't.
