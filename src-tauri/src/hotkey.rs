@@ -64,6 +64,7 @@ pub fn set_hotkey(app: AppHandle, state: State<Hotkey>, accelerator: String) -> 
   let mut status = state.0.lock().map_err(|e| e.to_string())?;
   let _ = app.global_shortcut().unregister_all();
   if let Err(error) = register(&app, &accelerator) {
+    log::warn!("Couldn't register {accelerator}: {error}");
     if status.registered {
       let _ = register(&app, &status.accelerator);
     }

@@ -13,6 +13,10 @@
 	import FileDownloadIcon from '~icons/mage/file-download';
 	import FileUploadIcon from '~icons/mage/file-upload';
 
+	// Other windows hear the restore's announcement; this one doesn't hear its
+	// own, so the page reloads its list through this.
+	let { onrestored }: { onrestored: () => void } = $props();
+
 	// What a button did last, shown under its row. A path gets a "Show" link.
 	type Outcome = { ok: true; text: string; path?: string } | { ok: false; text: string };
 	type Action = 'export' | 'backup' | 'restore';
@@ -100,6 +104,7 @@
 			for (const note of merge.write) await upsertNote(db, note);
 			// Every window reloads what it shows.
 			await announceChange('all');
+			onrestored();
 			// Restored notes come back as they were: visible ones open.
 			for (const note of merge.write) {
 				if (note.visible && note.deletedAt === null) await openNoteWindow(note.id);

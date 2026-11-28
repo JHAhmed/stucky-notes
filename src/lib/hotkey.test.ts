@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceleratorFrom, keysOf } from './hotkey';
+import { acceleratorFrom, heldKeys, keysOf } from './hotkey';
 
 const press = (
 	code: string,
@@ -49,5 +49,29 @@ describe('keysOf', () => {
 		expect(keysOf('Ctrl+Shift+Digit5')).toEqual(['Ctrl', 'Shift', '5']);
 		expect(keysOf('Alt+Space')).toEqual(['Alt', 'Space']);
 		expect(keysOf('Ctrl+Alt+Backquote')).toEqual(['Ctrl', 'Alt', '`']);
+	});
+});
+
+describe('heldKeys', () => {
+	it('shows the modifiers held so far', () => {
+		expect(heldKeys(press('ControlLeft', { ctrl: true }))).toEqual(['Ctrl']);
+		expect(heldKeys(press('AltRight', { ctrl: true, alt: true }))).toEqual(['Ctrl', 'Alt']);
+	});
+
+	it('adds the key once one is pressed, like keysOf', () => {
+		expect(heldKeys(press('KeyJ', { ctrl: true, alt: true }))).toEqual(['Ctrl', 'Alt', 'J']);
+		expect(heldKeys(press('Slash', { shift: true }))).toEqual(['Shift', '/']);
+	});
+
+	it('shows the Windows key too, so you can see why it won’t take', () => {
+		expect(heldKeys(press('KeyD', { meta: true }))).toEqual(['Win', 'D']);
+	});
+
+	it('leaves out keys a hotkey can’t use', () => {
+		expect(heldKeys(press('Enter', { ctrl: true }))).toEqual(['Ctrl']);
+	});
+
+	it('leaves out the key when asked, for a key being let go', () => {
+		expect(heldKeys(press('KeyJ', { ctrl: true }), false)).toEqual(['Ctrl']);
 	});
 });

@@ -269,7 +269,10 @@
 		onnew={() => void invoke('create_note')} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
 		{#if view === 'settings'}
-			<SettingsView {settings} onchange={(key, value) => void changeSetting(key, value)} />
+			<SettingsView
+				{settings}
+				onchange={(key, value) => void changeSetting(key, value)}
+				onrestored={() => void load()} />
 		{:else}
 			<section class="flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
 				<header

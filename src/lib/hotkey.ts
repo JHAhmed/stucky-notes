@@ -34,3 +34,17 @@ const SYMBOLS: Record<string, string> = {
 export function keysOf(accelerator: string): string[] {
 	return accelerator.split('+').map((part) => SYMBOLS[part] ?? part.replace(/^(Key|Digit)/, ''));
 }
+
+/** What you're holding right now, for the live display while recording:
+ *  ['Ctrl', 'Alt'], then ['Ctrl', 'Alt', 'J']. withKey is false on key up,
+ *  when the key in the event is the one being let go. */
+export function heldKeys(press: KeyPress, withKey = true): string[] {
+	const keys = [
+		press.metaKey && 'Win',
+		press.ctrlKey && 'Ctrl',
+		press.altKey && 'Alt',
+		press.shiftKey && 'Shift'
+	].filter((key) => key !== false);
+	if (withKey && KEY.test(press.code)) keys.push(...keysOf(press.code));
+	return keys;
+}

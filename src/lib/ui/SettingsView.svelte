@@ -32,9 +32,11 @@
 		settings: Settings;
 		/** The page saves it and tells the other windows. */
 		onchange: <K extends EditableSetting>(key: K, value: Settings[K]) => void;
+		/** A restore wrote notes: the page reloads its lists. */
+		onrestored: () => void;
 	};
 
-	let { settings, onchange }: Props = $props();
+	let { settings, onchange, onrestored }: Props = $props();
 
 	const darkSystem = new MediaQuery('(prefers-color-scheme: dark)');
 	const dark = $derived(
@@ -44,16 +46,20 @@
 	// Unknown until Windows answers, and the switch waits.
 	let startWithWindows: boolean | null = $state(null);
 	let hotkeyError: 'taken' | 'unsupported' | null = $state(null);
+	// While recording: why the keys held won't make a hotkey.
+	let hotkeyHint: string | null = $state(null);
 
-	async function changeHotkey(accelerator: string) {
+	// True once Windows hands the keys over; Rust saves them only then.
+	async function changeHotkey(accelerator: string): Promise<boolean> {
 		try {
-			// Rust saves it only once Windows hands the keys over.
 			await invoke('set_hotkey', { accelerator });
-			hotkeyError = null;
-			await announceSettings({ hotkey: accelerator });
 		} catch (error) {
 			hotkeyError = error === 'unsupported' ? 'unsupported' : 'taken';
+			return false;
 		}
+		hotkeyError = null;
+		await announceSettings({ hotkey: accelerator });
+		return true;
 	}
 
 	async function changeStartWithWindows(on: boolean) {
@@ -119,7 +125,9 @@
 		<SettingsGroup label="New notes">
 			<SettingsRow icon={KeyboardIcon} name="Hotkey">
 				{#snippet message()}
-					{#if hotkeyError}
+					{#if hotkeyHint}
+						<span class="type-caption text-ink-muted">{hotkeyHint}</span>
+					{:else if hotkeyError}
 						<span class="type-caption text-danger">
 							{hotkeyError === 'taken'
 								? 'Another app is using those keys. Try another.'
@@ -127,9 +135,7 @@
 						</span>
 					{/if}
 				{/snippet}
-				<HotkeyInput
-					accelerator={settings.hotkey}
-					onchange={(keys: string) => void changeHotkey(keys)} />
+				<HotkeyInput accelerator={settings.hotkey} bind:hint={hotkeyHint} onchange={changeHotkey} />
 			</SettingsRow>
 			<SettingsRow icon={ColorSwatchIcon} name="Colour">
 				<Swatches
@@ -159,6 +165,6 @@
 			</SettingsRow>
 		</SettingsGroup>
 
-		<BackupSettings />
+		<BackupSettings {onrestored} />
 	</div>
 </div>
