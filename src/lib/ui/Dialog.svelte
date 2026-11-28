@@ -1,0 +1,36 @@
+<script lang="ts">
+	import Button from './Button.svelte';
+
+	type Props = {
+		open: boolean;
+		title: string;
+		body: string;
+		confirm: string;
+		onconfirm: () => void;
+		// Cancel, Escape, or the dialog closing any other way.
+		oncancel: () => void;
+	};
+
+	let { open, title, body, confirm, onconfirm, oncancel }: Props = $props();
+	let dialog: HTMLDialogElement | undefined = $state();
+
+	// showModal() gives focus trapping, Escape to cancel and the ::backdrop scrim.
+	$effect(() => {
+		if (open && !dialog?.open) dialog?.showModal();
+		if (!open && dialog?.open) dialog.close();
+	});
+</script>
+
+<dialog
+	bind:this={dialog}
+	onclose={() => {
+		if (open) oncancel();
+	}}
+	class="m-auto w-96 rounded-xl bg-surface p-5 text-ink shadow-floating backdrop:bg-scrim">
+	<h2 class="type-headline">{title}</h2>
+	<p class="mt-2 type-body text-ink-muted">{body}</p>
+	<div class="mt-5 flex justify-end gap-2">
+		<Button onclick={oncancel}>Cancel</Button>
+		<Button variant="danger" onclick={onconfirm}>{confirm}</Button>
+	</div>
+</dialog>

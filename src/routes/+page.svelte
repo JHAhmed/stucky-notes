@@ -14,6 +14,8 @@
 	import {
 		listNotes,
 		listTrash,
+		deleteForever,
+		emptyTrash,
 		restoreNote,
 		trashNote,
 		updateNote,
@@ -24,6 +26,8 @@
 	import { closeNoteWindow, debounce, openNoteWindow } from '#lib/note-window.ts';
 	import { convertContent } from '#lib/rows.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import Kbd from '#lib/ui/Kbd.svelte';
 	import NotePane from '#lib/ui/NotePane.svelte';
 	import NoteRow from '#lib/ui/NoteRow.svelte';
@@ -170,11 +174,31 @@
 		await load();
 	}
 
+	// Delete forever and Empty Trash wait here for the dialog's answer.
+	let confirming: { kind: 'one'; note: Note } | { kind: 'all' } | null = $state(null);
+
+	async function confirmed() {
+		const target = confirming;
+		// Cleared first, so the dialog's close doesn't count as a cancel.
+		confirming = null;
+		if (!target) return;
+		if (target.kind === 'one') {
+			if (target.note.id === selectedId) closePane();
+			await deleteForever(db, target.note.id);
+		} else {
+			closePane();
+			await emptyTrash(db);
+		}
+		await announceChange('all');
+		await load();
+	}
+
 	function onkeydown(event: KeyboardEvent) {
 		if (event.ctrlKey && event.key.toLowerCase() === 'f') {
 			event.preventDefault();
 			search?.focus();
-		} else if (event.key === 'Escape' && selectedId) {
+		} else if (event.key === 'Escape' && selectedId && !confirming) {
+			// With the dialog open, Escape only cancels the dialog.
 			closePane();
 		}
 	}
@@ -220,6 +244,11 @@
 				<h1 class="type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
 				<div class="flex items-center gap-2">
 					<SearchInput bind:value={query} bind:input={search} />
+					{#if view === 'trash' && trash.length > 0}
+						<Button variant="danger" onclick={() => (confirming = { kind: 'all' })}>
+							Empty Trash
+						</Button>
+					{/if}
 					{#if view === 'notes'}
 						<Segmented
 							label="Show"
@@ -245,7 +274,7 @@
 							onvisible={() => void toggleVisible(note)}
 							ontrash={() => void moveToTrash(note)}
 							onrestore={() => void restore(note)}
-							ondelete={() => {}} />
+							ondelete={() => (confirming = { kind: 'one', note })} />
 					{/each}
 				</ul>
 			{:else}
@@ -274,3 +303,13 @@
 		{/if}
 	</main>
 </div>
+
+<Dialog
+	open={confirming !== null}
+	title={confirming?.kind === 'all' ? 'Empty the Trash?' : 'Delete this note forever?'}
+	body={confirming?.kind === 'all'
+		? `${trash.length === 1 ? 'The note' : `All ${trash.length} notes`} in the Trash will be deleted. This can't be undone.`
+		: "It will be deleted, and this can't be undone."}
+	confirm={confirming?.kind === 'all' ? 'Empty Trash' : 'Delete forever'}
+	onconfirm={() => void confirmed()}
+	oncancel={() => (confirming = null)} />
