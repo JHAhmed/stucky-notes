@@ -221,7 +221,7 @@
 	}
 </script>
 
-<div bind:this={list} class="flex flex-col">
+<div bind:this={list} class="flex flex-col select-text">
 	{#each rows as row, i (row.id)}
 		{@const count = checklist ? progress(rows, i) : null}
 		<div class={['flex items-start gap-2 py-0.5', row.indent && (checklist ? 'pl-6' : 'pl-4')]}>

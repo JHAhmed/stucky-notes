@@ -284,7 +284,7 @@ components:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
     typography: '{typography.body}'
-    height: 44px
+    height: 52px
     padding: 0 20px
   note-editor-pane:
     backgroundColor: '{note-colors.<color>.paper}'
@@ -501,7 +501,8 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### App windows
 
-- **Dashboard**: a 196px sidebar on `{colors.canvas}` (wordmark, nav, then "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with an 8px gap to the window's right and bottom edges.
+- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail.
+- **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a single column on `{colors.canvas}` with `settings-group` cards, each preceded by a `{typography.label}` group label. Max width 560px.
 - **Welcome window**: centred column, `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch`, and one primary button.
 - The Dashboard and Settings use the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. Note windows are frameless (see below).
@@ -529,12 +530,10 @@ Depth is soft shadow plus a 1px top highlight. Values below are for light mode; 
 
 ### Translucency (optional, careful)
 
-A little of Windows 11's Mica is allowed in one place: the Dashboard and Settings window base.
+The app's own windows are opaque. Chunk 7 tried Mica behind the Dashboard (`{colors.canvas}` at 72% light, 60% dark) and dropped it on 2026-11-28: it was barely visible, and a translucent Dashboard added nothing.
 
-- Apply real Mica through Tauri's window effects (`windowEffects: { effects: ["mica"] }` on a transparent window) and paint `{colors.canvas}` at about 72% opacity in light mode and 60% in dark, so a faint tint of the wallpaper shows through the sidebar and around the card.
-- The content card, settings groups, popovers and dialogs stay **fully opaque**. Text never sits on a translucent surface.
+- The Dashboard, Settings, content card, settings groups, popovers and dialogs are **fully opaque**. Text never sits on a translucent surface.
 - Notes are opaque by default. The one exception is the user's own choice in Settings: a note opacity slider and a frosted-blur toggle (see Note windows).
-- When Windows has transparency effects turned off, or the effect isn't available, fall back to the solid `{colors.canvas}`. The design has to look finished without it.
 - On the landing page, the only translucency is a sticky nav with `backdrop-filter: blur(12px)` over `{colors.canvas}` at 85%.
 - No other glass, frosted cards or blurred gradients.
 
@@ -579,8 +578,8 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 ### Dashboard
 
 - **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, the view's segmented filter.
-- **`note-row`**: 44px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
-- **Swatches** always use the note's light `paper` colour, in both themes, so a note's colour is recognisable at a glance.
+- **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
+- **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A `{colors.hairline-strong}` ring keeps them visible.
 - **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
 - **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
 - **`note-editor-pane`** (draft, to review): clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 8px from the list. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
@@ -724,5 +723,4 @@ Tap targets on the landing page are at least 40px tall.
 
 - Form validation and error states for inputs aren't designed yet. Start from `{colors.danger}` text under the field and a danger-coloured border.
 - Toasts and inline notifications aren't designed yet.
-- The Mica tint opacities are starting values and need checking against real wallpapers.
 - Note text size is not a Phase 1 option. If it becomes one, add it under Note windows first.

@@ -24,8 +24,8 @@
 	let { view, collapsed, noteCount, trashCount, onview, ontoggle, onnew }: Props = $props();
 </script>
 
-<!-- DESIGN.md: 196px on the canvas, or a 52px rail. Settings joins the nav in chunk 8. -->
-<aside class={['flex shrink-0 flex-col gap-4 px-2 pt-2 pb-3', collapsed ? 'w-13' : 'w-49']}>
+<!-- DESIGN.md: 208px on the canvas, or a 56px rail. Settings joins the nav in chunk 8. -->
+<aside class={['flex shrink-0 flex-col gap-6 px-3 pt-3 pb-4', collapsed ? 'w-14' : 'w-52']}>
 	<div class={['flex h-8 items-center', collapsed ? 'justify-center' : 'justify-between pl-2.5']}>
 		{#if !collapsed}<span class="type-wordmark-sm">Stucky</span>{/if}
 		<IconButton
@@ -36,7 +36,7 @@
 		</IconButton>
 	</div>
 
-	<nav class="flex flex-col gap-0.5">
+	<nav class="flex flex-col gap-1">
 		<NavItem
 			label="Notes"
 			icon={NoteTextIcon}
@@ -53,7 +53,7 @@
 			onclick={() => onview('trash')} />
 	</nav>
 
-	<div class="mt-auto flex flex-col gap-2">
+	<div class="mt-auto flex flex-col gap-2.5">
 		{#if dev && !collapsed}
 			<div class="flex gap-3 px-2.5 type-caption">
 				<a class="text-accent-ink underline underline-offset-2" href={resolve('/dev/design')}>
@@ -67,14 +67,17 @@
 		{#if collapsed}
 			<Button
 				variant="primary"
-				class="px-0"
+				size="lg"
+				class="px-0!"
 				aria-label="New note"
 				title="New note (Ctrl Alt N)"
 				onclick={onnew}>
 				<PlusIcon class="size-4" />
 			</Button>
 		{:else}
-			<Button variant="primary" onclick={onnew}><PlusIcon class="size-4" /> New note</Button>
+			<Button variant="primary" size="lg" onclick={onnew}>
+				<PlusIcon class="size-4" /> New note
+			</Button>
 			<div class="flex justify-center"><Kbd keys={['Ctrl', 'Alt', 'N']} /></div>
 		{/if}
 	</div>

@@ -7,8 +7,6 @@
 	color-scheme: light;
 
 	--canvas: #f3f3f5;
-	/* The Dashboard canvas over Mica: see-through, so the material shows. */
-	--canvas-mica: rgba(243, 243, 245, 0.72);
 	--surface: #ffffff;
 	--surface-sunken: #f6f6f7;
 	--raised-top: #ffffff;
@@ -42,13 +40,6 @@
 	--paper-pink: #fbcfe8;
 	--paper-lilac: #ddd6fe;
 	--paper-peach: #fed7aa;
-	/* List swatches: always the light paper, so a colour reads the same in both themes. */
-	--swatch-yellow: #fde68a;
-	--swatch-mint: #bbf7d0;
-	--swatch-sky: #bae6fd;
-	--swatch-pink: #fbcfe8;
-	--swatch-lilac: #ddd6fe;
-	--swatch-peach: #fed7aa;
 	--note-ink: #2a2516;
 	--note-highlight: rgba(255, 255, 255, 0.5);
 	--note-header: rgba(0, 0, 0, 0.05);
@@ -70,7 +61,6 @@
 		color-scheme: dark;
 
 		--canvas: #0c0c0e;
-		--canvas-mica: rgba(12, 12, 14, 0.6);
 		--surface: #131417;
 		--surface-sunken: #0e0f11;
 		--raised-top: #212226;
@@ -113,7 +103,6 @@
 	color-scheme: dark;
 
 	--canvas: #0c0c0e;
-	--canvas-mica: rgba(12, 12, 14, 0.6);
 	--surface: #131417;
 	--surface-sunken: #0e0f11;
 	--raised-top: #212226;

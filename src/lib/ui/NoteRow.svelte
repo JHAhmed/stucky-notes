@@ -49,17 +49,17 @@
 
 <li
 	class={[
-		'flex h-11 items-center gap-2 border-b border-hairline pr-2 transition-colors duration-120 ease-out',
+		'flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
 		selected ? 'bg-fill' : 'hover:bg-fill'
 	]}>
 	<button
 		type="button"
 		aria-pressed={selected}
-		class="flex h-full min-w-0 flex-1 items-center gap-3 pl-4 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+		class="flex h-full min-w-0 flex-1 items-center gap-3.5 pr-2 pl-5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
 		onclick={onselect}>
 		<span
-			class={['size-3 shrink-0 rounded-xs shadow-[0_0_0_1px_rgba(0,0,0,0.08)]', faded]}
-			style:background="var(--swatch-{note.color})"></span>
+			class={['size-3 shrink-0 rounded-xs ring-1 ring-hairline-strong', faded]}
+			style:background="var(--paper-{note.color})"></span>
 		<span class="shrink-0 text-ink-subtle">
 			{#if note.kind === 'checklist'}<ChecklistNoteIcon class="size-4" />{:else}<NoteTextIcon
 					class="size-4" />{/if}

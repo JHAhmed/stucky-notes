@@ -1,6 +1,17 @@
 @import 'tailwindcss';
 @import '../lib/styles/tokens.css';
 
+/* Like a native app, the interface itself can't be selected. Only the note
+   editor (RowEditor sets select-text) and text fields can. */
+body {
+	user-select: none;
+}
+
+input,
+textarea {
+	user-select: text;
+}
+
 /* Map the tokens to Tailwind utilities. "inline" makes each class use the
    variable directly (bg-canvas -> background-color: var(--canvas)), so the
    classes follow the theme. The reset drops Tailwind's default palette so

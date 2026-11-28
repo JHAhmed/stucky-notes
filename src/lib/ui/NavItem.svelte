@@ -20,7 +20,7 @@
 	aria-label={collapsed ? label : undefined}
 	title={collapsed ? label : undefined}
 	class={[
-		'flex h-8.5 w-full items-center gap-2.5 rounded-md type-body transition duration-120 ease-out',
+		'flex h-9 w-full items-center gap-2.5 rounded-md type-body transition duration-120 ease-out',
 		collapsed ? 'justify-center' : 'px-2.5',
 		selected ? 'bg-surface text-ink shadow-card' : 'text-ink-muted hover:bg-fill hover:text-ink'
 	]}

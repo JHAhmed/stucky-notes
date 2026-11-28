@@ -228,7 +228,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="flex h-screen bg-(--canvas-mica) text-ink">
+<div class="flex h-screen bg-canvas text-ink">
 	<Sidebar
 		{view}
 		{collapsed}
@@ -237,10 +237,10 @@
 		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')} />
-	<main class="mr-2 mb-2 flex min-w-0 flex-1 gap-2 pt-2">
+	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
 		<section class="flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
 			<header
-				class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-hairline px-4">
+				class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-hairline px-5">
 				<h1 class="type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
 				<div class="flex items-center gap-2">
 					<SearchInput bind:value={query} bind:input={search} />
@@ -313,11 +313,3 @@
 	confirm={confirming?.kind === 'all' ? 'Empty Trash' : 'Delete forever'}
 	onconfirm={() => void confirmed()}
 	oncancel={() => (confirming = null)} />
-
-<style>
-	/* Let Windows' Mica show through: the page paints its own translucent canvas. */
-	:global(html),
-	:global(body) {
-		background: transparent;
-	}
-</style>

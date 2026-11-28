@@ -4,11 +4,14 @@
 
 	type Props = HTMLButtonAttributes & {
 		variant?: 'primary' | 'secondary' | 'danger';
+		// lg: the Dashboard's New note.
+		size?: 'md' | 'lg';
 		children: Snippet;
 	};
 
 	let {
 		variant = 'secondary',
+		size = 'md',
 		type = 'button',
 		class: className,
 		children,
@@ -40,7 +43,8 @@
 <button
 	{type}
 	class={[
-		'inline-flex h-8 items-center justify-center gap-1.5 rounded-md border bg-linear-to-b px-3 type-button',
+		'inline-flex items-center justify-center gap-1.5 rounded-md border bg-linear-to-b',
+		size === 'lg' ? 'h-10 px-4 type-button-lg' : 'h-8 px-3 type-button',
 		'transition duration-120 ease-out select-none',
 		variants[variant],
 		className

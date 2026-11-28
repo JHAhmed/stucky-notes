@@ -176,9 +176,13 @@
 			saveGeometry.flush();
 		});
 
-		// Last, so the focus event this causes is heard above.
 		if (wantsFocus) {
 			await appWindow.setFocus();
+			// show() in setNoteLayer usually focused the window already, before
+			// the listener above existed, so setFocus() fires no focus event.
+			// Don't wait for one: raise a desktop note now so it opens in front.
+			focused = await appWindow.isFocused();
+			if (note.layer === 'desktop') await setNoteRaised(true);
 			if (isNew) {
 				await tick();
 				document.querySelector<HTMLElement>('[data-row-id]')?.focus();
