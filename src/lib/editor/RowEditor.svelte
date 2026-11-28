@@ -22,10 +22,12 @@
 	type Props = {
 		kind: NoteKind;
 		content: string;
+		// The Dashboard shows trashed notes read-only.
+		readonly?: boolean;
 		onchange: (content: string) => void;
 	};
 
-	let { kind, content, onchange }: Props = $props();
+	let { kind, content, readonly = false, onchange }: Props = $props();
 
 	// The editor owns its rows from here on. The parent remounts it to load
 	// other content, so reading the props once (untracked) is intended.
@@ -33,6 +35,7 @@
 	let rows: Row[] = $state(initial);
 	let lastSent = untrack(() => serializeRows(initial, kind));
 	const checklist = $derived(kind === 'checklist');
+	const readonlyRow = 'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap';
 	let list: HTMLElement | undefined = $state();
 
 	// After every change: repaint the link underlines and report new content.
@@ -228,6 +231,7 @@
 					role="checkbox"
 					aria-checked={row.done}
 					aria-label={row.text || 'Empty task'}
+					disabled={readonly}
 					class={[
 						'mt-1 grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
 						row.done && 'bg-note-ink'
@@ -236,26 +240,36 @@
 					{#if row.done}<CheckIcon class="size-3 text-(--paper)" />{/if}
 				</button>
 			{/if}
-			<span
-				data-row-id={row.id}
-				data-placeholder={rows.length === 1
-					? checklist
-						? 'Add a task'
-						: 'Write something'
-					: undefined}
-				contenteditable="plaintext-only"
-				role="textbox"
-				tabindex="0"
-				bind:textContent={row.text}
-				class={[
-					'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap outline-none',
-					checklist && row.done && 'line-through opacity-60'
-				]}
-				onkeydown={(event) => onkeydown(event, i)}
-				onpaste={(event) => onpaste(event, i)}
-				onmousemove={(event) => onmousemove(event, row)}
-				onmouseleave={() => CSS.highlights.delete('note-link-hover')}
-				onclick={(event) => onclick(event, row)}></span>
+			{#if readonly}
+				<!-- bind:textContent needs a fixed contenteditable, so a read-only
+				     row is a plain span (links are still underlined). -->
+				<span
+					data-row-id={row.id}
+					class={[readonlyRow, checklist && row.done && 'line-through opacity-60']}>
+					{row.text}
+				</span>
+			{:else}
+				<span
+					data-row-id={row.id}
+					data-placeholder={rows.length === 1
+						? checklist
+							? 'Add a task'
+							: 'Write something'
+						: undefined}
+					contenteditable="plaintext-only"
+					role="textbox"
+					tabindex="0"
+					bind:textContent={row.text}
+					class={[
+						'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap outline-none',
+						checklist && row.done && 'line-through opacity-60'
+					]}
+					onkeydown={(event) => onkeydown(event, i)}
+					onpaste={(event) => onpaste(event, i)}
+					onmousemove={(event) => onmousemove(event, row)}
+					onmouseleave={() => CSS.highlights.delete('note-link-hover')}
+					onclick={(event) => onclick(event, row)}></span>
+			{/if}
 			{#if count}
 				<span class="type-caption tabular-nums opacity-60">{count.done}/{count.total}</span>
 			{/if}

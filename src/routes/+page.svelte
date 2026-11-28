@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invoke } from '@tauri-apps/api/core';
+	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { innerWidth } from 'svelte/reactivity/window';
 	import { db } from '#lib/db.ts';
 	import {
@@ -16,22 +17,25 @@
 		restoreNote,
 		trashNote,
 		updateNote,
-		type Note
+		type Note,
+		type NoteChanges,
+		type NoteColor
 	} from '#lib/notes.ts';
-	import { closeNoteWindow, openNoteWindow } from '#lib/note-window.ts';
+	import { closeNoteWindow, debounce, openNoteWindow } from '#lib/note-window.ts';
+	import { convertContent } from '#lib/rows.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import Kbd from '#lib/ui/Kbd.svelte';
+	import NotePane from '#lib/ui/NotePane.svelte';
 	import NoteRow from '#lib/ui/NoteRow.svelte';
 	import SearchInput from '#lib/ui/SearchInput.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Sidebar from '#lib/ui/Sidebar.svelte';
 
+	const appWindow = getCurrentWindow();
 	let view: View = $state('notes');
 	// Your own choice, remembered on this PC. Settings (chunk 8) has the real store.
 	let collapsedByYou = $state(readCollapsed());
-	let paneOpen = $state(false);
 	const width = $derived(innerWidth.current ?? 1040);
-	const collapsed = $derived(sidebarCollapsed(collapsedByYou, paneOpen, width));
 
 	let notes: Note[] = $state([]);
 	let trash: Note[] = $state([]);
@@ -39,6 +43,20 @@
 	let query = $state('');
 	let search: HTMLInputElement | undefined = $state();
 	let now = $state(Date.now());
+
+	let selectedId: string | null = $state(null);
+	// Bumped to remount the pane's editor with content another window saved.
+	let revision = $state(0);
+	let focused = $state(true);
+	// Text typed in the pane and not saved yet. It carries its note's id, so a
+	// reload or a new selection before the save can't lose or misplace it.
+	let draft: { id: string; content: string } | null = null;
+
+	const selected = $derived(
+		(view === 'notes' ? notes : trash).find((note) => note.id === selectedId)
+	);
+	const paneOpen = $derived(selected !== undefined);
+	const collapsed = $derived(sidebarCollapsed(collapsedByYou, paneOpen, width));
 
 	const rows = $derived(
 		view === 'notes' ? filterNotes(notes, show, query) : filterNotes(trash, 'all', query)
@@ -64,8 +82,67 @@
 	}
 
 	async function load() {
-		[notes, trash] = await Promise.all([listNotes(db), listTrash(db)]);
+		const [freshNotes, freshTrash] = await Promise.all([listNotes(db), listTrash(db)]);
+		// Keep text typed in the pane that isn't saved yet.
+		const pending = draft;
+		const typed = pending && freshNotes.find((note) => note.id === pending.id);
+		if (pending && typed) typed.content = pending.content;
+		notes = freshNotes;
+		trash = freshTrash;
 		now = Date.now();
+	}
+
+	// Save, then tell the other windows.
+	async function persist(id: string, changes: NoteChanges) {
+		await updateNote(db, id, changes);
+		await announceChange(id);
+	}
+
+	const saveContent = debounce(() => {
+		if (!draft) return;
+		const { id, content } = draft;
+		draft = null;
+		void persist(id, { content });
+	}, 300);
+
+	function select(note: Note) {
+		saveContent.flush();
+		selectedId = selectedId === note.id ? null : note.id;
+	}
+
+	function closePane() {
+		saveContent.flush();
+		selectedId = null;
+	}
+
+	function showView(next: View) {
+		closePane();
+		view = next;
+	}
+
+	function contentChanged(content: string) {
+		if (!selected) return;
+		selected.content = content;
+		draft = { id: selected.id, content };
+		saveContent();
+	}
+
+	async function toggleKind() {
+		if (!selected) return;
+		const kind = selected.kind === 'text' ? 'checklist' : 'text';
+		selected.content = convertContent(selected.content, selected.kind, kind);
+		selected.kind = kind;
+		revision += 1;
+		// The converted content goes in this write.
+		saveContent.cancel();
+		draft = null;
+		await persist(selected.id, { kind, content: selected.content });
+	}
+
+	async function pickColor(color: NoteColor) {
+		if (!selected) return;
+		selected.color = color;
+		await persist(selected.id, { color });
 	}
 
 	// Show opens the note's window and brings it forward; Hide closes it.
@@ -78,6 +155,7 @@
 	}
 
 	async function moveToTrash(note: Note) {
+		if (note.id === selectedId) closePane();
 		await closeNoteWindow(note.id);
 		await trashNote(db, note.id);
 		await announceChange(note.id);
@@ -96,13 +174,31 @@
 		if (event.ctrlKey && event.key.toLowerCase() === 'f') {
 			event.preventDefault();
 			search?.focus();
+		} else if (event.key === 'Escape' && selectedId) {
+			closePane();
 		}
 	}
 
 	onMount(() => {
 		void load();
-		const stop = onNoteChanged(() => void load());
-		return () => void stop.then((unlisten) => unlisten());
+		const stops = [
+			onNoteChanged(() => {
+				// Another window changed something: refresh the list, and the pane
+				// too unless you're typing in it (the focused window edits).
+				void load().then(() => {
+					if (!focused) revision += 1;
+				});
+			}),
+			appWindow.onFocusChanged(({ payload }) => {
+				focused = payload;
+				// Never hold unsaved text while another window might edit the note.
+				if (!payload) saveContent.flush();
+			})
+		];
+		return () => {
+			saveContent.flush();
+			for (const stop of stops) void stop.then((unlisten) => unlisten());
+		};
 	});
 </script>
 
@@ -114,7 +210,7 @@
 		{collapsed}
 		noteCount={notes.length}
 		trashCount={trash.length}
-		onview={(next: View) => (view = next)}
+		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')} />
 	<main class="mr-2 mb-2 flex min-w-0 flex-1 gap-2 pt-2">
@@ -143,9 +239,9 @@
 							{note}
 							{compact}
 							{now}
-							selected={false}
+							selected={note.id === selectedId}
 							inTrash={view === 'trash'}
-							onselect={() => {}}
+							onselect={() => select(note)}
 							onvisible={() => void toggleVisible(note)}
 							ontrash={() => void moveToTrash(note)}
 							onrestore={() => void restore(note)}
@@ -166,5 +262,15 @@
 				</p>
 			{/if}
 		</section>
+		{#if selected}
+			<NotePane
+				note={selected}
+				{revision}
+				readonly={view === 'trash'}
+				oncontent={contentChanged}
+				ontogglekind={() => void toggleKind()}
+				onpickcolor={(color: NoteColor) => void pickColor(color)}
+				onclose={closePane} />
+		{/if}
 	</main>
 </div>
