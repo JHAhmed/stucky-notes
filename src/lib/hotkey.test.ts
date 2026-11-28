@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { acceleratorFrom, keysOf } from './hotkey';
+
+const press = (
+	code: string,
+	mods: Partial<Record<'ctrl' | 'alt' | 'shift' | 'meta', boolean>>
+) => ({
+	code,
+	ctrlKey: mods.ctrl ?? false,
+	altKey: mods.alt ?? false,
+	shiftKey: mods.shift ?? false,
+	metaKey: mods.meta ?? false
+});
+
+describe('acceleratorFrom', () => {
+	it('turns a key press into an accelerator', () => {
+		expect(acceleratorFrom(press('KeyN', { ctrl: true, alt: true }))).toBe('Ctrl+Alt+KeyN');
+		expect(acceleratorFrom(press('Digit5', { alt: true }))).toBe('Alt+Digit5');
+		expect(acceleratorFrom(press('F9', { ctrl: true }))).toBe('Ctrl+F9');
+	});
+
+	it('orders the modifiers Ctrl, Alt, Shift', () => {
+		expect(acceleratorFrom(press('KeyJ', { shift: true, ctrl: true }))).toBe('Ctrl+Shift+KeyJ');
+	});
+
+	it('waits while only modifiers are held', () => {
+		expect(acceleratorFrom(press('ControlLeft', { ctrl: true }))).toBeNull();
+		expect(acceleratorFrom(press('AltRight', { ctrl: true, alt: true }))).toBeNull();
+	});
+
+	it('needs Ctrl or Alt, so the keys never type into other apps', () => {
+		expect(acceleratorFrom(press('KeyK', {}))).toBeNull();
+		expect(acceleratorFrom(press('KeyK', { shift: true }))).toBeNull();
+	});
+
+	it('leaves the Windows key to Windows', () => {
+		expect(acceleratorFrom(press('KeyK', { meta: true, ctrl: true }))).toBeNull();
+	});
+
+	it('refuses keys Rust can’t register', () => {
+		expect(acceleratorFrom(press('Escape', { ctrl: true }))).toBeNull();
+		expect(acceleratorFrom(press('NumpadEnter', { ctrl: true }))).toBeNull();
+	});
+});
+
+describe('keysOf', () => {
+	it('names the keys for the Kbd component', () => {
+		expect(keysOf('Ctrl+Alt+KeyN')).toEqual(['Ctrl', 'Alt', 'N']);
+		expect(keysOf('Ctrl+Shift+Digit5')).toEqual(['Ctrl', 'Shift', '5']);
+		expect(keysOf('Alt+Space')).toEqual(['Alt', 'Space']);
+		expect(keysOf('Ctrl+Alt+Backquote')).toEqual(['Ctrl', 'Alt', '`']);
+	});
+});

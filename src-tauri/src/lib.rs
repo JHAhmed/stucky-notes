@@ -1,8 +1,9 @@
 use tauri::RunEvent;
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod hotkey;
 mod monitors;
 mod notes;
 mod settings;
@@ -25,9 +26,6 @@ fn migrations() -> Vec<Migration> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  // Ctrl+Alt+N makes a new note, from anywhere. Changeable in Settings (chunk 8).
-  let new_note_key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyN);
-
   tauri::Builder::default()
     // First, so a second launch stops before anything else starts. The
     // running copy opens its main window instead.
@@ -44,8 +42,10 @@ pub fn run() {
     )
     .plugin(
       tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(move |app, shortcut, event| {
-          if shortcut == &new_note_key && event.state() == ShortcutState::Pressed {
+        // The new-note hotkey is the only one registered (src/hotkey.rs), so
+        // any press makes a note, whichever keys you chose in Settings.
+        .with_handler(|app, _shortcut, event| {
+          if event.state() == ShortcutState::Pressed {
             notes::new_note(app);
           }
         })
@@ -59,7 +59,9 @@ pub fn run() {
       notes::close_note,
       notes::set_note_layer,
       notes::set_note_raised,
-      settings::set_theme
+      settings::set_theme,
+      hotkey::hotkey_status,
+      hotkey::set_hotkey
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {
@@ -69,11 +71,7 @@ pub fn run() {
             .build(),
         )?;
       }
-      // If another app owns the key, carry on without it: the tray's New note
-      // still works, and Settings (chunk 8) will show the problem.
-      if let Err(error) = app.global_shortcut().register(new_note_key) {
-        log::warn!("Couldn't register Ctrl+Alt+N: {error}");
-      }
+      hotkey::register_saved(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
       tray::create(app.handle())?;
