@@ -3,6 +3,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod monitors;
 mod notes;
 mod tray;
 #[cfg(windows)]
@@ -68,6 +69,7 @@ pub fn run() {
       tray::create(app.handle())?;
       // Reopen every visible note.
       app_windows::run_chore(app.handle(), "restore");
+      monitors::watch(app.handle().clone());
       Ok(())
     })
     .build(tauri::generate_context!())
