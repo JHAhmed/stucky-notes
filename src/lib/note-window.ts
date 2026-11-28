@@ -55,8 +55,9 @@ export function debounce(fn: () => void, ms: number): Debounced {
 // The Rust commands in src-tauri/src/notes.rs. invoke() calls a Rust command
 // by name; Tauri turns the argument object into the command's parameters.
 
-export function openNoteWindow(id: string): Promise<void> {
-	return invoke('open_note', { id });
+/** focus: bring the note forward (an explicit Open), not just show it. */
+export function openNoteWindow(id: string, focus = false): Promise<void> {
+	return invoke('open_note', { id, focus });
 }
 
 export function closeNoteWindow(id: string): Promise<void> {
@@ -66,4 +67,9 @@ export function closeNoteWindow(id: string): Promise<void> {
 /** Applies the layer to the calling note window and shows it. */
 export function setNoteLayer(layer: NoteLayer): Promise<void> {
 	return invoke('set_note_layer', { layer });
+}
+
+/** A desktop note rises while focused and sinks when it loses focus. */
+export function setNoteRaised(raised: boolean): Promise<void> {
+	return invoke('set_note_raised', { raised });
 }

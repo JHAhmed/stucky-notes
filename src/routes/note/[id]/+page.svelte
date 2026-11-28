@@ -25,6 +25,7 @@
 		otherLayer,
 		savedPlacement,
 		setNoteLayer,
+		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
 	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
@@ -50,6 +51,8 @@
 	let revision = $state(0);
 	// Rust opens a brand-new note's window with "?new" (Ctrl+Alt+N, the tray).
 	const isNew = new URLSearchParams(location.search).has('new');
+	// "?focus": opened on purpose (the Dashboard's Open), so come forward.
+	const wantsFocus = isNew || new URLSearchParams(location.search).has('focus');
 	// Set when the app moves the window, so that move doesn't become its home.
 	let movedByApp = false;
 	// Both header button groups fade together.
@@ -152,17 +155,13 @@
 				rect.width !== saved.width ||
 				rect.height !== saved.height);
 		if (moved) await saveRect();
-		if (isNew) {
-			await appWindow.setFocus();
-			await tick();
-			document.querySelector<HTMLElement>('[data-row-id]')?.focus();
-		}
 
 		// These listeners live as long as the window, so they're never removed.
 		await appWindow.onMoved(saveGeometry);
 		await appWindow.onResized(saveGeometry);
 		await appWindow.onFocusChanged(({ payload }) => {
 			focused = payload;
+			if (note?.layer === 'desktop') void setNoteRaised(payload);
 			// Never hold unsaved text while another window might edit this note.
 			if (!payload) saveContent.flush();
 		});
@@ -171,6 +170,15 @@
 		});
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());
+
+		// Last, so the focus event this causes is heard above.
+		if (wantsFocus) {
+			await appWindow.setFocus();
+			if (isNew) {
+				await tick();
+				document.querySelector<HTMLElement>('[data-row-id]')?.focus();
+			}
+		}
 	}
 
 	// Another window changed this note.
@@ -211,6 +219,9 @@
 		if (!note) return;
 		const layer = otherLayer(note.layer);
 		await setNoteLayer(layer);
+		// Pinning to the desktop while you're using the note shouldn't drop it
+		// under everything until you click away.
+		if (layer === 'desktop' && focused) await setNoteRaised(true);
 		note.layer = layer;
 		await persist({ layer });
 	}

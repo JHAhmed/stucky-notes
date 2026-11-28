@@ -88,7 +88,9 @@
 					</span>
 					<span class="type-caption text-ink-subtle tabular-nums">{time(note.updatedAt)}</span>
 					{#if note.visible}
-						<IconButton label="Open window" onclick={() => void run(() => openNoteWindow(note.id))}>
+						<IconButton
+							label="Open window"
+							onclick={() => void run(() => openNoteWindow(note.id, true))}>
 							<ArrowUpRightIcon class="size-4" />
 						</IconButton>
 					{/if}

@@ -11,19 +11,27 @@ fn label(id: &str) -> String {
   format!("note-{id}")
 }
 
-/// Opens the note's window, or brings it forward if it's already open.
+/// Opens the note's window, or shows it if it's already open. With focus,
+/// it also comes forward (the Dashboard's Open); without, it stays where it
+/// is in the stack (notes reopening at launch).
 /// The window starts hidden: the note page moves it to its saved spot and
 /// then shows it through set_note_layer.
 // Async because building a window from a sync command deadlocks on Windows.
 #[tauri::command]
-pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn open_note(app: AppHandle, id: String, focus: bool) -> Result<(), String> {
   if let Some(window) = app.get_webview_window(&label(&id)) {
     window.show().map_err(|e| e.to_string())?;
-    window.set_focus().map_err(|e| e.to_string())?;
+    if focus {
+      window.set_focus().map_err(|e| e.to_string())?;
+    }
     return Ok(());
   }
-
-  build_note_window(&app, &id, format!("note/{id}")).map_err(|e| e.to_string())
+  let path = if focus {
+    format!("note/{id}?focus")
+  } else {
+    format!("note/{id}")
+  };
+  build_note_window(&app, &id, path).map_err(|e| e.to_string())
 }
 
 /// Opens a window for a brand-new note. The page sees "?new", saves the note
@@ -121,4 +129,21 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
       .map_err(|e| e.to_string())?;
   }
   Ok(())
+}
+
+/// A desktop note comes forward while you're using it and sinks under
+/// everything again when you're done. On-top notes never call this.
+#[tauri::command]
+pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String> {
+  let result = if raised {
+    // Clearing the bottom flag leaves the window where it is in the stack.
+    // Setting and clearing "on top" lifts it above the other normal windows.
+    window
+      .set_always_on_bottom(false)
+      .and_then(|_| window.set_always_on_top(true))
+      .and_then(|_| window.set_always_on_top(false))
+  } else {
+    window.set_always_on_bottom(true)
+  };
+  result.map_err(|e| e.to_string())
 }

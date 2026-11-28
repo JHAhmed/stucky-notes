@@ -51,7 +51,8 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       notes::open_note,
       notes::close_note,
-      notes::set_note_layer
+      notes::set_note_layer,
+      notes::set_note_raised
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {
