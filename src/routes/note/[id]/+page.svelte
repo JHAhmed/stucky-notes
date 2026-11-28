@@ -1,8 +1,18 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { getCurrentWindow, PhysicalPosition, PhysicalSize } from '@tauri-apps/api/window';
+	import { onMount, tick } from 'svelte';
+	import { listen } from '@tauri-apps/api/event';
+	import {
+		availableMonitors,
+		cursorPosition,
+		getCurrentWindow,
+		monitorFromPoint,
+		PhysicalPosition,
+		PhysicalSize,
+		primaryMonitor
+	} from '@tauri-apps/api/window';
 	import { db } from '#lib/db.ts';
 	import {
+		createNote,
 		getNote,
 		trashNote,
 		updateNote,
@@ -10,7 +20,14 @@
 		type NoteChanges,
 		type NoteColor
 	} from '#lib/notes.ts';
-	import { debounce, otherLayer, savedPlacement, setNoteLayer } from '#lib/note-window.ts';
+	import {
+		debounce,
+		otherLayer,
+		savedPlacement,
+		setNoteLayer,
+		toScreen
+	} from '#lib/note-window.ts';
+	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
 	import { convertContent } from '#lib/rows.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
@@ -31,6 +48,10 @@
 	let focused = $state(false);
 	// Bumped to remount the editor with fresh content.
 	let revision = $state(0);
+	// Rust opens a brand-new note's window with "?new" (Ctrl+Alt+N, the tray).
+	const isNew = new URLSearchParams(location.search).has('new');
+	// Set when the app moves the window, so that move doesn't become its home.
+	let movedByApp = false;
 	// Both header button groups fade together.
 	const fade = $derived([
 		'transition-opacity duration-150',
@@ -51,32 +72,91 @@
 	const saveGeometry = debounce(() => void saveRect(), 400);
 
 	async function saveRect() {
+		if (!note) return;
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
-		await updateNote(db, params.id, {
-			x: position.x,
-			y: position.y,
-			width: size.width,
-			height: size.height,
-			scale
-		});
+		const rect = { x: position.x, y: position.y, width: size.width, height: size.height, scale };
+		// A move while the note has focus is you dragging it, so that spot becomes
+		// its home. Moves by the app or by Windows (a monitor going away) don't.
+		const byYou = focused && !movedByApp;
+		movedByApp = false;
+		const changes: NoteChanges = byYou ? { ...rect, homeX: rect.x, homeY: rect.y } : rect;
+		Object.assign(note, changes);
+		await updateNote(db, params.id, changes);
 	}
 
-	// Rust opened this window hidden. Put it where it was, then show it.
+	// Home if it's reachable, else where it was, else rescued onto a screen.
+	async function targetRect(): Promise<Rect | null> {
+		if (!note) return null;
+		const current = savedPlacement(note);
+		if (!current) return null;
+		const home =
+			note.homeX !== null && note.homeY !== null ? { x: note.homeX, y: note.homeY } : null;
+		const screens = (await availableMonitors()).map(toScreen);
+		return placeNote(current, home, screens);
+	}
+
+	async function moveTo(rect: Rect) {
+		await appWindow.setPosition(new PhysicalPosition(rect.x, rect.y));
+		await appWindow.setSize(new PhysicalSize(rect.width, rect.height));
+	}
+
+	// A monitor came or went (Rust's watcher): go home, or get rescued.
+	async function replace() {
+		const rect = await targetRect();
+		if (!rect) return;
+		const position = await appWindow.outerPosition();
+		if (position.x === rect.x && position.y === rect.y) return;
+		movedByApp = true;
+		await moveTo(rect);
+	}
+
+	// A new note: save it where the cursor is, on the cursor's monitor.
+	async function createAtCursor(): Promise<Note> {
+		const cursor = await cursorPosition();
+		const monitor = (await monitorFromPoint(cursor.x, cursor.y)) ?? (await primaryMonitor());
+		if (!monitor) return createNote(db, {}, Date.now(), params.id);
+		const screen = toScreen(monitor);
+		const rect = newNoteRect(cursor, screen);
+		return createNote(
+			db,
+			{ ...rect, scale: screen.scale, homeX: rect.x, homeY: rect.y },
+			Date.now(),
+			params.id
+		);
+	}
+
+	// Rust opened this window hidden. Put it in place, then show it.
 	async function setUp() {
 		note = await getNote(db, params.id);
+		if (!note && isNew) {
+			note = await createAtCursor();
+			await announceChange(params.id);
+		}
 		if (!note || !note.visible || note.deletedAt !== null) {
 			await appWindow.destroy();
 			return;
 		}
 
-		const placement = savedPlacement(note);
-		if (placement) {
-			await appWindow.setPosition(new PhysicalPosition(placement.x, placement.y));
-			await appWindow.setSize(new PhysicalSize(placement.width, placement.height));
-		}
+		const saved = savedPlacement(note);
+		const rect = await targetRect();
+		if (rect) await moveTo(rect);
 		await setNoteLayer(note.layer);
+		// Rescued: remember where it is now (its home stays as it was).
+		const moved =
+			rect &&
+			saved &&
+			(rect.x !== saved.x ||
+				rect.y !== saved.y ||
+				rect.width !== saved.width ||
+				rect.height !== saved.height);
+		if (moved) await saveRect();
+		if (isNew) {
+			await appWindow.setFocus();
+			await tick();
+			document.querySelector<HTMLElement>('[data-row-id]')?.focus();
+		}
 
 		// These listeners live as long as the window, so they're never removed.
 		await appWindow.onMoved(saveGeometry);
@@ -89,6 +169,8 @@
 		await onNoteChanged((id) => {
 			if (id === params.id && !focused) void reload();
 		});
+		await listen('notes:hide-all', () => void hide());
+		await listen('monitors:changed', () => void replace());
 	}
 
 	// Another window changed this note.

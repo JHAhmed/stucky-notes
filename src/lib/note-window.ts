@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { Monitor } from '@tauri-apps/api/window';
 import type { Note, NoteLayer } from './notes';
+import type { Screen } from './placement';
 
 /** A window rect in physical pixels. */
 export type Placement = { x: number; y: number; width: number; height: number };
@@ -9,6 +11,15 @@ export function savedPlacement(note: Note): Placement | null {
 	const { x, y, width, height } = note;
 	if (x === null || y === null || width === null || height === null) return null;
 	return { x, y, width, height };
+}
+
+/** A Tauri monitor as the plain shape the placement functions use. */
+export function toScreen(monitor: Monitor): Screen {
+	const { position, size } = monitor.workArea;
+	return {
+		workArea: { x: position.x, y: position.y, width: size.width, height: size.height },
+		scale: monitor.scaleFactor
+	};
 }
 
 export function otherLayer(layer: NoteLayer): NoteLayer {
