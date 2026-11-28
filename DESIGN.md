@@ -649,7 +649,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Sub-tasks**: one level only, indented 24px.
 - **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
-- **Scrollbar**: 6px wide with a 4px rounded thumb in `{note-colors.note-header}`, turning note ink at 30% on hover or drag. No arrows, no track.
+- **Scrollbar**: 6px wide with a 4px rounded thumb in `{note-colors.note-header}`, turning note ink at 20% on hover or drag. No arrows, no track.
 - Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app.
 
 ### Customisation
