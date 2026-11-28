@@ -1,4 +1,6 @@
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+  AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 // A note window is the note plus a transparent margin that holds its shadow
 // and Windows' resize strip. Logical pixels. The note page pads by the same
@@ -146,4 +148,13 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
     window.set_always_on_bottom(true)
   };
   result.map_err(|e| e.to_string())
+}
+
+/// Asks every note to save now, then gives them a moment to finish. Quit and
+/// Restart to update both end the app straight after.
+pub fn save_all(app: &AppHandle) {
+  if let Err(error) = app.emit("app:before-exit", ()) {
+    log::warn!("Couldn't ask the notes to save: {error}");
+  }
+  std::thread::sleep(std::time::Duration::from_millis(500));
 }

@@ -6,6 +6,7 @@ mod app_windows;
 mod monitors;
 mod notes;
 mod tray;
+mod updates;
 #[cfg(windows)]
 mod win32;
 
@@ -47,6 +48,7 @@ pub fn run() {
         })
         .build(),
     )
+    .plugin(tauri_plugin_updater::Builder::new().build())
     // The Rust functions JS can call with invoke().
     .invoke_handler(tauri::generate_handler![
       notes::open_note,
@@ -71,6 +73,7 @@ pub fn run() {
       // Reopen every visible note.
       app_windows::run_chore(app.handle(), "restore");
       monitors::watch(app.handle().clone());
+      updates::watch(app.handle());
       Ok(())
     })
     .build(tauri::generate_context!())

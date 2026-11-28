@@ -170,6 +170,11 @@
 		});
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());
+		// Quit and Restart to update: save now, before the app ends.
+		await listen('app:before-exit', () => {
+			saveContent.flush();
+			saveGeometry.flush();
+		});
 
 		// Last, so the focus event this causes is heard above.
 		if (wantsFocus) {
