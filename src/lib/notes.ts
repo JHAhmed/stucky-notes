@@ -111,8 +111,13 @@ export async function getNote(db: Db, id: string): Promise<Note | null> {
 	return rows.length > 0 ? fromRow(rows[0]) : null;
 }
 
-export async function createNote(db: Db, init: NoteChanges = {}, now = Date.now()): Promise<Note> {
-	const id = crypto.randomUUID();
+export async function createNote(
+	db: Db,
+	init: NoteChanges = {},
+	now = Date.now(),
+	// Rust picks the id when it opens a new note's window (Ctrl+Alt+N).
+	id: string = crypto.randomUUID()
+): Promise<Note> {
 	const fields = changedFields(init);
 	const columns = ['id', 'created_at', 'updated_at', ...fields.map(([key]) => COLUMNS[key])];
 	const placeholders = columns.map((_, i) => `$${i + 1}`);
@@ -171,6 +176,14 @@ export async function restoreNote(db: Db, id: string, now = Date.now()): Promise
 }
 
 /** Only notes already in the Trash can be deleted for good. */
+/** "Show all notes" in the tray: every hidden note outside the Trash becomes visible. */
+export async function showAllNotes(db: Db, now = Date.now()): Promise<void> {
+	await db.execute(
+		'UPDATE notes SET visible = 1, updated_at = $1 WHERE visible = 0 AND deleted_at IS NULL',
+		[now]
+	);
+}
+
 export async function deleteForever(db: Db, id: string): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE id = $1 AND deleted_at IS NOT NULL', [id]);
 }

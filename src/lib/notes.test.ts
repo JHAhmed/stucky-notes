@@ -9,6 +9,7 @@ import {
 	listNotes,
 	listTrash,
 	restoreNote,
+	showAllNotes,
 	trashNote,
 	updateNote,
 	type Db,
@@ -163,5 +164,27 @@ describe('the Trash', () => {
 		await emptyTrash(db);
 		expect(await getNote(db, gone.id)).toBeNull();
 		expect(await getNote(db, kept.id)).not.toBeNull();
+	});
+});
+
+describe('createNote with an id', () => {
+	it('uses the id it is given', async () => {
+		const note = await createNote(db, {}, 1000, 'chosen-id');
+		expect(note.id).toBe('chosen-id');
+		expect(await getNote(db, 'chosen-id')).not.toBeNull();
+	});
+});
+
+describe('showAllNotes', () => {
+	it('shows hidden notes but leaves the Trash alone', async () => {
+		const hidden = await createNote(db, { visible: false });
+		const trashed = await createNote(db, { visible: false });
+		await trashNote(db, trashed.id);
+
+		await showAllNotes(db, 5000);
+
+		expect((await getNote(db, hidden.id))?.visible).toBe(true);
+		expect((await getNote(db, hidden.id))?.updatedAt).toBe(5000);
+		expect((await getNote(db, trashed.id))?.visible).toBe(false);
 	});
 });
