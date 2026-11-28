@@ -481,6 +481,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | On top (inactive, note header) | `pin`                            |
 | On desktop                     | `stack`                          |
 | New note                       | `plus`                           |
+| Collapse / expand sidebar      | `layout-left`                    |
 | Hide note (note header)        | `multiply`                       |
 | More actions                   | `dots-horizontal`                |
 | Note colour                    | `color-swatch`                   |
@@ -582,7 +583,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A `{colors.hairline-strong}` ring keeps them visible.
 - **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
 - **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
-- **`note-editor-pane`** (draft, to review): clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 8px from the list. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
+- **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
 - **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
 
@@ -695,7 +696,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 The app windows are desktop-only but resizable:
 
-- Dashboard minimum size 720 × 480. Below 860px wide, the layer chip collapses to its icon and the time column hides.
+- The Dashboard opens at 1040 × 640, minimum 720 × 480. Below 860px wide (1180px with the pane open), the layer chip collapses to its icon and the time column hides. With the pane open below 1040px, the sidebar folds to its rail and comes back when the pane closes.
 - Settings minimum width 420px; rows wrap the control below the text under 480px.
 - Notes have a minimum size of 200 × 160.
 

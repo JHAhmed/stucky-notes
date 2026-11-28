@@ -21,7 +21,7 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 | 4   | Note editor         | **Done.** Text and checklist notes with sub-tasks, kind toggle, colours, clickable links; edits save at once and reach other windows; Ctrl+X cuts a line; slim scrollbar      | Events between windows, the opener plugin                          |
 | 5   | App lifecycle       | **Done.** Tray icon and menu, app survives zero windows, Ctrl+Alt+N opens a note at the cursor, notes reopen on launch, monitor rescue and return home                        | Tray, global shortcuts, `prevent_exit`, monitors                   |
 | 6   | Releases            | A GitHub Action builds and publishes a release; installed builds update themselves                                                                                            | The updater plugin, update signing, CI builds                      |
-| 7   | Dashboard           | Note list with search and filter, show/hide, editor side pane, Trash; native frame (Mica if kept)                                                                             | Native window effects, window theme                                |
+| 7   | Dashboard           | **Done.** Note list with search and filter, show/hide, editor side pane, Trash; native frame with a tinted title bar (Mica tried and dropped)                                 | Native window effects, window theme                                |
 | 8   | Settings and backup | Hotkey, start on boot, default layer, theme, note opacity and frosted blur; Markdown export, JSON backup and restore                                                          | Store, autostart and dialog plugins                                |
 | 9   | First run           | Welcome window, start-on-boot opt-in, sample note                                                                                                                             | Detecting first launch                                             |
 
@@ -53,6 +53,6 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 
 ## Open before the chunks that need them
 
-- **Dashboard width with the editor pane** (before chunk 7): DESIGN.md's 720px minimum leaves the list very narrow next to a 320px pane and the 196px sidebar.
-- **Mica** (before chunk 7): keep it or drop it from DESIGN.md.
+- **Dashboard width with the editor pane** (decided in chunk 7): the window opens at 1040 × 640, and the sidebar folds to a 56px icon rail, by hand or by itself while the pane is open below 1040px.
+- **Mica** (decided in chunk 7): dropped. It was barely visible and a translucent Dashboard added nothing. The title bar is tinted to the canvas instead.
 - **Frosted blur on notes** (before chunk 8): a spike to see whether Windows' acrylic can follow a rounded note inside a transparent margin. See [Note transparency and translucency](../../wayfinder/tickets/note-transparency.md).
