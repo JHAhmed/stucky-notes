@@ -24,8 +24,8 @@
 	let { view, collapsed, noteCount, trashCount, onview, ontoggle, onnew }: Props = $props();
 </script>
 
-<!-- DESIGN.md: 208px on the canvas, or a 56px rail. Settings joins the nav in chunk 8. -->
-<aside class={['flex shrink-0 flex-col gap-6 px-3 pt-3 pb-4', collapsed ? 'w-14' : 'w-52']}>
+<!-- DESIGN.md: 208px on the canvas, or a 56px rail of square buttons. Settings joins the nav in chunk 8. -->
+<aside class={['flex shrink-0 flex-col gap-6 pt-3 pb-4', collapsed ? 'w-14 px-2' : 'w-52 px-3']}>
 	<div class={['flex h-8 items-center', collapsed ? 'justify-center' : 'justify-between pl-2.5']}>
 		{#if !collapsed}<span class="type-wordmark-sm">Stucky</span>{/if}
 		<IconButton
@@ -68,7 +68,8 @@
 			<Button
 				variant="primary"
 				size="lg"
-				class="px-0!"
+				square
+				class="self-center"
 				aria-label="New note"
 				title="New note (Ctrl Alt N)"
 				onclick={onnew}>

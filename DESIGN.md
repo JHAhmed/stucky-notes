@@ -60,7 +60,7 @@ colors-dark:
   scrim: 'rgba(0,0,0,0.55)'
 
 note-colors:
-  yellow: { paper: '#fde68a', paper-dark: '#3a3218' }
+  yellow: { paper: '#fde68a', paper-dark: '#4b3b10' }
   mint: { paper: '#bbf7d0', paper-dark: '#183528' }
   sky: { paper: '#bae6fd', paper-dark: '#16303f' }
   pink: { paper: '#fbcfe8', paper-dark: '#3d1f30' }
@@ -501,11 +501,11 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### App windows
 
-- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail.
+- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a single column on `{colors.canvas}` with `settings-group` cards, each preceded by a `{typography.label}` group label. Max width 560px.
 - **Welcome window**: centred column, `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch`, and one primary button.
-- The Dashboard and Settings use the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. Note windows are frameless (see below).
+- The Dashboard and Settings use the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. The title bar is tinted to `{colors.canvas}` with `{colors.ink}` text for the theme, so it blends into the window. Note windows are frameless (see below).
 
 ### Landing page
 
@@ -614,14 +614,14 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 | Colour           | Light paper | Dark paper |
 | ---------------- | ----------- | ---------- |
-| Yellow (default) | #fde68a     | #3a3218    |
+| Yellow (default) | #fde68a     | #4b3b10    |
 | Mint             | #bbf7d0     | #183528    |
 | Sky              | #bae6fd     | #16303f    |
 | Pink             | #fbcfe8     | #3d1f30    |
 | Lilac            | #ddd6fe     | #29243f    |
 | Peach            | #fed7aa     | #3d2818    |
 
-- Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is above 10:1.
+- Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is at least 9:1 (dark yellow is the lowest, 9.2:1; it was lifted from an olive #3a3218 on 2026-11-28).
 - Note colours are separate from the interface accent. Never use marigold `{colors.accent}` as a note colour, and never use a note colour in the chrome.
 - Secondary text inside a note (sub-task text, the checked state) is note ink at 60% opacity, not a grey token.
 

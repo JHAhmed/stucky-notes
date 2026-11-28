@@ -1,4 +1,6 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+#[cfg(windows)]
+use tauri::{Theme, WebviewWindow, WindowEvent};
 
 /// Opens the main window (the Dashboard, from chunk 7), or brings it forward.
 /// It isn't created at launch, and closing it destroys it: the app keeps
@@ -19,11 +21,38 @@ pub fn open_main(app: &AppHandle) {
       .inner_size(1040.0, 640.0)
       .min_inner_size(720.0, 480.0)
       .center()
+      // Hidden until the title bar is tinted, so it never flashes the default.
+      .visible(false)
       .build();
-    if let Err(error) = built {
-      log::warn!("Couldn't open the main window: {error}");
+    let window = match built {
+      Ok(window) => window,
+      Err(error) => {
+        log::warn!("Couldn't open the main window: {error}");
+        return;
+      }
+    };
+    #[cfg(windows)]
+    {
+      tint(&window, window.theme().unwrap_or(Theme::Light));
+      // Switching Windows between light and dark re-tints it.
+      let watched = window.clone();
+      window.on_window_event(move |event| {
+        if let WindowEvent::ThemeChanged(theme) = event {
+          tint(&watched, *theme);
+        }
+      });
     }
+    let _ = window.show();
+    let _ = window.set_focus();
   });
+}
+
+/// The title bar takes the canvas colour for the theme.
+#[cfg(windows)]
+fn tint(window: &WebviewWindow, theme: Theme) {
+  if let Err(error) = crate::win32::tint_title_bar(window, theme) {
+    log::warn!("Couldn't tint the title bar: {error}");
+  }
 }
 
 /// Runs a chore: a hidden window at chore/{name} that does its database work

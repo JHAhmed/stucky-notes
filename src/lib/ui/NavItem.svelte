@@ -20,8 +20,9 @@
 	aria-label={collapsed ? label : undefined}
 	title={collapsed ? label : undefined}
 	class={[
-		'flex h-9 w-full items-center gap-2.5 rounded-md type-body transition duration-120 ease-out',
-		collapsed ? 'justify-center' : 'px-2.5',
+		'flex h-9 items-center gap-2.5 rounded-md type-body transition duration-120 ease-out',
+		// In the rail every item is a square, centred.
+		collapsed ? 'w-9 justify-center self-center' : 'w-full px-2.5',
 		selected ? 'bg-surface text-ink shadow-card' : 'text-ink-muted hover:bg-fill hover:text-ink'
 	]}
 	{onclick}>

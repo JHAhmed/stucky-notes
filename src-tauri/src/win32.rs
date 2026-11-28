@@ -1,7 +1,9 @@
 // Windows-only extras that Tauri doesn't wrap. Each reaches the raw window
 // handle through Tauri and calls Win32 directly.
 
-use tauri::WebviewWindow;
+use tauri::{Theme, WebviewWindow};
+use windows::Win32::Foundation::COLORREF;
+use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DwmSetWindowAttribute};
 use windows::Win32::UI::WindowsAndMessaging::{
   GWL_EXSTYLE, GetWindowLongPtrW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
   SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
@@ -25,6 +27,33 @@ pub fn hide_from_alt_tab(window: &WebviewWindow) -> Result<(), Box<dyn std::erro
       0,
       SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
     )?;
+  }
+  Ok(())
+}
+
+/// Win32 colours are 0x00BBGGRR.
+const fn rgb(r: u8, g: u8, b: u8) -> COLORREF {
+  COLORREF(r as u32 | (g as u32) << 8 | (b as u32) << 16)
+}
+
+/// Paints the native title bar in DESIGN.md's canvas colour, with ink for the
+/// title, so the bar blends into the window. DWM (the Desktop Window Manager,
+/// which draws window frames) takes these colours on Windows 11; older
+/// Windows fails the call and keeps its own bar.
+pub fn tint_title_bar(
+  window: &WebviewWindow,
+  theme: Theme,
+) -> Result<(), Box<dyn std::error::Error>> {
+  // {colors.canvas} and {colors.ink} from src/lib/styles/tokens.css.
+  let (caption, text) = match theme {
+    Theme::Dark => (rgb(0x0c, 0x0c, 0x0e), rgb(0xf1, 0xf1, 0xf2)),
+    _ => (rgb(0xf3, 0xf3, 0xf5), rgb(0x11, 0x11, 0x13)),
+  };
+  let hwnd = window.hwnd()?;
+  let size = std::mem::size_of::<COLORREF>() as u32;
+  unsafe {
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, (&raw const caption).cast(), size)?;
+    DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, (&raw const text).cast(), size)?;
   }
   Ok(())
 }

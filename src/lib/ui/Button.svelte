@@ -6,12 +6,15 @@
 		variant?: 'primary' | 'secondary' | 'danger';
 		// lg: the Dashboard's New note.
 		size?: 'md' | 'lg';
+		// Icon only: as wide as it is tall (the sidebar rail).
+		square?: boolean;
 		children: Snippet;
 	};
 
 	let {
 		variant = 'secondary',
 		size = 'md',
+		square = false,
 		type = 'button',
 		class: className,
 		children,
@@ -44,7 +47,8 @@
 	{type}
 	class={[
 		'inline-flex items-center justify-center gap-1.5 rounded-md border bg-linear-to-b',
-		size === 'lg' ? 'h-10 px-4 type-button-lg' : 'h-8 px-3 type-button',
+		size === 'lg' ? 'h-10 type-button-lg' : 'h-8 type-button',
+		square ? (size === 'lg' ? 'w-10' : 'w-8') : size === 'lg' ? 'px-4' : 'px-3',
 		'transition duration-120 ease-out select-none',
 		variants[variant],
 		className
