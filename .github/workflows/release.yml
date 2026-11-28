@@ -1,0 +1,52 @@
+name: Release
+
+# Runs when a version tag is pushed: git tag v0.1.1 && git push origin v0.1.1
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      # Lets GITHUB_TOKEN create the release and upload its files.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Caches compiled crates between runs; a cold build takes ~10 minutes.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: bun install --frozen-lockfile
+
+      - name: Check the tag matches package.json
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") {
+            throw "Tag $env:TAG doesn't match package.json version $version"
+          }
+
+      - run: bun run check
+      - run: bun run test
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Stucky Notes ${{ github.ref_name }}
+          releaseBody: 'Download the -setup.exe below. Windows SmartScreen will warn: choose More info, then Run anyway.'
+          # Nobody gets it until it's published on GitHub.
+          releaseDraft: true
+          updaterJsonPreferNsis: true
