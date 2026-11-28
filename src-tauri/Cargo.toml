@@ -23,10 +23,11 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 # ~ allows patch updates only: src/win32.rs calls WebView2 through crates that
 # must stay at the versions this Tauri minor uses.
-tauri = { version = "~2.12.7", features = [] }
+tauri = { version = "~2.12.7", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 tauri-plugin-sql = { version = "2.6", features = ["sqlite"] }
 tauri-plugin-opener = "2.7"
+uuid = { version = "1", features = ["v4"] }
 
 # Raw Win32 and WebView2 access (src/win32.rs). Versions must match the ones
 # Tauri already uses; see Cargo.lock.

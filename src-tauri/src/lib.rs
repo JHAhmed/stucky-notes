@@ -1,6 +1,9 @@
+use tauri::RunEvent;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
+mod app_windows;
 mod notes;
+mod tray;
 #[cfg(windows)]
 mod win32;
 
@@ -39,8 +42,21 @@ pub fn run() {
             .build(),
         )?;
       }
+      tray::create(app.handle())?;
+      // Reopen every visible note.
+      app_windows::run_chore(app.handle(), "restore");
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while building tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|_app, event| {
+      // Closing the last window asks to exit with no code. Stay running in the
+      // tray; only Quit (app.exit(0), which has a code) ends the app.
+      if let RunEvent::ExitRequested {
+        code: None, api, ..
+      } = event
+      {
+        api.prevent_exit();
+      }
+    });
 }

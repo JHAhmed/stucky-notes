@@ -23,8 +23,25 @@ pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
     return Ok(());
   }
 
-  let url = WebviewUrl::App(format!("note/{id}").into());
-  let window = WebviewWindowBuilder::new(&app, label(&id), url)
+  build_note_window(&app, &id, format!("note/{id}")).map_err(|e| e.to_string())
+}
+
+/// Opens a window for a brand-new note. The page sees "?new", saves the note
+/// at the mouse cursor and focuses it. Used by Ctrl+Alt+N and the tray.
+pub fn new_note(app: &AppHandle) {
+  let id = uuid::Uuid::new_v4().to_string();
+  let app = app.clone();
+  // Building a window waits on the main thread, where the tray and shortcut
+  // handlers run, so build it on Tauri's background runtime.
+  tauri::async_runtime::spawn(async move {
+    if let Err(error) = build_note_window(&app, &id, format!("note/{id}?new")) {
+      log::warn!("Couldn't open a new note: {error}");
+    }
+  });
+}
+
+fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<()> {
+  let window = WebviewWindowBuilder::new(app, label(id), WebviewUrl::App(path.into()))
     .title("Note")
     .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
     .min_inner_size(
@@ -43,12 +60,13 @@ pub async fn open_note(app: AppHandle, id: String) -> Result<(), String> {
     .skip_taskbar(true)
     // Stops a double-click on the header from maximizing the note.
     .maximizable(false)
-    .build()
-    .map_err(|e| e.to_string())?;
+    .build()?;
 
   #[cfg(windows)]
   {
-    crate::win32::hide_from_alt_tab(&window).map_err(|e| e.to_string())?;
+    if let Err(error) = crate::win32::hide_from_alt_tab(&window) {
+      log::warn!("Couldn't hide a note from Alt+Tab: {error}");
+    }
 
     // Low memory while unfocused, normal while you're using the note.
     let watched = window.clone();
