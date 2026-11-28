@@ -1,0 +1,99 @@
+<script lang="ts">
+	import { firstLine, formatTime } from '../dashboard';
+	import type { Note } from '../notes';
+	import IconButton from './IconButton.svelte';
+	import ChecklistNoteIcon from '~icons/mage/checklist-note';
+	import EyeIcon from '~icons/mage/eye';
+	import EyeOffIcon from '~icons/mage/eye-off';
+	import NoteTextIcon from '~icons/mage/note-text';
+	import PinFillIcon from '~icons/mage/pin-fill';
+	import ReloadReverseIcon from '~icons/mage/reload-reverse';
+	import StackIcon from '~icons/mage/stack';
+	import TrashIcon from '~icons/mage/trash';
+	import Trash2Icon from '~icons/mage/trash-2';
+
+	type Props = {
+		note: Note;
+		selected: boolean;
+		// Trash rows restore or delete; note rows show/hide or trash.
+		inTrash: boolean;
+		compact: boolean;
+		now: number;
+		onselect: () => void;
+		onvisible: () => void;
+		ontrash: () => void;
+		onrestore: () => void;
+		ondelete: () => void;
+	};
+
+	let {
+		note,
+		selected,
+		inTrash,
+		compact,
+		now,
+		onselect,
+		onvisible,
+		ontrash,
+		onrestore,
+		ondelete
+	}: Props = $props();
+
+	const line = $derived(firstLine(note));
+	// DESIGN.md: hidden notes stay listed at 45% on the text and swatch.
+	const faded = $derived(!note.visible && !inTrash && 'opacity-45');
+	const time = $derived(
+		formatTime(inTrash ? (note.deletedAt ?? note.updatedAt) : note.updatedAt, now)
+	);
+</script>
+
+<li
+	class={[
+		'flex h-11 items-center gap-2 border-b border-hairline pr-2 transition-colors duration-120 ease-out',
+		selected ? 'bg-fill' : 'hover:bg-fill'
+	]}>
+	<button
+		type="button"
+		aria-pressed={selected}
+		class="flex h-full min-w-0 flex-1 items-center gap-3 pl-4 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+		onclick={onselect}>
+		<span
+			class={['size-3 shrink-0 rounded-xs shadow-[0_0_0_1px_rgba(0,0,0,0.08)]', faded]}
+			style:background="var(--swatch-{note.color})"></span>
+		<span class="shrink-0 text-ink-subtle">
+			{#if note.kind === 'checklist'}<ChecklistNoteIcon class="size-4" />{:else}<NoteTextIcon
+					class="size-4" />{/if}
+		</span>
+		<span
+			class={['min-w-0 flex-1 truncate type-body', line ? 'text-ink' : 'text-ink-subtle', faded]}>
+			{line || 'Empty note'}
+		</span>
+		<span
+			class="flex shrink-0 items-center gap-1 type-caption text-ink-subtle"
+			title={compact ? (note.layer === 'top' ? 'On top' : 'On desktop') : undefined}>
+			{#if note.layer === 'top'}
+				<PinFillIcon class="size-3.5 text-accent-ink" />
+				{#if !compact}On top{/if}
+			{:else}
+				<StackIcon class="size-3.5" />
+				{#if !compact}On desktop{/if}
+			{/if}
+		</span>
+		{#if !compact}
+			<span class="w-18 shrink-0 text-right type-caption text-ink-subtle tabular-nums">{time}</span>
+		{/if}
+	</button>
+	{#if inTrash}
+		<IconButton label="Restore" onclick={onrestore}>
+			<ReloadReverseIcon class="size-4" />
+		</IconButton>
+		<IconButton label="Delete forever" tone="danger" onclick={ondelete}>
+			<Trash2Icon class="size-4" />
+		</IconButton>
+	{:else}
+		<IconButton label={note.visible ? 'Hide' : 'Show'} onclick={onvisible}>
+			{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
+		</IconButton>
+		<IconButton label="Move to Trash" onclick={ontrash}><TrashIcon class="size-4" /></IconButton>
+	{/if}
+</li>
