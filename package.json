@@ -2,6 +2,7 @@
 	"name": "stucky-notes",
 	"version": "0.1.0",
 	"private": true,
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",

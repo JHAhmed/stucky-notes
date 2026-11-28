@@ -40,3 +40,7 @@ A dev build and an installed copy share the same notes and can't run at the same
 - [Phase 1 roadmap](docs/superpowers/plans/2026-11-27-phase-1-roadmap.md): what's built and what's next
 - [Releasing](docs/releasing.md): cutting a release
 - [Ideas](docs/ideas.md): set aside for later, including sync and other platforms
+
+## Licence
+
+GNU General Public License v3.0. See [LICENSE](LICENSE).
