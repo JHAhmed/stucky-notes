@@ -1,0 +1,81 @@
+<script lang="ts">
+	import { dev } from '$app/env';
+	import { resolve } from '$app/paths';
+	import type { View } from '../dashboard';
+	import Button from './Button.svelte';
+	import IconButton from './IconButton.svelte';
+	import Kbd from './Kbd.svelte';
+	import NavItem from './NavItem.svelte';
+	import LayoutLeftIcon from '~icons/mage/layout-left';
+	import NoteTextIcon from '~icons/mage/note-text';
+	import PlusIcon from '~icons/mage/plus';
+	import TrashIcon from '~icons/mage/trash';
+
+	type Props = {
+		view: View;
+		collapsed: boolean;
+		noteCount: number;
+		trashCount: number;
+		onview: (view: View) => void;
+		ontoggle: () => void;
+		onnew: () => void;
+	};
+
+	let { view, collapsed, noteCount, trashCount, onview, ontoggle, onnew }: Props = $props();
+</script>
+
+<!-- DESIGN.md: 196px on the canvas, or a 52px rail. Settings joins the nav in chunk 8. -->
+<aside class={['flex shrink-0 flex-col gap-4 px-2 pt-2 pb-3', collapsed ? 'w-13' : 'w-49']}>
+	<div class={['flex h-8 items-center', collapsed ? 'justify-center' : 'justify-between pl-2.5']}>
+		{#if !collapsed}<span class="type-wordmark-sm">Stucky</span>{/if}
+		<IconButton
+			label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+			aria-expanded={!collapsed}
+			onclick={ontoggle}>
+			<LayoutLeftIcon class="size-4" />
+		</IconButton>
+	</div>
+
+	<nav class="flex flex-col gap-0.5">
+		<NavItem
+			label="Notes"
+			icon={NoteTextIcon}
+			selected={view === 'notes'}
+			count={noteCount}
+			{collapsed}
+			onclick={() => onview('notes')} />
+		<NavItem
+			label="Trash"
+			icon={TrashIcon}
+			selected={view === 'trash'}
+			count={trashCount}
+			{collapsed}
+			onclick={() => onview('trash')} />
+	</nav>
+
+	<div class="mt-auto flex flex-col gap-2">
+		{#if dev && !collapsed}
+			<div class="flex gap-3 px-2.5 type-caption">
+				<a class="text-accent-ink underline underline-offset-2" href={resolve('/dev/design')}>
+					Design
+				</a>
+				<a class="text-accent-ink underline underline-offset-2" href={resolve('/dev/storage')}>
+					Storage
+				</a>
+			</div>
+		{/if}
+		{#if collapsed}
+			<Button
+				variant="primary"
+				class="px-0"
+				aria-label="New note"
+				title="New note (Ctrl Alt N)"
+				onclick={onnew}>
+				<PlusIcon class="size-4" />
+			</Button>
+		{:else}
+			<Button variant="primary" onclick={onnew}><PlusIcon class="size-4" /> New note</Button>
+			<div class="flex justify-center"><Kbd keys={['Ctrl', 'Alt', 'N']} /></div>
+		{/if}
+	</div>
+</aside>

@@ -16,7 +16,8 @@ pub fn open_main(app: &AppHandle) {
   tauri::async_runtime::spawn(async move {
     let built = WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
       .title("Stucky Notes")
-      .inner_size(800.0, 600.0)
+      .inner_size(1040.0, 640.0)
+      .min_inner_size(720.0, 480.0)
       .center()
       .build();
     if let Err(error) = built {

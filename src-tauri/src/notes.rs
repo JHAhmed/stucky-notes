@@ -50,6 +50,12 @@ pub fn new_note(app: &AppHandle) {
   });
 }
 
+/// The Dashboard's New note button: the same as Ctrl+Alt+N.
+#[tauri::command]
+pub fn create_note(app: AppHandle) {
+  new_note(&app);
+}
+
 fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<()> {
   let window = WebviewWindowBuilder::new(app, label(id), WebviewUrl::App(path.into()))
     .title("Note")

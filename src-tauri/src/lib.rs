@@ -52,6 +52,7 @@ pub fn run() {
     // The Rust functions JS can call with invoke().
     .invoke_handler(tauri::generate_handler![
       notes::open_note,
+      notes::create_note,
       notes::close_note,
       notes::set_note_layer,
       notes::set_note_raised

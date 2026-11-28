@@ -2,6 +2,7 @@ import type { Note } from './notes';
 import { parseRows } from './rows';
 
 export type Show = 'all' | 'visible' | 'hidden';
+export type View = 'notes' | 'trash';
 
 // DESIGN.md: the pane needs room, so the sidebar folds to a rail below this.
 const PANE_ROOM = 1040;
