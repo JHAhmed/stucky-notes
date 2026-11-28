@@ -239,6 +239,13 @@ components:
   switch-on:
     backgroundColor: 'linear-gradient({colors.accent}, {colors.accent-bottom})'
     rounded: '{rounded.pill}'
+  slider:
+    backgroundColor: '{colors.surface-sunken}'
+    rounded: '{rounded.pill}'
+    height: 4px
+  hotkey-input:
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.body}'
   text-input:
     backgroundColor: '{colors.surface-sunken}'
     textColor: '{colors.ink}'
@@ -279,7 +286,8 @@ components:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
     typography: '{typography.body-strong}'
-    padding: 12px 14px
+    padding: 12px 16px
+    height: 56px
   note-row:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
@@ -440,7 +448,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | `{typography.button}`      | Google Sans Flex | 12.5px | 500    | 1.20        | 0        | App buttons and segmented options                     |
 | `{typography.button-lg}`   | Google Sans Flex | 14px   | 500    | 1.20        | 0        | Landing page buttons                                  |
 | `{typography.kbd}`         | Google Sans Flex | 11px   | 500    | 1.0         | 0        | Hotkey keys (Ctrl, Alt, N)                            |
-| `{typography.note-body}`   | Parkinsans       | 14px   | 400    | 1.50        | 0        | All text inside a note                                |
+| `{typography.note-body}`   | Parkinsans       | 14px   | 400    | 1.50        | 0        | All text inside a note (12, 14 or 16px from Settings) |
 | `{typography.wordmark-sm}` | Boldonse         | 12px   | 400    | 1.0         | -0.12px  | Wordmark at the top of the app sidebar                |
 | `{typography.wordmark-md}` | Boldonse         | 18px   | 400    | 1.0         | -0.18px  | Wordmark in the landing nav and footer                |
 
@@ -475,14 +483,14 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | Restore from Trash             | `reload-reverse`                 |
 | Settings                       | `settings`                       |
 | Search                         | `search`                         |
-| Visible / show                 | `eye`                            |
+| Visible / show, note opacity   | `eye`                            |
 | Hidden / hide                  | `eye-off`                        |
 | On top (active)                | `pin-fill`                       |
 | On top (inactive, note header) | `pin`                            |
 | On desktop                     | `stack`                          |
 | New note                       | `plus`                           |
 | Collapse / expand sidebar      | `layout-left`                    |
-| Hide note (note header)        | `multiply`                       |
+| Hide note, discard new keys    | `multiply`                       |
 | More actions                   | `dots-horizontal`                |
 | Note colour                    | `color-swatch`                   |
 | Hotkey                         | `keyboard`                       |
@@ -504,9 +512,9 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 - **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
-- **Settings**: a single column on `{colors.canvas}` with `settings-group` cards, each preceded by a `{typography.label}` group label. Max width 560px.
+- **Settings**: a view inside the Dashboard (the sidebar's Settings item, or Settings in the tray menu), in place of the content card and pane. A single scrolling column on `{colors.canvas}` with the `{typography.title}` "Settings" on top and `settings-group` cards 24px apart, each preceded by a `{typography.label}` group label. Max width 560px. Groups: Appearance, New notes, General, Backup.
 - **Welcome window**: centred column, `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch`, and one primary button.
-- The Dashboard and Settings use the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. The title bar is tinted to `{colors.canvas}` with `{colors.ink}` text for the theme, so it blends into the window. Note windows are frameless (see below).
+- The Dashboard (Settings included) uses the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. The title bar is tinted to `{colors.canvas}` with `{colors.ink}` text for the theme, so it blends into the window. Note windows are frameless (see below).
 
 ### Landing page
 
@@ -534,7 +542,8 @@ Depth is soft shadow plus a 1px top highlight. Values below are for light mode; 
 The app's own windows are opaque. Chunk 7 tried Mica behind the Dashboard (`{colors.canvas}` at 72% light, 60% dark) and dropped it on 2026-11-28: it was barely visible, and a translucent Dashboard added nothing.
 
 - The Dashboard, Settings, content card, settings groups, popovers and dialogs are **fully opaque**. Text never sits on a translucent surface.
-- Notes are opaque by default. The one exception is the user's own choice in Settings: a note opacity slider and a frosted-blur toggle (see Note windows).
+- Notes are opaque by default. The one exception is the user's own choice in Settings: a note opacity slider (see Note windows).
+- **Frosted blur on notes was tried and filed for later** (2026-11-28). Windows' acrylic can be clipped to a rounded note only when the window is exactly the paper and Windows rounds it, which leaves a faint border, and it turns solid whenever the note loses focus, which is most of the time. CSS `backdrop-filter` can't see the desktop. See docs/research/rounded-acrylic.md.
 - On the landing page, the only translucency is a sticky nav with `backdrop-filter: blur(12px)` over `{colors.canvas}` at 85%.
 - No other glass, frosted cards or blurred gradients.
 
@@ -568,7 +577,9 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 - **`text-input`** and search: sunken. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right.
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
-- **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow.
+- **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
+- **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. It saves when you let go, not on every step.
+- **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used.
 - **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
 
 ### Navigation
@@ -590,12 +601,12 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 ### Settings
 
 - **`settings-group`**: a card holding rows divided by hairlines.
-- **`settings-row`**: 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right.
+- **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link ("Exported 12 notes · Show folder"), or in `{colors.danger}` for an error.
 
 ### Popovers, menus and dialogs
 
 - **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills.
-- **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the primary (or danger) action last.
+- **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the confirm action last: `button-danger` when it can't be undone, `button-primary` otherwise (Restore).
 
 ### Landing page
 
@@ -630,7 +641,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 - Frameless and transparent; the note itself is a CSS shape with `{rounded.md}` 8px corners, matching Windows 11.
 - Edge and depth: `0 0 0 1px rgba(0,0,0,0.08)` so a note holds its shape on any wallpaper, an inner top highlight of `inset 0 1px 0 rgba(255,255,255,0.5)` (6% white on dark paper), and a tight shadow `0 2px 4px rgba(0,0,0,0.10), 0 8px 16px -8px rgba(0,0,0,0.25)` kept inside a small transparent margin.
-- Opaque by default. Settings can fade every note (whole note: paper, text and buttons) down to 30%, and add a frosted blur of what's behind it. A faded note turns fully solid while the pointer is over it or it has focus.
+- Opaque by default. Settings can fade every note (whole note: paper, text and buttons) down to 30%, in steps of 5%. A faded note turns fully solid while the pointer is over it or it has focus. (Frosted blur is filed for later; see Translucency.)
 - Never tilted. The rotated notes on the landing page are illustration only.
 
 ### Header
@@ -643,7 +654,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Body
 
-- All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Padding 8px 14px 14px under the header.
+- All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Settings sets the size for every note at once: Small 12px, Medium 14px (the default), Large 16px. Padding 8px 14px 14px under the header.
 - **Text notes**: plain paragraphs. No headings, bold or font-size controls.
 - **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 60% opacity with a line-through.
 - **Sub-tasks**: one level only, indented 24px.
@@ -655,9 +666,10 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 ### Customisation
 
 - **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, the current one ringed in note ink with a `check` on top. Each swatch has its colour name as its label.
-- **Layer mode**: the header pin toggles it; the default for new notes is set in Settings.
+- **Layer mode**: the header pin toggles it; the default for new notes is set in Settings, with the default colour.
 - **Kind**: the header toggle switches between Text and Checklist.
-- Any further note customisation (text size, for example) is added to this section before it is built.
+- **Text size**: one setting for all notes (see Body).
+- Any further note customisation is added to this section before it is built.
 
 ## Motion
 
@@ -697,7 +709,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 The app windows are desktop-only but resizable:
 
 - The Dashboard opens at 1040 × 640, minimum 720 × 480. Below 860px wide (1180px with the pane open), the layer chip collapses to its icon and the time column hides. With the pane open below 1040px, the sidebar folds to its rail and comes back when the pane closes.
-- Settings minimum width 420px; rows wrap the control below the text under 480px.
+- Settings lives in the Dashboard, so it shares its 720px minimum; a row's control wraps below its text when the row runs out of room.
 - Notes have a minimum size of 200 × 160.
 
 The landing page:
@@ -724,4 +736,3 @@ Tap targets on the landing page are at least 40px tall.
 
 - Form validation and error states for inputs aren't designed yet. Start from `{colors.danger}` text under the field and a danger-coloured border.
 - Toasts and inline notifications aren't designed yet.
-- Note text size is not a Phase 1 option. If it becomes one, add it under Note windows first.

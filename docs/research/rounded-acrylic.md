@@ -132,3 +132,12 @@ Use DWM's own frame and corners, and make the window the paper. In order:
 4. **Last resort**: `SetWindowRgn(hwnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, 2r, 2r), TRUE)` in physical pixels, rebuilt on resize and DPI change. Expect jagged corners and a possible shadow sliver. Ship it only if 1 and 3 fail and slightly rough corners are acceptable.
 
 Don't spend time on `Effect::Blur` (undocumented accent API, laggy on 22621, whole rectangle), the Tauri `radius` option (macOS only), `DwmEnableBlurBehindWindow` regions (no blur since Windows 8) or CSS `backdrop-filter` (can't see the desktop).
+
+## Outcome (spike 2, 2026-11-28)
+
+Built the recommendation as a throwaway spike (`shadow(true)`, no margin, the four DWM attributes, plus option B and the `WM_NCACTIVATE` subclass), and the author tried it:
+
+- **Corners:** option A clipped the acrylic to Windows' rounded corners. A very thin border was still visible.
+- **Unfocused notes:** in every variant, the subclass trick included, the acrylic turned solid when the note lost focus. That makes it useless for notes, which are unfocused most of the time.
+
+The blur is filed for later; the spike branches are deleted. The note opacity slider shipped on its own.
