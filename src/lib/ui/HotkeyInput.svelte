@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { acceleratorFrom, heldKeys, keysOf } from '../hotkey';
+	import {
+		acceleratorFrom,
+		heldKeys,
+		keysOf,
+		modifierOf,
+		withHeld,
+		type Modifier
+	} from '../hotkey';
 	import Button from './Button.svelte';
 	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
@@ -20,12 +27,18 @@
 	let held: string[] = $state([]);
 	let candidate: string | null = $state(null);
 	let saving = $state(false);
+	// The modifier keys down right now, tracked from their own presses (see withHeld).
+	// Nothing renders it directly, so it needn't be reactive.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const modifiers = new Set<Modifier>();
+	const NONE = { code: '', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
 
 	function start() {
 		recording = true;
 		held = [];
 		candidate = null;
 		hint = null;
+		modifiers.clear();
 	}
 
 	function stop() {
@@ -52,10 +65,13 @@
 		if (!recording) return;
 		event.preventDefault();
 		event.stopPropagation();
+		const modifier = modifierOf(event.code);
+		if (modifier) modifiers.add(modifier);
 		if (event.repeat) return;
 		if (event.key === 'Escape') return stop();
 		if (event.key === 'Enter' && candidate) return void confirm();
-		const next = acceleratorFrom(event);
+		const press = withHeld(event, modifiers);
+		const next = acceleratorFrom(press);
 		if (next) {
 			candidate = next;
 			held = keysOf(next);
@@ -64,24 +80,30 @@
 		}
 		// Not a hotkey (yet): show what's held, and say why if a key came with it.
 		candidate = null;
-		held = heldKeys(event);
-		const withKey = held.length > heldKeys(event, false).length;
-		hint = event.metaKey
+		held = heldKeys(press);
+		const withKey = held.length > heldKeys(press, false).length;
+		hint = press.metaKey
 			? "The Windows key can't be used."
 			: withKey
-				? 'Hold Ctrl or Alt with it.'
+				? 'Hold two of Ctrl, Alt and Shift with it.'
 				: null;
 	}
 
 	// Letting go of a modifier before the combination is complete.
 	function onkeyup(event: KeyboardEvent) {
+		const modifier = modifierOf(event.code);
+		if (modifier) modifiers.delete(modifier);
 		if (!recording || candidate) return;
 		event.preventDefault();
-		held = heldKeys(event, false);
+		held = heldKeys(withHeld(NONE, modifiers), false);
 	}
 </script>
 
-<svelte:window onkeydowncapture={onkeydown} onkeyupcapture={onkeyup} />
+<!-- A key let go in another window never reaches us, so forget them all on blur. -->
+<svelte:window
+	onkeydowncapture={onkeydown}
+	onkeyupcapture={onkeyup}
+	onblur={() => modifiers.clear()} />
 
 <!-- DESIGN.md hotkey-input. At rest: the keys and Change. Recording: the keys
      you're holding, live; Confirm once they make a hotkey; the red × throws them away. -->
@@ -93,9 +115,7 @@
 			<span class="type-body text-ink-muted">Press the new keys</span>
 		{/if}
 	</span>
-	<Button variant="primary" disabled={!candidate || saving} onclick={() => void confirm()}>
-		Confirm
-	</Button>
+	<Button disabled={!candidate || saving} onclick={() => void confirm()}>Confirm</Button>
 	<IconButton label="Discard the new keys" tone="danger" onclick={stop}>
 		<MultiplyIcon class="size-4" />
 	</IconButton>
