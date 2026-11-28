@@ -1,4 +1,5 @@
 use tauri::RunEvent;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
@@ -21,11 +22,28 @@ fn migrations() -> Vec<Migration> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  // Ctrl+Alt+N makes a new note, from anywhere. Changeable in Settings (chunk 8).
+  let new_note_key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyN);
+
   tauri::Builder::default()
+    // First, so a second launch stops before anything else starts. The
+    // running copy opens its main window instead.
+    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+      app_windows::open_main(app);
+    }))
     .plugin(tauri_plugin_opener::init())
     .plugin(
       tauri_plugin_sql::Builder::new()
         .add_migrations("sqlite:notes.db", migrations())
+        .build(),
+    )
+    .plugin(
+      tauri_plugin_global_shortcut::Builder::new()
+        .with_handler(move |app, shortcut, event| {
+          if shortcut == &new_note_key && event.state() == ShortcutState::Pressed {
+            notes::new_note(app);
+          }
+        })
         .build(),
     )
     // The Rust functions JS can call with invoke().
@@ -34,13 +52,18 @@ pub fn run() {
       notes::close_note,
       notes::set_note_layer
     ])
-    .setup(|app| {
+    .setup(move |app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
             .level(log::LevelFilter::Info)
             .build(),
         )?;
+      }
+      // If another app owns the key, carry on without it: the tray's New note
+      // still works, and Settings (chunk 8) will show the problem.
+      if let Err(error) = app.global_shortcut().register(new_note_key) {
+        log::warn!("Couldn't register Ctrl+Alt+N: {error}");
       }
       tray::create(app.handle())?;
       // Reopen every visible note.
