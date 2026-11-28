@@ -208,7 +208,8 @@ textarea {
 }
 @utility type-note-body {
 	font-family: var(--font-display);
-	font-size: 14px;
+	/* Settings' note text size: 12, 14 (the default) or 16px. */
+	font-size: var(--note-font-size, 14px);
 	font-weight: 400;
 	line-height: 1.5;
 	letter-spacing: 0;

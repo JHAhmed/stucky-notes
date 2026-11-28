@@ -33,12 +33,12 @@ pub fn open_main(app: &AppHandle) {
     };
     #[cfg(windows)]
     {
-      tint(&window, window.theme().unwrap_or(Theme::Light));
+      tint(&window);
       // Switching Windows between light and dark re-tints it.
       let watched = window.clone();
       window.on_window_event(move |event| {
-        if let WindowEvent::ThemeChanged(theme) = event {
-          tint(&watched, *theme);
+        if let WindowEvent::ThemeChanged(_) = event {
+          tint(&watched);
         }
       });
     }
@@ -47,9 +47,22 @@ pub fn open_main(app: &AppHandle) {
   });
 }
 
-/// The title bar takes the canvas colour for the theme.
+/// Settings changed the theme: tint the Dashboard's title bar to match.
+pub fn retint_main(app: &AppHandle) {
+  #[cfg(windows)]
+  if let Some(window) = app.get_webview_window("main") {
+    tint(&window);
+  }
+  #[cfg(not(windows))]
+  let _ = app;
+}
+
+/// The title bar takes the canvas colour for the window's theme. That's
+/// window.theme(), not a ThemeChanged payload, so a theme forced in Settings
+/// wins over Windows switching.
 #[cfg(windows)]
-fn tint(window: &WebviewWindow, theme: Theme) {
+fn tint(window: &WebviewWindow) {
+  let theme = window.theme().unwrap_or(Theme::Light);
   if let Err(error) = crate::win32::tint_title_bar(window, theme) {
     log::warn!("Couldn't tint the title bar: {error}");
   }

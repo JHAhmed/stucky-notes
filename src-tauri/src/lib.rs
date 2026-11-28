@@ -5,6 +5,7 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 mod app_windows;
 mod monitors;
 mod notes;
+mod settings;
 mod tray;
 mod updates;
 #[cfg(windows)]
@@ -34,6 +35,8 @@ pub fn run() {
       app_windows::open_main(app);
     }))
     .plugin(tauri_plugin_opener::init())
+    // settings.json, shared by Rust and every window (src/lib/settings.ts).
+    .plugin(tauri_plugin_store::Builder::new().build())
     .plugin(
       tauri_plugin_sql::Builder::new()
         .add_migrations("sqlite:notes.db", migrations())
@@ -55,7 +58,8 @@ pub fn run() {
       notes::create_note,
       notes::close_note,
       notes::set_note_layer,
-      notes::set_note_raised
+      notes::set_note_raised,
+      settings::set_theme
     ])
     .setup(move |app| {
       if cfg!(debug_assertions) {
@@ -70,6 +74,8 @@ pub fn run() {
       if let Err(error) = app.global_shortcut().register(new_note_key) {
         log::warn!("Couldn't register Ctrl+Alt+N: {error}");
       }
+      // Before any window opens, so none flashes the other theme.
+      settings::apply_saved_theme(app.handle());
       tray::create(app.handle())?;
       // Reopen every visible note.
       app_windows::run_chore(app.handle(), "restore");

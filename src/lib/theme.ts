@@ -1,4 +1,6 @@
-export type ThemeSetting = 'system' | 'light' | 'dark';
+import type { ThemeSetting } from './settings';
+
+export type { ThemeSetting };
 
 /**
  * Light and Dark pin the theme with data-theme on <html>. System removes it,

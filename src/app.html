@@ -4,6 +4,16 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// The theme from Settings, before the first paint, so a window never
+			// flashes the other theme (src/lib/appearance.ts keeps it cached).
+			try {
+				const theme = localStorage.getItem('theme');
+				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+			} catch {
+				// No storage: the layout applies the theme a moment later.
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body>

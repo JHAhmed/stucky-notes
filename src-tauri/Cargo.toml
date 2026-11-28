@@ -30,6 +30,7 @@ tauri-plugin-opener = "2.7"
 tauri-plugin-global-shortcut = "2.4"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-updater = "2.14"
+tauri-plugin-store = "2.5"
 uuid = { version = "1", features = ["v4"] }
 
 # Raw Win32 and WebView2 access (src/win32.rs). Versions must match the ones
