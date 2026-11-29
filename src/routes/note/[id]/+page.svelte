@@ -29,10 +29,11 @@
 		toScreen
 	} from '#lib/note-window.ts';
 	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
-	import { convertContent } from '#lib/rows.ts';
+	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
+	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
@@ -56,6 +57,12 @@
 	const wantsFocus = isNew || new URLSearchParams(location.search).has('focus');
 	// Set when the app moves the window, so that move doesn't become its home.
 	let movedByApp = false;
+	let header: HTMLElement | undefined = $state();
+	let editor: EditorHandle | undefined = $state();
+	// The last text/checklist switch, so switching straight back restores it.
+	let lastSwitch: KindSwitch | null = null;
+	// Where the caret was when Escape took you to the header, to go back to.
+	let leftAt: Range | null = null;
 	// Both header button groups fade together.
 	const fade = $derived([
 		'transition-opacity duration-150',
@@ -170,8 +177,17 @@
 			if (!payload) saveContent.flush();
 		});
 		await onNoteChanged((id) => {
-			// 'all': a restore or Empty Trash touched many notes at once.
-			if ((id === params.id || id === 'all') && !focused) void reload();
+			// 'all': a restore or Empty Trash touched many notes at once. Reload
+			// unless you've typed something here that isn't saved yet. Being
+			// focused isn't enough to skip it: the Dashboard's save of what you
+			// typed there arrives just after you click into this window.
+			if ((id === params.id || id === 'all') && !saveContent.pending()) void reload();
+		});
+		// Alt+F4, or Close from the window menu: the same as × (hide and save),
+		// instead of Tauri destroying the window with the note still "visible".
+		await appWindow.onCloseRequested((event) => {
+			event.preventDefault();
+			void hide();
 		});
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());
@@ -181,17 +197,17 @@
 			saveGeometry.flush();
 		});
 
-		if (wantsFocus) {
-			await appWindow.setFocus();
-			// show() in setNoteLayer usually focused the window already, before
-			// the listener above existed, so setFocus() fires no focus event.
-			// Don't wait for one: raise a desktop note now so it opens in front.
-			focused = await appWindow.isFocused();
-			if (note.layer === 'desktop') await setNoteRaised(true);
-			if (isNew) {
-				await tick();
-				document.querySelector<HTMLElement>('[data-row-id]')?.focus();
-			}
+		if (wantsFocus) await appWindow.setFocus();
+		// show() in setNoteLayer usually focused the window already, before the
+		// focus listener above existed, so no focus event came: at launch, Show
+		// all notes and restores as well as here. Ask instead, so the first drag
+		// counts as yours and the header doesn't stay faded while you type.
+		focused = await appWindow.isFocused();
+		// Raise a desktop note now so it opens in front.
+		if (focused && note.layer === 'desktop') await setNoteRaised(true);
+		if (isNew) {
+			await tick();
+			document.querySelector<HTMLElement>('[data-row-id]')?.focus();
 		}
 	}
 
@@ -203,8 +219,16 @@
 			return;
 		}
 		if (fresh.layer !== note?.layer) await setNoteLayer(fresh.layer);
+		const unchanged = note && fresh.content === note.content && fresh.kind === note.kind;
 		note = fresh;
+		if (unchanged) return;
+		// Remounting the editor drops the caret; put it back where it was.
+		const at = editor?.caret() ?? null;
 		revision += 1;
+		if (at) {
+			await tick();
+			editor?.placeCaret(at);
+		}
 	}
 
 	function contentChanged(content: string) {
@@ -215,12 +239,13 @@
 
 	async function toggleKind() {
 		if (!note) return;
-		const kind = note.kind === 'text' ? 'checklist' : 'text';
-		note.content = convertContent(note.content, note.kind, kind);
-		note.kind = kind;
+		const next = switchKind(note.id, note.content, note.kind, lastSwitch);
+		lastSwitch = next.last;
+		note.content = next.content;
+		note.kind = next.kind;
 		revision += 1;
 		saveContent.cancel();
-		await persist({ kind, content: note.content });
+		await persist({ kind: next.kind, content: next.content });
 	}
 
 	async function pickColor(color: NoteColor) {
@@ -255,7 +280,37 @@
 		await updateNote(db, params.id, { content: note.content });
 		await trashNote(db, params.id);
 		await announceChange(params.id);
+		// Gone at once: the Trash is the undo (the Dashboard can restore it).
 		await appWindow.destroy();
+	}
+
+	// Escape in the text: to the header's first button. Escape there: back.
+	function toHeader() {
+		const selection = getSelection();
+		leftAt = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+		header?.querySelector<HTMLElement>('button')?.focus();
+	}
+
+	function onHeaderKeydown(event: KeyboardEvent) {
+		// An open popover takes its own Escape.
+		if (event.key !== 'Escape' || document.querySelector(':popover-open')) return;
+		event.preventDefault();
+		const row = leftAt?.startContainer.parentElement?.closest<HTMLElement>('[data-row-id]');
+		if (leftAt && row?.isConnected) {
+			row.focus();
+			getSelection()?.removeAllRanges();
+			getSelection()?.addRange(leftAt);
+		} else {
+			document.querySelector<HTMLElement>('[data-row-id]')?.focus();
+		}
+	}
+
+	// A press on the paper outside the text puts the caret in the nearest row.
+	function onPaperMousedown(event: MouseEvent) {
+		if (event.button !== 0) return;
+		if ((event.target as Element).closest('[data-row-id], button, a')) return;
+		event.preventDefault();
+		editor?.focusNear(event.clientX, event.clientY);
 	}
 
 	onMount(() => {
@@ -268,14 +323,18 @@
 		<!-- Settings' note opacity fades the whole note; it turns solid while the
 		     pointer is over it or it has focus (!important beats the inline style). -->
 		<article
-			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 group-hover:opacity-100!"
+			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100!"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
 			<!-- "deep": a press anywhere in the header drags the window; the
 			     buttons inside still click. -->
+			<!-- Escape from a header button returns to the text. -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<header
+				bind:this={header}
+				onkeydown={onHeaderKeydown}
 				data-tauri-drag-region="deep"
-				class="flex h-5.5 shrink-0 items-center justify-between bg-note-header px-0.5">
+				class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
 				<div class={['flex', fade]}>
@@ -289,7 +348,7 @@
 						{/if}
 					</NoteHeaderButton>
 				</div>
-				<div class={['flex gap-0.5', fade]}>
+				<div class={['flex gap-1', fade]}>
 					<ColorPicker value={note.color} onpick={(color: NoteColor) => void pickColor(color)} />
 					<NoteHeaderButton
 						label="Keep on top"
@@ -307,9 +366,19 @@
 					</NoteHeaderButton>
 				</div>
 			</header>
-			<div class="scrollbar-note flex-1 overflow-auto px-3.5 pt-2 pb-3.5 type-note-body">
+			<!-- A press on the paper is the mouse-only way to reach a row the
+				     keyboard reaches with the arrows. -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="scrollbar-note flex-1 scroll-fade cursor-text overflow-auto px-3.5 pt-2 pb-3.5 type-note-body"
+				onmousedown={onPaperMousedown}>
 				{#key revision}
-					<RowEditor kind={note.kind} content={note.content} onchange={contentChanged} />
+					<RowEditor
+						bind:this={editor}
+						kind={note.kind}
+						content={note.content}
+						onchange={contentChanged}
+						onescape={toHeader} />
 				{/key}
 			</div>
 		</article>

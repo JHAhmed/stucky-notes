@@ -8,7 +8,7 @@ export type Screen = { workArea: Rect; scale: number };
 
 // Logical pixels, from DESIGN.md and src-tauri/src/notes.rs.
 const MARGIN = 8;
-const HEADER = 22;
+const HEADER = 20;
 const NEW_WINDOW = 260 + 2 * MARGIN;
 // How much of the header must be on a screen for you to grab it.
 const GRAB_WIDTH = 48;
@@ -106,14 +106,19 @@ export function newNoteRect(cursor: { x: number; y: number }, screen: Screen): R
 
 // The space between the welcome window and the sample note, in logical pixels.
 const GAP = 16;
+// The sample note is taller than a new one, so all of it shows: 260 × 360 of
+// paper. Still beside the 440px welcome window on a 1366 × 768 screen.
+const SAMPLE_WIDTH = 260 + 2 * MARGIN;
+const SAMPLE_HEIGHT = 360 + 2 * MARGIN;
 
 /** The sample note's window: beside the welcome window, right if it fits, else left, level with its top. */
 export function besideRect(anchor: Rect, screen: Screen): Rect {
 	const s = screen.scale;
-	const size = Math.round(NEW_WINDOW * s);
+	const width = Math.round(SAMPLE_WIDTH * s);
+	const height = Math.round(SAMPLE_HEIGHT * s);
 	const gap = Math.round(GAP * s);
 	const area = screen.workArea;
 	const right = anchor.x + anchor.width + gap;
-	const x = right + size <= area.x + area.width ? right : anchor.x - gap - size;
-	return clampInto({ x, y: anchor.y, width: size, height: size }, area);
+	const x = right + width <= area.x + area.width ? right : anchor.x - gap - width;
+	return clampInto({ x, y: anchor.y, width, height }, area);
 }

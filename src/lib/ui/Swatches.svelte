@@ -9,8 +9,8 @@
 	const name = (color: NoteColor) => color[0].toUpperCase() + color.slice(1);
 </script>
 
-<!-- DESIGN.md colour picker: six 20px swatches, the current one ringed in
-     note ink with a check on top. Used in the note's colour popover and in Settings. -->
+<!-- DESIGN.md colour picker: six 20px swatches, each ringed in its swatch-ring
+     colour, the current one ringed in note ink with a check on top. Used in the note's colour popover and in Settings. -->
 <div class="flex gap-1.5">
 	{#each NOTE_COLORS as color (color)}
 		<button
@@ -19,10 +19,11 @@
 			title={name(color)}
 			aria-pressed={color === value}
 			class={[
-				'grid size-5 place-items-center rounded-sm text-note-ink ring-1 ring-hairline-strong',
-				color === value && 'ring-[1.5px] ring-note-ink'
+				'grid size-5 place-items-center rounded-sm text-note-ink',
+				color === value ? 'ring-[1.5px] ring-note-ink' : 'ring-1 ring-(--ring)'
 			]}
 			style:background="var(--paper-{color})"
+			style:--ring="var(--swatch-ring-{color})"
 			onclick={() => onpick(color)}>
 			{#if color === value}<CheckIcon class="size-3" />{/if}
 		</button>

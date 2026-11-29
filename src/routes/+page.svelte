@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { invoke } from '@tauri-apps/api/core';
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -26,7 +26,7 @@
 	} from '#lib/notes.ts';
 	import { closeNoteWindow, debounce, openNoteWindow } from '#lib/note-window.ts';
 	import { keysOf } from '#lib/hotkey.ts';
-	import { convertContent } from '#lib/rows.ts';
+	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import {
 		DEFAULT_SETTINGS,
 		loadSettings,
@@ -36,19 +36,24 @@
 		type Settings
 	} from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { installUpdate, onUpdateStatus, updateStatus, type UpdateStatus } from '#lib/updates.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Kbd from '#lib/ui/Kbd.svelte';
 	import NotePane from '#lib/ui/NotePane.svelte';
+	import type { CaretKeeper } from '#lib/editor/handle.ts';
 	import NoteRow from '#lib/ui/NoteRow.svelte';
 	import SearchInput from '#lib/ui/SearchInput.svelte';
 	import SettingsView from '#lib/ui/SettingsView.svelte';
+	import ShortcutsDialog from '#lib/ui/ShortcutsDialog.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Sidebar from '#lib/ui/Sidebar.svelte';
+	import Toast from '#lib/ui/Toast.svelte';
 
 	const appWindow = getCurrentWindow();
 	let view: View = $state('notes');
 	let settings: Settings = $state({ ...DEFAULT_SETTINGS });
+	let update: UpdateStatus = $state({ state: 'unknown' });
 	// Your own choice, remembered on this PC.
 	let collapsedByYou = $state(readCollapsed());
 	const width = $derived(innerWidth.current ?? 1040);
@@ -59,14 +64,26 @@
 	let query = $state('');
 	let search: HTMLInputElement | undefined = $state();
 	let now = $state(Date.now());
+	// Nothing shows until the tray's view is known and the first load is in,
+	// so the Dashboard never flashes Notes before Settings, or "make your
+	// first note" before your notes arrive. Slow: skeleton rows after 150ms.
+	let viewKnown = $state(false);
+	let loaded = $state(false);
+	let slow = $state(false);
 
 	let selectedId: string | null = $state(null);
+	let shortcutsOpen = $state(false);
 	// Bumped to remount the pane's editor with content another window saved.
 	let revision = $state(0);
-	let focused = $state(true);
 	// Text typed in the pane and not saved yet. It carries its note's id, so a
 	// reload or a new selection before the save can't lose or misplace it.
 	let draft: { id: string; content: string } | null = null;
+	// The last text/checklist switch, so switching straight back restores it.
+	let lastSwitch: KindSwitch | null = null;
+	let pane: CaretKeeper | undefined = $state();
+	// "Moved to Trash · Undo" after the list's Trash button. key restarts the
+	// toast's time when another note follows.
+	let trashed: { note: Note; wasSelected: boolean; key: number } | null = $state(null);
 
 	const selected = $derived(
 		(view === 'notes' ? notes : trash).find((note) => note.id === selectedId)
@@ -133,6 +150,7 @@
 
 	function showView(next: View) {
 		closePane();
+		trashed = null;
 		view = next;
 	}
 
@@ -158,14 +176,29 @@
 
 	async function toggleKind() {
 		if (!selected) return;
-		const kind = selected.kind === 'text' ? 'checklist' : 'text';
-		selected.content = convertContent(selected.content, selected.kind, kind);
-		selected.kind = kind;
+		const next = switchKind(selected.id, selected.content, selected.kind, lastSwitch);
+		lastSwitch = next.last;
+		selected.content = next.content;
+		selected.kind = next.kind;
 		revision += 1;
 		// The converted content goes in this write.
 		saveContent.cancel();
 		draft = null;
-		await persist(selected.id, { kind, content: selected.content });
+		await persist(selected.id, { kind: next.kind, content: next.content });
+	}
+
+	// Another window saved: remount the pane's editor with the new content,
+	// unless you've typed something in it that isn't saved yet. Being focused
+	// isn't enough to skip it: a note window's save of what you typed there
+	// arrives just after you click back into the Dashboard.
+	async function refreshPane() {
+		if (draft) return;
+		const at = pane?.caret() ?? null;
+		revision += 1;
+		if (at) {
+			await tick();
+			pane?.placeCaret(at);
+		}
 	}
 
 	async function pickColor(color: NoteColor) {
@@ -184,11 +217,22 @@
 	}
 
 	async function moveToTrash(note: Note) {
-		if (note.id === selectedId) closePane();
+		const wasSelected = note.id === selectedId;
+		if (wasSelected) closePane();
 		await closeNoteWindow(note.id);
 		await trashNote(db, note.id);
 		await announceChange(note.id);
 		await load();
+		trashed = { note, wasSelected, key: (trashed?.key ?? 0) + 1 };
+	}
+
+	// Undo: the note comes back as it was, and so does its pane.
+	async function undoTrash() {
+		const target = trashed;
+		trashed = null;
+		if (!target) return;
+		await restore(target.note);
+		if (target.wasSelected) selectedId = target.note.id;
 	}
 
 	async function restore(note: Note) {
@@ -218,37 +262,61 @@
 		await load();
 	}
 
+	function isTextField(target: EventTarget | null): boolean {
+		return target instanceof HTMLElement && target.matches('input, textarea, [contenteditable]');
+	}
+
+	// event.code, so the keys work with Caps Lock on and on any layout.
 	function onkeydown(event: KeyboardEvent) {
-		if (event.ctrlKey && event.key.toLowerCase() === 'f') {
+		const ctrlOnly = event.ctrlKey && !event.altKey && !event.shiftKey;
+		if (ctrlOnly && event.code === 'KeyF') {
 			event.preventDefault();
 			search?.focus();
-		} else if (event.key === 'Escape' && selectedId && !confirming) {
-			// With the dialog open, Escape only cancels the dialog.
+		} else if (ctrlOnly && event.code === 'KeyN') {
+			event.preventDefault();
+			void invoke('create_note');
+		} else if (ctrlOnly && event.code === 'KeyZ' && trashed && !isTextField(event.target)) {
+			// Ctrl+Z in the pane or search undoes typing, not the Trash.
+			event.preventDefault();
+			void undoTrash();
+		} else if (ctrlOnly && event.code === 'Slash') {
+			event.preventDefault();
+			shortcutsOpen = true;
+		} else if (event.key === 'Escape' && selectedId && !confirming && !shortcutsOpen) {
+			// With a dialog open, Escape only closes the dialog.
 			closePane();
 		}
 	}
 
 	onMount(() => {
-		void load();
+		const slowTimer = setTimeout(() => (slow = true), 150);
+		void load().finally(() => {
+			loaded = true;
+			clearTimeout(slowTimer);
+		});
 		void loadSettings().then((saved) => (settings = saved));
-		void takeView();
+		void takeView().finally(() => (viewKnown = true));
+		void updateStatus().then((status) => (update = status));
 		const stops = [
 			onSettingsChanged((changes) => Object.assign(settings, changes)),
+			onUpdateStatus((status) => (update = status)),
+			// Quit and Restart to update: save what's typed in the pane first.
+			listen('app:before-exit', () => saveContent.flush()),
 			listen('dashboard:view', () => void takeView()),
-			onNoteChanged(() => {
+			onNoteChanged((id) => {
 				// Another window changed something: refresh the list, and the pane
-				// too unless you're typing in it (the focused window edits).
+				// if it shows that note.
 				void load().then(() => {
-					if (!focused) revision += 1;
+					if (id === selectedId || id === 'all') void refreshPane();
 				});
 			}),
 			appWindow.onFocusChanged(({ payload }) => {
-				focused = payload;
 				// Never hold unsaved text while another window might edit the note.
 				if (!payload) saveContent.flush();
 			})
 		];
 		return () => {
+			clearTimeout(slowTimer);
 			saveContent.flush();
 			for (const stop of stops) void stop.then((unlisten) => unlisten());
 		};
@@ -264,21 +332,32 @@
 		noteCount={notes.length}
 		trashCount={trash.length}
 		hotkey={settings.hotkey}
+		{update}
 		onview={showView}
 		ontoggle={toggleSidebar}
-		onnew={() => void invoke('create_note')} />
+		onnew={() => void invoke('create_note')}
+		onupdate={() => void installUpdate()} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
-		{#if view === 'settings'}
+		{#if !viewKnown}
+			<!-- A moment: the tray may have asked for Settings. -->
+		{:else if view === 'settings'}
 			<SettingsView
 				{settings}
+				{update}
+				onupdate={() => void installUpdate()}
+				oncheck={(status: UpdateStatus) => (update = status)}
+				onshortcuts={() => (shortcutsOpen = true)}
 				onchange={(key, value) => void changeSetting(key, value)}
 				onrestored={() => void load()} />
 		{:else}
-			<section class="flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
+			<!-- @container: the search field folds by the card's width (SearchInput). -->
+			<section
+				class="@container relative flex min-w-0 flex-1 flex-col rounded-lg bg-surface shadow-card">
 				<header
-					class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-hairline px-5">
-					<h1 class="type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
-					<div class="flex items-center gap-2">
+					class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-hairline px-5 @max-[400px]:gap-3 @max-[400px]:px-4">
+					<!-- Never truncated: the search field gives way first. -->
+					<h1 class="shrink-0 type-title">{view === 'notes' ? 'Notes' : 'Trash'}</h1>
+					<div class="flex min-w-0 flex-1 items-center justify-end gap-2">
 						<SearchInput bind:value={query} bind:input={search} />
 						{#if view === 'trash' && trash.length > 0}
 							<Button variant="danger" onclick={() => (confirming = { kind: 'all' })}>
@@ -297,8 +376,19 @@
 						{/if}
 					</div>
 				</header>
-				{#if rows.length > 0}
-					<ul class="min-h-0 flex-1 overflow-auto">
+				{#if !loaded}
+					{#if slow}
+						<ul aria-hidden="true">
+							{#each [0.4, 0.55, 0.3] as length, i (i)}
+								<li class="flex h-13 items-center gap-3.5 border-b border-hairline pl-5">
+									<span class="size-3 rounded-xs bg-fill"></span>
+									<span class="h-3 rounded-xs bg-fill" style:width="{length * 100}%"></span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				{:else if rows.length > 0}
+					<ul class="scrollbar-app min-h-0 flex-1 overflow-auto">
 						{#each rows as note (note.id)}
 							<NoteRow
 								{note}
@@ -326,9 +416,19 @@
 						{/if}
 					</p>
 				{/if}
+				{#if trashed}
+					{#key trashed.key}
+						<Toast
+							message="Moved to Trash"
+							action="Undo"
+							onaction={() => void undoTrash()}
+							ondone={() => (trashed = null)} />
+					{/key}
+				{/if}
 			</section>
 			{#if selected}
 				<NotePane
+					bind:this={pane}
 					note={selected}
 					{revision}
 					readonly={view === 'trash'}
@@ -340,6 +440,15 @@
 		{/if}
 	</main>
 </div>
+
+<!-- The toast's announcement. A live region has to exist before its text
+     changes, so this one is always here. -->
+<p class="sr-only" role="status">{trashed ? 'Moved to Trash. Press Ctrl Z to undo.' : ''}</p>
+
+<ShortcutsDialog
+	open={shortcutsOpen}
+	hotkey={settings.hotkey}
+	onclose={() => (shortcutsOpen = false)} />
 
 <Dialog
 	open={confirming !== null}

@@ -12,11 +12,34 @@ textarea {
 	user-select: text;
 }
 
+/* DESIGN.md Selection: not the browser's blue, which looks like another app
+   on coloured paper. Forced colours keep the system Highlight. */
+::selection {
+	background: var(--selection);
+}
+
+@utility selection-note {
+	& ::selection {
+		background: var(--note-selection);
+	}
+}
+
+@media (forced-colors: active) {
+	::selection,
+	.selection-note ::selection {
+		background: Highlight;
+		color: HighlightText;
+	}
+}
+
 /* Map the tokens to Tailwind utilities. "inline" makes each class use the
    variable directly (bg-canvas -> background-color: var(--canvas)), so the
    classes follow the theme. The reset drops Tailwind's default palette so
    only DESIGN.md colours exist. */
 @theme inline {
+	/* DESIGN.md's 4px grid. Tailwind's own unit is 0.25rem, which the 13px root
+	   would shrink to 3.25px, so every box and gap rendered at 81%. */
+	--spacing: 4px;
 	--color-*: initial;
 	--color-canvas: var(--canvas);
 	--color-surface: var(--surface);
@@ -71,7 +94,7 @@ textarea {
 }
 
 /* DESIGN.md typography tokens, one class each: class="type-body". */
-/* DESIGN.md note scrollbar: a 4px thumb in the header's wash, no arrows, no
+/* DESIGN.md note scrollbar: a 4px thumb in note ink at 30%, no arrows, no
    track. Chromium skips these ::-webkit-scrollbar rules if the standard
    scrollbar-width or scrollbar-color is set, so neither is. */
 @utility scrollbar-note {
@@ -86,11 +109,70 @@ textarea {
 	&::-webkit-scrollbar-thumb {
 		border: 1px solid transparent;
 		border-radius: 9999px;
-		background: var(--note-header) padding-box;
+		background: color-mix(in srgb, var(--note-ink) 30%, transparent) padding-box;
 	}
 	&::-webkit-scrollbar-thumb:hover,
 	&::-webkit-scrollbar-thumb:active {
-		background: color-mix(in srgb, var(--note-ink) 20%, transparent) padding-box;
+		background: color-mix(in srgb, var(--note-ink) 50%, transparent) padding-box;
+	}
+}
+
+/* DESIGN.md note overflow fade: while there's more below, the body's bottom
+   16px fades out. A scroll timeline drives it, so it needs no script: a body
+   that can't scroll has no timeline and no fade, and the fade goes in the last
+   32px of scrolling. */
+@property --scroll-fade {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@keyframes scroll-fade {
+	from {
+		--scroll-fade: 16px;
+	}
+	to {
+		--scroll-fade: 0px;
+	}
+}
+
+@utility scroll-fade {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+	animation: scroll-fade linear both;
+	animation-timeline: scroll(self);
+	animation-range: calc(100% - 32px) 100%;
+}
+
+/* DESIGN.md app scrollbar, for the Dashboard's own scrollers (Settings, the
+   note list, the shortcuts dialog): a 4px thumb in a 12px hit area, visible at
+   rest, no arrows, no track. Same caveat as scrollbar-note. */
+@utility scrollbar-app {
+	&::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+	&::-webkit-scrollbar-track,
+	&::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+	&::-webkit-scrollbar-thumb {
+		border: 4px solid transparent;
+		border-radius: 9999px;
+		/* 1.8:1 on the light canvas, 2:1 on dark. */
+		background: color-mix(in srgb, var(--ink-subtle) 45%, transparent) padding-box;
+		min-height: 40px;
+	}
+	&::-webkit-scrollbar-thumb:hover,
+	&::-webkit-scrollbar-thumb:active {
+		border-width: 3px;
+		background: var(--ink-subtle) padding-box;
+	}
+}
+
+@media (forced-colors: active) {
+	.scrollbar-app::-webkit-scrollbar-thumb,
+	.scrollbar-note::-webkit-scrollbar-thumb {
+		background: CanvasText padding-box;
 	}
 }
 

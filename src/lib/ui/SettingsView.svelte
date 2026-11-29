@@ -11,7 +11,10 @@
 		type ThemeSetting
 	} from '../settings';
 	import type { NoteColor, NoteLayer } from '../notes';
+	import type { UpdateStatus } from '../updates';
+	import AboutSettings from './AboutSettings.svelte';
 	import BackupSettings from './BackupSettings.svelte';
+	import Button from './Button.svelte';
 	import HotkeyInput from './HotkeyInput.svelte';
 	import Segmented from './Segmented.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
@@ -22,6 +25,7 @@
 	import ClockIcon from '~icons/mage/clock';
 	import ColorSwatchIcon from '~icons/mage/color-swatch';
 	import EyeIcon from '~icons/mage/eye';
+	import FilePlusIcon from '~icons/mage/file-plus';
 	import KeyboardIcon from '~icons/mage/keyboard';
 	import LaptopIcon from '~icons/mage/laptop';
 	import MoonIcon from '~icons/mage/moon';
@@ -35,9 +39,16 @@
 		onchange: <K extends EditableSetting>(key: K, value: Settings[K]) => void;
 		/** A restore wrote notes: the page reloads its lists. */
 		onrestored: () => void;
+		update: UpdateStatus;
+		/** Restart to install the waiting update. */
+		onupdate: () => void;
+		/** A check you asked for finished. */
+		oncheck: (status: UpdateStatus) => void;
+		/** All shortcuts: the page opens the dialog (Ctrl+/ opens it too). */
+		onshortcuts: () => void;
 	};
 
-	let { settings, onchange, onrestored }: Props = $props();
+	let { settings, onchange, onrestored, update, onupdate, oncheck, onshortcuts }: Props = $props();
 
 	const darkSystem = new MediaQuery('(prefers-color-scheme: dark)');
 	const dark = $derived(
@@ -81,7 +92,7 @@
 </script>
 
 <!-- DESIGN.md settings: one column on the canvas, at most 560px, groups 24px apart. -->
-<div class="min-h-0 flex-1 overflow-auto">
+<div class="scrollbar-app min-h-0 flex-1 overflow-auto">
 	<div class="mx-auto flex max-w-140 flex-col gap-6 px-2 pt-3 pb-6">
 		<h1 class="px-1 type-title">Settings</h1>
 
@@ -124,20 +135,6 @@
 		</SettingsGroup>
 
 		<SettingsGroup label="New notes">
-			<SettingsRow icon={KeyboardIcon} name="Hotkey">
-				{#snippet message()}
-					{#if hotkeyHint}
-						<span class="type-caption text-ink-muted">{hotkeyHint}</span>
-					{:else if hotkeyError}
-						<span class="type-caption text-danger">
-							{hotkeyError === 'taken'
-								? 'Another app is using those keys. Try another.'
-								: "Those keys can't be used."}
-						</span>
-					{/if}
-				{/snippet}
-				<HotkeyInput accelerator={settings.hotkey} bind:hint={hotkeyHint} onchange={changeHotkey} />
-			</SettingsRow>
 			<SettingsRow icon={ColorSwatchIcon} name="Colour">
 				<Swatches
 					value={settings.defaultColor}
@@ -153,6 +150,32 @@
 						{ value: 'desktop', label: 'On desktop' },
 						{ value: 'top', label: 'On top' }
 					]} />
+			</SettingsRow>
+		</SettingsGroup>
+
+		<SettingsGroup label="Keyboard">
+			<SettingsRow
+				icon={FilePlusIcon}
+				name="New note shortcut"
+				description="Makes a note under the mouse, from any app">
+				{#snippet message()}
+					{#if hotkeyHint}
+						<span class="type-caption text-ink-muted">{hotkeyHint}</span>
+					{:else if hotkeyError}
+						<span class="type-caption text-danger">
+							{hotkeyError === 'taken'
+								? 'Another app is using those keys. Try another.'
+								: "Those keys can't be used."}
+						</span>
+					{/if}
+				{/snippet}
+				<HotkeyInput accelerator={settings.hotkey} bind:hint={hotkeyHint} onchange={changeHotkey} />
+			</SettingsRow>
+			<SettingsRow
+				icon={KeyboardIcon}
+				name="All shortcuts"
+				description="Keys for notes, checklists and the Dashboard">
+				<Button onclick={onshortcuts}>View</Button>
 			</SettingsRow>
 		</SettingsGroup>
 
@@ -176,5 +199,7 @@
 		</SettingsGroup>
 
 		<BackupSettings {onrestored} />
+
+		<AboutSettings {update} {onupdate} {oncheck} />
 	</div>
 </div>

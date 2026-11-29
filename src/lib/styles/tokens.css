@@ -40,9 +40,20 @@
 	--paper-pink: #fbcfe8;
 	--paper-lilac: #ddd6fe;
 	--paper-peach: #fed7aa;
+	/* A swatch's ring, so it shows against the surface: the 400 shade of its
+	   hue in light, its light paper in dark (DESIGN.md colour picker). */
+	--swatch-ring-yellow: #fbbf24;
+	--swatch-ring-mint: #4ade80;
+	--swatch-ring-sky: #38bdf8;
+	--swatch-ring-pink: #f472b6;
+	--swatch-ring-lilac: #a78bfa;
+	--swatch-ring-peach: #fb923c;
 	--note-ink: #2a2516;
 	--note-highlight: rgba(255, 255, 255, 0.5);
-	--note-header: rgba(0, 0, 0, 0.05);
+	--note-header: rgba(0, 0, 0, 0.08);
+	/* Selected text: accent in the chrome, note ink on paper (DESIGN.md Selection). */
+	--selection: color-mix(in srgb, var(--accent) 35%, transparent);
+	--note-selection: color-mix(in srgb, var(--note-ink) 18%, transparent);
 
 	/* Elevation recipes (DESIGN.md "Elevation and depth"). */
 	--elev-sunken: inset 0 1px 2px var(--shade);
@@ -88,14 +99,22 @@
 		--scrim: rgba(0, 0, 0, 0.55);
 
 		--paper-yellow: #4b3b10;
-		--paper-mint: #183528;
-		--paper-sky: #16303f;
-		--paper-pink: #3d1f30;
-		--paper-lilac: #29243f;
-		--paper-peach: #3d2818;
+		--paper-mint: #14462e;
+		--paper-sky: #10425d;
+		--paper-pink: #59273f;
+		--paper-lilac: #3c3160;
+		--paper-peach: #5f2c1a;
+		--swatch-ring-yellow: #fde68a;
+		--swatch-ring-mint: #bbf7d0;
+		--swatch-ring-sky: #bae6fd;
+		--swatch-ring-pink: #fbcfe8;
+		--swatch-ring-lilac: #ddd6fe;
+		--swatch-ring-peach: #fed7aa;
 		--note-ink: #f1ece0;
 		--note-highlight: rgba(255, 255, 255, 0.06);
-		--note-header: rgba(0, 0, 0, 0.16);
+		--note-header: rgba(0, 0, 0, 0.2);
+		--selection: color-mix(in srgb, var(--accent) 30%, transparent);
+		--note-selection: color-mix(in srgb, var(--note-ink) 22%, transparent);
 	}
 }
 
@@ -130,12 +149,20 @@
 	--scrim: rgba(0, 0, 0, 0.55);
 
 	--paper-yellow: #4b3b10;
-	--paper-mint: #183528;
-	--paper-sky: #16303f;
-	--paper-pink: #3d1f30;
-	--paper-lilac: #29243f;
-	--paper-peach: #3d2818;
+	--paper-mint: #14462e;
+	--paper-sky: #10425d;
+	--paper-pink: #59273f;
+	--paper-lilac: #3c3160;
+	--paper-peach: #5f2c1a;
+	--swatch-ring-yellow: #fde68a;
+	--swatch-ring-mint: #bbf7d0;
+	--swatch-ring-sky: #bae6fd;
+	--swatch-ring-pink: #fbcfe8;
+	--swatch-ring-lilac: #ddd6fe;
+	--swatch-ring-peach: #fed7aa;
 	--note-ink: #f1ece0;
 	--note-highlight: rgba(255, 255, 255, 0.06);
-	--note-header: rgba(0, 0, 0, 0.16);
+	--note-header: rgba(0, 0, 0, 0.2);
+	--selection: color-mix(in srgb, var(--accent) 30%, transparent);
+	--note-selection: color-mix(in srgb, var(--note-ink) 22%, transparent);
 }

@@ -2,7 +2,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 #[cfg(windows)]
-use tauri::{Theme, WindowEvent};
+use tauri::{Theme, WindowEvent, window::Color};
 
 /// The view the Dashboard should show next ("settings" from the tray), until
 /// the page takes it with take_view.
@@ -79,7 +79,9 @@ pub fn open_welcome(app: &AppHandle) {
       .title("Welcome to Stucky Notes")
       .inner_size(440.0, 480.0)
       .resizable(false)
+      // With both off, Windows shows only the close button.
       .maximizable(false)
+      .minimizable(false)
       .center()
       .visible(false)
       .build();
@@ -88,6 +90,12 @@ pub fn open_welcome(app: &AppHandle) {
       Err(error) => log::warn!("Couldn't open the welcome window: {error}"),
     }
   });
+}
+
+/// The welcome window's "Open Dashboard".
+#[tauri::command]
+pub fn open_dashboard(app: AppHandle) {
+  open_main(&app, None);
 }
 
 /// The dev storage page's "Show welcome again".
@@ -131,7 +139,8 @@ pub fn retint(app: &AppHandle) {
   let _ = app;
 }
 
-/// The title bar takes the canvas colour for the window's theme. That's
+/// The title bar and the webview's background take the canvas colour for the
+/// window's theme, so neither flashes white before the page paints. That's
 /// window.theme(), not a ThemeChanged payload, so a theme forced in Settings
 /// wins over Windows switching.
 #[cfg(windows)]
@@ -139,6 +148,14 @@ fn tint(window: &WebviewWindow) {
   let theme = window.theme().unwrap_or(Theme::Light);
   if let Err(error) = crate::win32::tint_title_bar(window, theme) {
     log::warn!("Couldn't tint the title bar: {error}");
+  }
+  // {colors.canvas} from src/lib/styles/tokens.css.
+  let canvas = match theme {
+    Theme::Dark => Color(0x0c, 0x0c, 0x0e, 0xff),
+    _ => Color(0xf3, 0xf3, 0xf5, 0xff),
+  };
+  if let Err(error) = window.set_background_color(Some(canvas)) {
+    log::warn!("Couldn't set the window background: {error}");
   }
 }
 

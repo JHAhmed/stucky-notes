@@ -5,6 +5,7 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 mod app_windows;
 mod files;
 mod hotkey;
+mod logs;
 mod monitors;
 mod notes;
 mod settings;
@@ -70,18 +71,18 @@ pub fn run() {
       hotkey::set_hotkey,
       app_windows::take_view,
       app_windows::show_welcome,
+      app_windows::open_dashboard,
       files::export_markdown,
       files::save_backup,
-      files::open_backup
+      files::open_backup,
+      updates::update_status,
+      updates::check_for_updates,
+      updates::install_update,
+      logs::report_error,
+      logs::open_log_folder
     ])
     .setup(move |app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-      }
+      logs::start(app.handle())?;
       app.manage(app_windows::PendingView::default());
       app.manage(show_desktop::ShowDesktop::default());
       hotkey::register_saved(app.handle());
@@ -102,7 +103,7 @@ pub fn run() {
       Ok(())
     })
     .build(tauri::generate_context!())
-    .expect("error while building tauri application")
+    .unwrap_or_else(|error| logs::fail_to_start(&error))
     .run(|_app, event| {
       // Closing the last window asks to exit with no code. Stay running in the
       // tray; only Quit (app.exit(0), which has a code) ends the app.

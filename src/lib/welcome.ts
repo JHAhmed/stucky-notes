@@ -4,13 +4,12 @@
 /** keys: the new-note hotkey as Kbd shows it, such as ['Ctrl', 'Alt', 'N']. */
 export function sampleNoteContent(keys: string[]): string {
 	return [
-		`- [ ] Make a new note anywhere with ${keys.join(' + ')}`,
+		`- [ ] Press ${keys.join('+')} anywhere for a new note`,
 		'- [ ] Drag me by my top strip',
-		'- [ ] Hover over me to see my buttons',
-		'- [ ] Pin me on top of other windows',
-		'- [ ] Give me another colour',
+		'- [ ] Hover my top strip for colour, pin and more',
 		'- [ ] Tick tasks off as you go',
 		'  - [ ] Press Tab to tuck a task under the one above',
-		'- [ ] Click the tray icon to see every note in the Dashboard'
+		// Not the tray icon: Windows 11 hides a new app's icon in the overflow.
+		'- [ ] Open Stucky Notes from the Start menu to see every note'
 	].join('\n');
 }

@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { dev } from '$app/env';
-	import { resolve } from '$app/paths';
 	import type { View } from '../dashboard';
 	import { keysOf } from '../hotkey';
+	import type { UpdateStatus } from '../updates';
 	import Button from './Button.svelte';
 	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
@@ -10,6 +9,7 @@
 	import LayoutLeftIcon from '~icons/mage/layout-left';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import PlusIcon from '~icons/mage/plus';
+	import RefreshIcon from '~icons/mage/refresh';
 	import SettingsIcon from '~icons/mage/settings';
 	import TrashIcon from '~icons/mage/trash';
 
@@ -20,13 +20,28 @@
 		trashCount: number;
 		/** The new-note accelerator, such as 'Ctrl+Alt+KeyN'. */
 		hotkey: string;
+		update: UpdateStatus;
 		onview: (view: View) => void;
 		ontoggle: () => void;
 		onnew: () => void;
+		/** Restart to install the waiting update. */
+		onupdate: () => void;
 	};
 
-	let { view, collapsed, noteCount, trashCount, hotkey, onview, ontoggle, onnew }: Props = $props();
+	let {
+		view,
+		collapsed,
+		noteCount,
+		trashCount,
+		hotkey,
+		update,
+		onview,
+		ontoggle,
+		onnew,
+		onupdate
+	}: Props = $props();
 	const keys = $derived(keysOf(hotkey));
+	const ready = $derived(update.state === 'ready' ? update.version : null);
 </script>
 
 <!-- DESIGN.md: 208px on the canvas, or a 56px rail of square buttons. -->
@@ -64,8 +79,8 @@
 			onclick={() => onview('settings')} />
 	</nav>
 
-	<div class="mt-auto flex flex-col gap-2.5">
-		{#if dev && !collapsed}
+	<div class="mt-auto flex flex-col gap-2">
+		<!-- {#if dev && !collapsed}
 			<div class="flex gap-3 px-2.5 type-caption">
 				<a class="text-accent-ink underline underline-offset-2" href={resolve('/dev/design')}>
 					Design
@@ -73,6 +88,23 @@
 				<a class="text-accent-ink underline underline-offset-2" href={resolve('/dev/storage')}>
 					Storage
 				</a>
+			</div>
+		{/if} -->
+		{#if ready && collapsed}
+			<IconButton label="Restart to update to {ready}" class="self-center" onclick={onupdate}>
+				<RefreshIcon class="size-4 text-accent-ink" />
+			</IconButton>
+		{:else if ready}
+			<!-- A downloaded update, so it doesn't wait for a Quit you may never do. -->
+			<div class="flex items-center gap-1.5 px-2.5 type-caption text-ink-muted">
+				<RefreshIcon class="size-3.5 shrink-0" />
+				<span class="flex-1">Version {ready} is ready</span>
+				<button
+					type="button"
+					class="text-accent-ink underline underline-offset-2"
+					onclick={onupdate}>
+					Restart
+				</button>
 			</div>
 		{/if}
 		{#if collapsed}
@@ -87,10 +119,10 @@
 				<PlusIcon class="size-4" />
 			</Button>
 		{:else}
+			<div class="flex justify-center"><Kbd {keys} /></div>
 			<Button variant="primary" size="lg" onclick={onnew}>
 				<PlusIcon class="size-4" /> New note
 			</Button>
-			<div class="flex justify-center"><Kbd {keys} /></div>
 		{/if}
 	</div>
 </aside>

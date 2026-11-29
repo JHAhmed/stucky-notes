@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invoke } from '@tauri-apps/api/core';
 	import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
 	import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
 	import { db } from '#lib/db.ts';
@@ -19,6 +20,8 @@
 
 	let keys: string[] = $state([]);
 	let startWithWindows: boolean | null = $state(null);
+	let sampleId: string | null = null;
+	let getStarted: HTMLButtonElement | undefined = $state();
 
 	// Beside this window, on its monitor. With no monitor to ask, nothing:
 	// the note opens wherever Rust centres it.
@@ -43,6 +46,18 @@
 		});
 		await announceChange(note.id);
 		await openNoteWindow(note.id);
+		sampleId = note.id;
+	}
+
+	// Get started: into the sample note, so the first keys you press land there.
+	async function start() {
+		if (sampleId) await openNoteWindow(sampleId, true);
+		await appWindow.destroy();
+	}
+
+	async function openDashboard() {
+		await invoke('open_dashboard');
+		await appWindow.destroy();
 	}
 
 	async function changeStartWithWindows(on: boolean) {
@@ -70,11 +85,13 @@
 	onMount(() => {
 		void isEnabled().then((on) => (startWithWindows = on));
 		void welcome();
+		// Enter starts: it's the window's main action.
+		getStarted?.focus();
 	});
 </script>
 
 <!-- DESIGN.md Welcome window: a centred column, the hotkey as kbd keys, the
-     start-on-boot opt-in as a switch, and one primary button. -->
+     start-on-boot opt-in as a switch, then Open Dashboard and Get started. -->
 <main
 	class="flex h-screen flex-col items-center justify-center gap-7 bg-canvas px-10 text-center text-ink">
 	<h1 class="type-display-md">Welcome to Stucky Notes</h1>
@@ -84,20 +101,30 @@
 			Make a note anywhere with
 			{#if keys.length > 0}<Kbd {keys} />{/if}
 		</p>
+		<!-- Not the tray icon: Windows 11 hides a new app's icon in the overflow. -->
 		<p>
-			Notes stay on your desktop. Click the tray icon for the Dashboard, where every note is listed.
+			Your notes stay on the desktop. To see them all, open Stucky Notes from the Start menu, or
+			click its icon in the taskbar's hidden icons.
 		</p>
-		<p>The note beside this window has a few things to try.</p>
+		<p>Try the checklist in the note beside this window.</p>
 	</div>
 
-	<div class="flex items-center gap-3">
-		<span class="type-body-strong">Start Stucky Notes when Windows starts</span>
+	<div class="flex items-center gap-3 text-left">
+		<div class="flex flex-col">
+			<span class="type-body-strong">Start with Windows</span>
+			<span class="type-caption text-ink-subtle">Your notes come back after a restart</span>
+		</div>
 		<Switch
-			label="Start Stucky Notes when Windows starts"
+			label="Start with Windows"
 			checked={startWithWindows ?? false}
 			disabled={startWithWindows === null}
 			onchange={(on: boolean) => void changeStartWithWindows(on)} />
 	</div>
 
-	<Button variant="primary" size="lg" onclick={() => void appWindow.destroy()}>Get started</Button>
+	<div class="flex items-center gap-2">
+		<Button size="lg" onclick={() => void openDashboard()}>Open Dashboard</Button>
+		<Button bind:element={getStarted} variant="primary" size="lg" onclick={() => void start()}>
+			Get started
+		</Button>
+	</div>
 </main>
