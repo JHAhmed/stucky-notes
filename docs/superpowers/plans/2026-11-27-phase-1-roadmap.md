@@ -23,7 +23,7 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 | 6   | Releases            | A GitHub Action builds and publishes a release; installed builds update themselves                                                                                            | The updater plugin, update signing, CI builds                      |
 | 7   | Dashboard           | **Done.** Note list with search and filter, show/hide, editor side pane, Trash; native frame with a tinted title bar (Mica tried and dropped)                                 | Native window effects, window theme                                |
 | 8   | Settings and backup | **Done.** Settings view: theme, note text size, note opacity, hotkey, new-note colour and layer, start with Windows; Markdown export, JSON backup and restore (blur filed)    | Store, autostart and dialog plugins                                |
-| 9   | First run           | Welcome window, start-on-boot opt-in, sample note                                                                                                                             | Detecting first launch                                             |
+| 9   | First run           | **Done.** A welcome window with the hotkey and a start-with-Windows switch (off) on first launch, and a sample checklist note beside it                                       | Detecting first launch                                             |
 | 10  | 1.0                 | Polish (crate name and description, a double Dashboard open), the Win+D spike, then v1.0.0 is released and v1.0.1 tests the updater                                           | Release builds, the updater end to end                             |
 
 **Why this order:**
