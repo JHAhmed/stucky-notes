@@ -19,6 +19,8 @@ export type Settings = {
 	defaultLayer: NoteLayer;
 	/** An accelerator such as 'Ctrl+Alt+KeyN'. Only Rust writes it, once Windows accepts it. */
 	hotkey: string;
+	/** Set once the welcome window has made its sample note (src/routes/welcome). */
+	welcomed: boolean;
 };
 
 /** Everything the page may save itself; the hotkey goes through Rust. */
@@ -31,7 +33,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	noteBlur: false,
 	defaultColor: 'yellow',
 	defaultLayer: 'desktop',
-	hotkey: 'Ctrl+Alt+KeyN'
+	hotkey: 'Ctrl+Alt+KeyN',
+	welcomed: false
 };
 
 function oneOf<T>(value: unknown, options: readonly T[], fallback: T): T {
@@ -49,7 +52,8 @@ export function readSettings(raw: Record<string, unknown>): Settings {
 		noteBlur: typeof raw.noteBlur === 'boolean' ? raw.noteBlur : d.noteBlur,
 		defaultColor: oneOf(raw.defaultColor, NOTE_COLORS, d.defaultColor),
 		defaultLayer: oneOf(raw.defaultLayer, NOTE_LAYERS, d.defaultLayer),
-		hotkey: typeof raw.hotkey === 'string' && raw.hotkey !== '' ? raw.hotkey : d.hotkey
+		hotkey: typeof raw.hotkey === 'string' && raw.hotkey !== '' ? raw.hotkey : d.hotkey,
+		welcomed: raw.welcomed === true
 	};
 }
 

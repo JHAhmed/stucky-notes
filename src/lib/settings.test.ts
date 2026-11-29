@@ -27,4 +27,10 @@ describe('readSettings', () => {
 		expect(readSettings({ hotkey: 'Ctrl+Shift+KeyJ' }).hotkey).toBe('Ctrl+Shift+KeyJ');
 		expect(readSettings({ hotkey: '' }).hotkey).toBe('Ctrl+Alt+KeyN');
 	});
+
+	it('keeps welcomed only when it is a boolean', () => {
+		expect(readSettings({}).welcomed).toBe(false);
+		expect(readSettings({ welcomed: true }).welcomed).toBe(true);
+		expect(readSettings({ welcomed: 'yes' }).welcomed).toBe(false);
+	});
 });
