@@ -52,16 +52,32 @@ impl ShowDesktop {
     layers.raised = raised;
     layers.desktop_notes.iter().cloned().collect()
   }
+
+  /// The notes that sit on the desktop.
+  #[cfg(windows)]
+  fn desktop_notes(&self) -> Vec<String> {
+    self
+      .0
+      .lock()
+      .map(|layers| layers.desktop_notes.iter().cloned().collect())
+      .unwrap_or_default()
+  }
 }
 
 /// Puts a note on top of everything (above a raised desktop too), or under
 /// everything. Tauri keeps the two flags apart, so the old one is cleared first.
+/// Tauri also skips a flag it remembers as set, but Windows can move a window
+/// behind its back: pressing Win+D again restores the old stacking order and
+/// takes "on top" from the note it gives focus back to. So each flag is
+/// cleared before it's set, which makes Tauri really apply it.
 pub fn place(window: &WebviewWindow, on_top: bool) -> tauri::Result<()> {
   if on_top {
     window.set_always_on_bottom(false)?;
+    window.set_always_on_top(false)?;
     window.set_always_on_top(true)
   } else {
     window.set_always_on_top(false)?;
+    window.set_always_on_bottom(false)?;
     window.set_always_on_bottom(true)
   }
 }
@@ -74,14 +90,15 @@ mod watcher {
   use super::{ShowDesktop, place};
   use std::sync::atomic::{AtomicBool, Ordering};
   use std::thread;
-  use tauri::{AppHandle, Manager};
+  use tauri::{AppHandle, Manager, WebviewWindow};
   use windows::Win32::Foundation::HWND;
   use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
   use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowExW, FindWindowW,
-    GW_HWNDNEXT, GetWindow, HWND_BOTTOM, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
-    QS_ALLINPUT, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, TranslateMessage,
-    WINEVENT_OUTOFCONTEXT, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    GW_HWNDNEXT, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, HWND_BOTTOM, MSG,
+    MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SetWindowPos, TranslateMessage, WINEVENT_OUTOFCONTEXT, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
   };
   use windows::core::{PCWSTR, w};
 
@@ -139,6 +156,14 @@ mod watcher {
       next = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
     }
     false
+  }
+
+  /// Whether Windows has the window on top right now, whatever Tauri remembers.
+  fn is_on_top(window: &WebviewWindow) -> bool {
+    window.hwnd().is_ok_and(|hwnd| {
+      let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+      style & WS_EX_TOPMOST.0 as isize != 0
+    })
   }
 
   /// Watches for Show Desktop on a thread of its own, for as long as the app runs.
@@ -213,7 +238,8 @@ mod watcher {
           .and_then(|value| value.as_bool())
           .unwrap_or(true);
         let now = enabled && icon_host().is_some_and(|host| is_behind(helper, host));
-        if now != raised {
+        let changed = now != raised;
+        if changed {
           raised = now;
           // Collect first, then move the windows without holding the lock.
           let notes = app.state::<ShowDesktop>().set_raised(raised);
@@ -222,6 +248,22 @@ mod watcher {
               && let Err(error) = place(&window, raised)
             {
               log::warn!("Show Desktop: couldn't move {label}: {error}");
+            }
+          }
+        }
+
+        // While the desktop is raised, lift any desktop note that lost its
+        // place on top since (Windows restoring its stacking order, say). Not
+        // on the tick that moved them: the main thread hasn't done it yet.
+        if raised && !changed {
+          for label in app.state::<ShowDesktop>().desktop_notes() {
+            if let Some(window) = app.get_webview_window(&label)
+              && !is_on_top(&window)
+            {
+              log::warn!("Show Desktop: {label} wasn't on top; lifting it again");
+              if let Err(error) = place(&window, true) {
+                log::warn!("Show Desktop: couldn't move {label}: {error}");
+              }
             }
           }
         }

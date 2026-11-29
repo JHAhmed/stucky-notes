@@ -500,6 +500,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | More actions                    | `dots-horizontal`                |
 | Note colour                     | `color-swatch`                   |
 | Hotkey, all shortcuts           | `keyboard`                       |
+| Help (sidebar)                  | `question-mark-circle`           |
 | New note shortcut (Settings)    | `file-plus`                      |
 | Version and updates             | `information-circle`             |
 | Update ready (sidebar rail)     | `refresh`                        |
@@ -524,7 +525,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### App windows
 
-- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
+- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey, and a help `icon-button` with `question-mark-circle` left of the hotkey that opens the shortcuts dialog), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a view inside the Dashboard (the sidebar's Settings item, or Settings in the tray menu), in place of the content card and pane. A single scrolling column on `{colors.canvas}` with the `{typography.title}` "Settings" on top and `settings-group` cards 24px apart, each preceded by a `{typography.label}` group label. Max width 560px. Groups: Appearance, New notes, General, Backup.
 - **Welcome window**: 440 × 480, not resizable, with the native frame tinted like the Dashboard. A centred column: `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch` (off) labelled "Start with Windows" with the caption "Your notes come back after a restart", then two large buttons: "Open Dashboard" (secondary) and "Get started" (primary, focused), which focuses the sample note. Both close the window. The copy sends people to the Start menu, not the tray icon, which Windows 11 hides at first. Close is the only caption button. The sample note, a six-line checklist, opens at 260 × 360 of paper (taller than a new note, so all of it shows) 16px to its right (left if there's no room), level with its top.
@@ -593,7 +594,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
 - **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
 - **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. It saves when you let go, not on every step.
-- **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used.
+- **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used. When the keys also type a character with AltGr on one of your keyboard layouts (Ctrl+Alt+N is ñ on US-International), the caption warns in `{colors.danger}`. The first-run default is Ctrl+Alt+N, or on such a keyboard Ctrl+Alt+Shift+N, then Alt+Shift+N.
 - **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
 
 ### Navigation
@@ -615,7 +616,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Settings
 
-- **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
+- **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, Website, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
 - **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link ("Exported 12 notes · Show folder"), or in `{colors.danger}` for an error.
 
 ### Popovers, menus and dialogs

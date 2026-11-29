@@ -7,6 +7,7 @@
 	import Button from './Button.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingsRow from './SettingsRow.svelte';
+	import GlobeIcon from '~icons/mage/globe';
 	import InformationCircleIcon from '~icons/mage/information-circle';
 	import MessageInfoIcon from '~icons/mage/message-info-round';
 	import StarsIcon from '~icons/mage/stars-c';
@@ -22,6 +23,7 @@
 	let { update, onupdate, oncheck }: Props = $props();
 
 	const REPO = 'https://github.com/JHAhmed/stucky-notes';
+	const SITE = 'https://stucky.wurks.studio';
 
 	let version = $state('');
 	let logError: string | null = $state(null);
@@ -78,6 +80,9 @@
 				Check for updates
 			</Button>
 		{/if}
+	</SettingsRow>
+	<SettingsRow icon={GlobeIcon} name="Website" description="stucky.wurks.studio">
+		<Button onclick={() => void openUrl(SITE)}>Open</Button>
 	</SettingsRow>
 	<SettingsRow icon={StarsIcon} name="What's new" description="Release notes for every version">
 		<Button onclick={() => void openUrl(`${REPO}/releases`)}>Open</Button>

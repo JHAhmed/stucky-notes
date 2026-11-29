@@ -111,9 +111,11 @@ pub fn close_note(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 /// Puts the calling note window on top of everything or on the desktop
-/// under everything, then shows it.
+/// under everything, then shows it. Without focus, a note that opens while
+/// you're in the Dashboard leaves the Dashboard in front.
+// Sync, so it runs on the main thread, where show() happens before it returns.
 #[tauri::command]
-pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String> {
+pub fn set_note_layer(window: WebviewWindow, layer: String, focus: bool) -> Result<(), String> {
   let on_top = match layer.as_str() {
     "top" => true,
     "desktop" => false,
@@ -126,6 +128,8 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
   let above = on_top || raised;
   show_desktop::place(&window, above).map_err(|e| e.to_string())?;
 
+  #[cfg(windows)]
+  let before = crate::win32::front();
   window.show().map_err(|e| e.to_string())?;
   // Showing a window focuses it, which can lift a desktop note above other
   // apps until it loses focus. Push it down again.
@@ -133,6 +137,10 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
     window
       .set_always_on_bottom(true)
       .map_err(|e| e.to_string())?;
+  }
+  #[cfg(windows)]
+  if !focus {
+    crate::win32::give_front_back(&window, before);
   }
   Ok(())
 }
@@ -154,7 +162,10 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
       .and_then(|_| window.set_always_on_top(true))
       .and_then(|_| window.set_always_on_top(false))
   } else {
-    window.set_always_on_bottom(true)
+    // Cleared first so Tauri really applies it (see show_desktop::place).
+    window
+      .set_always_on_bottom(false)
+      .and_then(|_| window.set_always_on_bottom(true))
   };
   result.map_err(|e| e.to_string())
 }

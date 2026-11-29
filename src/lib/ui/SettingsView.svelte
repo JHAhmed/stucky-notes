@@ -60,16 +60,22 @@
 	let hotkeyError: 'taken' | 'unsupported' | null = $state(null);
 	// While recording: why the keys held won't make a hotkey.
 	let hotkeyHint: string | null = $state(null);
+	// What the hotkey also types with AltGr on one of your keyboards (ñ).
+	let hotkeyTypes: string | null = $state(null);
+
+	type HotkeyStatus = { registered: boolean; types: string | null };
 
 	// True once Windows hands the keys over; Rust saves them only then.
 	async function changeHotkey(accelerator: string): Promise<boolean> {
+		let status: HotkeyStatus;
 		try {
-			await invoke('set_hotkey', { accelerator });
+			status = await invoke<HotkeyStatus>('set_hotkey', { accelerator });
 		} catch (error) {
 			hotkeyError = error === 'unsupported' ? 'unsupported' : 'taken';
 			return false;
 		}
 		hotkeyError = null;
+		hotkeyTypes = status.types;
 		await announceSettings({ hotkey: accelerator });
 		return true;
 	}
@@ -85,8 +91,9 @@
 
 	onMount(() => {
 		void isEnabled().then((on) => (startWithWindows = on));
-		void invoke<{ registered: boolean }>('hotkey_status').then((status) => {
+		void invoke<HotkeyStatus>('hotkey_status').then((status) => {
 			if (!status.registered) hotkeyError = 'taken';
+			hotkeyTypes = status.types;
 		});
 	});
 </script>
@@ -166,6 +173,11 @@
 							{hotkeyError === 'taken'
 								? 'Another app is using those keys. Try another.'
 								: "Those keys can't be used."}
+						</span>
+					{:else if hotkeyTypes}
+						<span class="type-caption text-danger">
+							On your keyboard these keys also type {hotkeyTypes}, which you can't type while
+							they're the shortcut.
 						</span>
 					{/if}
 				{/snippet}
