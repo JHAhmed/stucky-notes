@@ -4,6 +4,8 @@ Sticky notes for Windows 11 that live on your desktop. Each note is its own smal
 
 It runs locally, with no account and no sync.
 
+Website: [stucky.wurks.studio](https://stucky.wurks.studio)
+
 ## Features
 
 - Text notes and checklists with one level of sub-tasks, clickable links and six paper colours
@@ -18,7 +20,7 @@ It runs locally, with no account and no sync.
 
 ## Install
 
-Download the newest `-setup.exe` from [Releases](https://github.com/JHAhmed/stucky-notes/releases). The app isn't code-signed yet, so Windows SmartScreen warns about it: choose **More info**, then **Run anyway**. No admin rights are needed.
+Download the newest `-setup.exe` from [stucky.wurks.studio](https://stucky.wurks.studio) or [Releases](https://github.com/JHAhmed/stucky-notes/releases). The app isn't code-signed yet, so Windows SmartScreen warns about it: choose **More info**, then **Run anyway**. No admin rights are needed.
 
 ## Development
 

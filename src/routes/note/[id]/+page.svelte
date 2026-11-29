@@ -156,7 +156,7 @@
 		const saved = savedPlacement(note);
 		const rect = await targetRect();
 		if (rect) await moveTo(rect);
-		await setNoteLayer(note.layer);
+		await setNoteLayer(note.layer, wantsFocus);
 		// Rescued: remember where it is now (its home stays as it was).
 		const moved =
 			rect &&
@@ -198,10 +198,10 @@
 		});
 
 		if (wantsFocus) await appWindow.setFocus();
-		// show() in setNoteLayer usually focused the window already, before the
-		// focus listener above existed, so no focus event came: at launch, Show
-		// all notes and restores as well as here. Ask instead, so the first drag
-		// counts as yours and the header doesn't stay faded while you type.
+		// show() in setNoteLayer can focus the window before the focus listener
+		// above existed, so no focus event came: here, and at launch when no
+		// window of ours was in front to hand it back to. Ask instead, so the
+		// first drag counts as yours and the header doesn't stay faded.
 		focused = await appWindow.isFocused();
 		// Raise a desktop note now so it opens in front.
 		if (focused && note.layer === 'desktop') await setNoteRaised(true);

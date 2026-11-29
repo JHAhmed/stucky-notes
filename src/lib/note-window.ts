@@ -67,9 +67,13 @@ export function closeNoteWindow(id: string): Promise<void> {
 	return invoke('close_note', { id });
 }
 
-/** Applies the layer to the calling note window and shows it. */
-export function setNoteLayer(layer: NoteLayer): Promise<void> {
-	return invoke('set_note_layer', { layer });
+/**
+ * Applies the layer to the calling note window and shows it. Without focus,
+ * a note that opens while you're in the Dashboard leaves the Dashboard in
+ * front (only the first show can take it; later calls never do).
+ */
+export function setNoteLayer(layer: NoteLayer, focus = false): Promise<void> {
+	return invoke('set_note_layer', { layer, focus });
 }
 
 /** A desktop note rises while focused and sinks when it loses focus. */

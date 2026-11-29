@@ -8,11 +8,30 @@ use tauri_plugin_store::StoreExt;
 /// KeyboardEvent.code names (KeyN, Digit5), which the plugin parses.
 pub const DEFAULT: &str = "Ctrl+Alt+KeyN";
 
+/// In order, for keyboards where the default types a letter with AltGr (ñ on
+/// US-International). That keyboard usually types the capital with Shift too,
+/// so the second one leaves out Ctrl+Alt.
+const FALLBACKS: [&str; 2] = ["Ctrl+Alt+Shift+KeyN", "Alt+Shift+KeyN"];
+
 #[derive(Clone, Serialize)]
 pub struct Status {
   accelerator: String,
   /// False when another app holds the keys; Settings says so.
   registered: bool,
+  /// What the keys also type on one of your keyboard layouts (AltGr), so
+  /// Settings can warn that you can't type it while the hotkey is on.
+  types: Option<String>,
+}
+
+/// What the keys would type instead, if anything (Windows only).
+fn types(accelerator: &str) -> Option<String> {
+  #[cfg(windows)]
+  return crate::win32::altgr_text(accelerator);
+  #[cfg(not(windows))]
+  {
+    let _ = accelerator;
+    None
+  }
 }
 
 /// The hotkey in use, kept by Tauri for the commands below.
@@ -23,7 +42,7 @@ pub fn register_saved(app: &AppHandle) {
   let accelerator = crate::settings::get(app, "hotkey")
     .and_then(|value| value.as_str().map(str::to_owned))
     .filter(|text| text.parse::<Shortcut>().is_ok())
-    .unwrap_or_else(|| DEFAULT.to_owned());
+    .unwrap_or_else(|| first_hotkey(app));
   // If another app owns the keys, carry on without them: the tray's New note
   // still works, and Settings shows the problem.
   let registered = match register(app, &accelerator) {
@@ -33,10 +52,37 @@ pub fn register_saved(app: &AppHandle) {
       false
     }
   };
+  let types = types(&accelerator);
   app.manage(Hotkey(Mutex::new(Status {
     accelerator,
     registered,
+    types,
   })));
+}
+
+/// The hotkey for someone who hasn't picked one: the default, unless it types
+/// a letter on their keyboard. Then the first fallback that doesn't, saved so
+/// every window shows it and it stays put if they add a keyboard later.
+fn first_hotkey(app: &AppHandle) -> String {
+  if types(DEFAULT).is_none() {
+    return DEFAULT.to_owned();
+  }
+  let Some(fallback) = FALLBACKS.into_iter().find(|keys| types(keys).is_none()) else {
+    return DEFAULT.to_owned();
+  };
+  log::info!("{DEFAULT} types a letter on this keyboard; using {fallback} instead");
+  if let Err(error) = save(app, fallback) {
+    log::warn!("Couldn't save the hotkey: {error}");
+  }
+  fallback.to_owned()
+}
+
+fn save(app: &AppHandle, accelerator: &str) -> Result<(), String> {
+  let store = app
+    .store(crate::settings::FILE)
+    .map_err(|e| e.to_string())?;
+  store.set("hotkey", accelerator);
+  store.save().map_err(|e| e.to_string())
 }
 
 /// The hotkey as people read it ("Ctrl+Alt+N"), for the tray menu. None
@@ -93,7 +139,11 @@ pub fn hotkey_status(state: State<Hotkey>) -> Result<Status, String> {
 /// Swaps the new-note hotkey, saving it only once Windows accepts it.
 /// Fails with "unsupported" or "taken", and the old hotkey stays.
 #[tauri::command]
-pub fn set_hotkey(app: AppHandle, state: State<Hotkey>, accelerator: String) -> Result<(), String> {
+pub fn set_hotkey(
+  app: AppHandle,
+  state: State<Hotkey>,
+  accelerator: String,
+) -> Result<Status, String> {
   let mut status = state.0.lock().map_err(|e| e.to_string())?;
   let _ = app.global_shortcut().unregister_all();
   if let Err(error) = register(&app, &accelerator) {
@@ -103,20 +153,18 @@ pub fn set_hotkey(app: AppHandle, state: State<Hotkey>, accelerator: String) -> 
     }
     return Err(error);
   }
-  let store = app
-    .store(crate::settings::FILE)
-    .map_err(|e| e.to_string())?;
-  store.set("hotkey", accelerator.clone());
-  store.save().map_err(|e| e.to_string())?;
+  save(&app, &accelerator)?;
   *status = Status {
+    types: types(&accelerator),
     accelerator,
     registered: true,
   };
+  let saved = status.clone();
   drop(status);
   if let Err(error) = crate::tray::refresh(&app) {
     log::warn!("Couldn't update the tray menu: {error}");
   }
-  Ok(())
+  Ok(saved)
 }
 
 #[cfg(test)]
@@ -139,6 +187,15 @@ mod tests {
     assert!("Alt+F12".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Alt+Backquote".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Nothing".parse::<Shortcut>().is_err());
+  }
+
+  #[test]
+  fn fallbacks_are_hotkeys_the_recorder_could_make() {
+    for keys in FALLBACKS {
+      assert!(keys.parse::<Shortcut>().is_ok(), "{keys}");
+    }
+    // The last one has no AltGr, so it never types a letter.
+    assert_eq!(types(FALLBACKS[1]), None);
   }
 
   #[test]

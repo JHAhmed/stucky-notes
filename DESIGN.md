@@ -593,7 +593,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
 - **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
 - **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. It saves when you let go, not on every step.
-- **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used.
+- **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used. When the keys also type a character with AltGr on one of your keyboard layouts (Ctrl+Alt+N is ñ on US-International), the caption warns in `{colors.danger}`. The first-run default is Ctrl+Alt+N, or on such a keyboard Ctrl+Alt+Shift+N, then Alt+Shift+N.
 - **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
 
 ### Navigation
@@ -615,7 +615,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Settings
 
-- **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
+- **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, Website, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
 - **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link ("Exported 12 notes · Show folder"), or in `{colors.danger}` for an error.
 
 ### Popovers, menus and dialogs
