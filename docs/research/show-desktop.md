@@ -132,3 +132,14 @@ Overall: the window layout is undocumented, Microsoft changed it once in the las
 - Never: `SetParent` into `WorkerW`/`Progman`, or the owner trick, for notes people type into.
 
 Before scheduling the "later" work, prototype technique A in a bare Tauri window on 25H2 and 26H2. Check Win+D, the corner button, clicking into a note while the desktop is raised, multi-monitor setups, and an Explorer restart.
+
+## Spike outcome (chunk 10, 2026-11-29)
+
+Technique A works on Windows 11 build 26300 (the author's PC), and shipped in 1.0 as src-tauri/src/show_desktop.rs.
+
+- **Not minimisable:** `minimizable(false)` on every note window. Pinned notes then survive Win+D on their own, as tauri#14461 found. tao 0.37.3 does not have PR #1419 yet; with no minimise box, notes never reach that bug.
+- **Detection:** a hidden `Static` helper window, re-pinned to `HWND_BOTTOM` on every tick. The desktop counts as raised when the icon host (`Progman` holding `SHELLDLL_DefView`, or that `WorkerW` on older builds) is above the helper. The idle check runs every 250 ms. A `EVENT_SYSTEM_FOREGROUND` hook wakes the thread (it waits in `MsgWaitForMultipleObjects`) and starts checks every 10 ms for 150 ms, which cut the blank moment after Win+D to a frame or two.
+- **Lifting:** desktop notes go on top (Tauri's setters, so tao's flags stay in step) while the desktop is raised, and back to the bottom after. Rust tracks which notes are desktop notes from `set_note_layer`.
+- **Bug found in the spike:** the note you had just used sank on Win+D. Win+D took its focus, and its blur handler asked to sink it right after the lift. Fixed by ignoring `set_note_raised` while the desktop is raised.
+- **A setting**, "Keep notes on screen with Win+D" in Settings → General, on by default.
+- **Not yet tried:** the Show Desktop corner of the taskbar, Aero Peek, several monitors, and restarting Explorer while the app runs.

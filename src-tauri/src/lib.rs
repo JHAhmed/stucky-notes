@@ -8,6 +8,7 @@ mod hotkey;
 mod monitors;
 mod notes;
 mod settings;
+mod show_desktop;
 mod tray;
 mod updates;
 #[cfg(windows)]
@@ -82,6 +83,7 @@ pub fn run() {
         )?;
       }
       app.manage(app_windows::PendingView::default());
+      app.manage(show_desktop::ShowDesktop::default());
       hotkey::register_saved(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
@@ -93,6 +95,9 @@ pub fn run() {
         app_windows::open_welcome(app.handle());
       }
       monitors::watch(app.handle().clone());
+      // Desktop notes stay visible through Win+D.
+      #[cfg(windows)]
+      show_desktop::watch(app.handle().clone());
       updates::watch(app.handle());
       Ok(())
     })

@@ -1,17 +1,17 @@
 [package]
-name = "app"
+name = "stucky-notes"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Sticky notes for your Windows desktop"
+authors = ["JHAhmed"]
 license = "GPL-3.0-only"
-repository = ""
+repository = "https://github.com/JHAhmed/stucky-notes"
 edition = "2024"
 rust-version = "1.90"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "app_lib"
+name = "stucky_notes_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -39,4 +39,4 @@ uuid = { version = "1", features = ["v4"] }
 # Tauri already uses; see Cargo.lock.
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }

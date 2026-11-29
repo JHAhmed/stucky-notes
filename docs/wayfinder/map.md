@@ -57,5 +57,5 @@ Phase 1 (the local Windows MVP) with every decision made, turned into an ordered
 - Phase 2: sign-in, cloud sync, macOS and Linux ports. Phase 1 only keeps the schema sync-ready.
 - Phase 3: collaboration and shared lists.
 - The landing page (separate repo).
-- [Surviving Win+D](tickets/desktop-notes-survive-win-d.md): the first item after Phase 1, Rainmeter-style behind a setting; in Phase 1 desktop notes hide on Win+D.
+- [Surviving Win+D](tickets/desktop-notes-survive-win-d.md): planned for after Phase 1, then pulled into 1.0 (chunk 10). Rainmeter-style, behind a setting that starts on.
 - Ideas set aside with no phase, such as collapsing a note to a strip: [docs/ideas.md](../ideas.md).
