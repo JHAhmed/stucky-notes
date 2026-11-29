@@ -71,6 +71,8 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
   - **C-11 (done on `release-1.0.1`):** at first run, if Ctrl+Alt+N types a character with AltGr on any installed layout, the default becomes Ctrl+Alt+Shift+N, or Alt+Shift+N if that types one too, and it's saved. Settings warns when the chosen keys type a character.
   - **C-03, the Rust half (done on `release-1.0.1`):** the audit's `.focused(false)` doesn't work on tao 0.37, which drops the flag once the window exists, and `WS_EX_NOACTIVATE` doesn't stop `SW_SHOW` either (both tested). Instead, `set_note_layer` hands the front back to our own window that had it (the Dashboard) after a note's first show, unless the note asked for focus (`?new`, `?focus`). Run the Win+D checklist before tagging.
   - The website, stucky.wurks.studio, in Settings → About, the README, the installer's homepage and the repo.
+  - **Win+D (found after 1.0):** the note you'd used sank on the Win+D after undoing one. Fixed in `show_desktop.rs`; see docs/research/show-desktop.md.
+  - A "?" in the Dashboard sidebar opens the shortcuts dialog (asked for by a tester who had moved the welcome note to the Trash).
 - **After that,** the audit's own order: 1.0.x is undo across lines (Q-11), an `edited_at` column so dragging a note doesn't reorder the list (C-07, D-16), C-12 and C-23, and the "Soon after 1.0" lists in [audit/01](../../../audit/01-design-and-ux.md#soon-after-10) and [audit/03](../../../audit/03-qol-polish-and-roadmap.md#soon-after-10-10x--11). Sync and other platforms are Phase 2, in [Ideas](../../ideas.md).
 
 ## Open before the chunks that need them

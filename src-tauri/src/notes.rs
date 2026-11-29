@@ -162,7 +162,10 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
       .and_then(|_| window.set_always_on_top(true))
       .and_then(|_| window.set_always_on_top(false))
   } else {
-    window.set_always_on_bottom(true)
+    // Cleared first so Tauri really applies it (see show_desktop::place).
+    window
+      .set_always_on_bottom(false)
+      .and_then(|_| window.set_always_on_bottom(true))
   };
   result.map_err(|e| e.to_string())
 }

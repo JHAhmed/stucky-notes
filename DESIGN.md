@@ -500,6 +500,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | More actions                    | `dots-horizontal`                |
 | Note colour                     | `color-swatch`                   |
 | Hotkey, all shortcuts           | `keyboard`                       |
+| Help (sidebar)                  | `question-mark-circle`           |
 | New note shortcut (Settings)    | `file-plus`                      |
 | Version and updates             | `information-circle`             |
 | Update ready (sidebar rail)     | `refresh`                        |
@@ -524,7 +525,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### App windows
 
-- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
+- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey, and a help `icon-button` with `question-mark-circle` left of the hotkey that opens the shortcuts dialog), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a view inside the Dashboard (the sidebar's Settings item, or Settings in the tray menu), in place of the content card and pane. A single scrolling column on `{colors.canvas}` with the `{typography.title}` "Settings" on top and `settings-group` cards 24px apart, each preceded by a `{typography.label}` group label. Max width 560px. Groups: Appearance, New notes, General, Backup.
 - **Welcome window**: 440 × 480, not resizable, with the native frame tinted like the Dashboard. A centred column: `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch` (off) labelled "Start with Windows" with the caption "Your notes come back after a restart", then two large buttons: "Open Dashboard" (secondary) and "Get started" (primary, focused), which focuses the sample note. Both close the window. The copy sends people to the Start menu, not the tray icon, which Windows 11 hides at first. Close is the only caption button. The sample note, a six-line checklist, opens at 260 × 360 of paper (taller than a new note, so all of it shows) 16px to its right (left if there's no room), level with its top.

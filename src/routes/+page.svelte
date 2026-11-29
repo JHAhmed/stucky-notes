@@ -336,7 +336,8 @@
 		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')}
-		onupdate={() => void installUpdate()} />
+		onupdate={() => void installUpdate()}
+		onhelp={() => (shortcutsOpen = true)} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
 		{#if !viewKnown}
 			<!-- A moment: the tray may have asked for Settings. -->

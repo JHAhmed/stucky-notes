@@ -9,6 +9,7 @@
 	import LayoutLeftIcon from '~icons/mage/layout-left';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import PlusIcon from '~icons/mage/plus';
+	import QuestionIcon from '~icons/mage/question-mark-circle';
 	import RefreshIcon from '~icons/mage/refresh';
 	import SettingsIcon from '~icons/mage/settings';
 	import TrashIcon from '~icons/mage/trash';
@@ -26,6 +27,8 @@
 		onnew: () => void;
 		/** Restart to install the waiting update. */
 		onupdate: () => void;
+		/** Opens the shortcuts dialog, which lists what the app can do. */
+		onhelp: () => void;
 	};
 
 	let {
@@ -38,7 +41,8 @@
 		onview,
 		ontoggle,
 		onnew,
-		onupdate
+		onupdate,
+		onhelp
 	}: Props = $props();
 	const keys = $derived(keysOf(hotkey));
 	const ready = $derived(update.state === 'ready' ? update.version : null);
@@ -108,6 +112,9 @@
 			</div>
 		{/if}
 		{#if collapsed}
+			<IconButton label="Help and shortcuts (Ctrl+/)" class="self-center" onclick={onhelp}>
+				<QuestionIcon class="size-4" />
+			</IconButton>
 			<Button
 				variant="primary"
 				size="lg"
@@ -119,7 +126,15 @@
 				<PlusIcon class="size-4" />
 			</Button>
 		{:else}
-			<div class="flex justify-center"><Kbd {keys} /></div>
+			<!-- Help on the left, the hotkey centred: an empty box on the right
+			     balances the button. -->
+			<div class="flex items-center justify-between">
+				<IconButton label="Help and shortcuts (Ctrl+/)" onclick={onhelp}>
+					<QuestionIcon class="size-4" />
+				</IconButton>
+				<Kbd {keys} />
+				<span class="size-7" aria-hidden="true"></span>
+			</div>
 			<Button variant="primary" size="lg" onclick={onnew}>
 				<PlusIcon class="size-4" /> New note
 			</Button>
