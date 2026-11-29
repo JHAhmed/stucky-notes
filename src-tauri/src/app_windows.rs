@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 #[cfg(windows)]
 use tauri::{Theme, WindowEvent};
@@ -7,6 +8,10 @@ use tauri::{Theme, WindowEvent};
 /// the page takes it with take_view.
 #[derive(Default)]
 pub struct PendingView(Mutex<Option<String>>);
+
+/// True while the main window is being built, so a second open in that
+/// moment doesn't build another (the first one shows itself).
+static BUILDING_MAIN: AtomicBool = AtomicBool::new(false);
 
 /// Opens the main window (the Dashboard, from chunk 7), or brings it forward,
 /// optionally on a view. It isn't created at launch, and closing it destroys
@@ -28,6 +33,9 @@ pub fn open_main(app: &AppHandle, view: Option<&str>) {
     }
     return;
   }
+  if BUILDING_MAIN.swap(true, Ordering::SeqCst) {
+    return;
+  }
   let app = app.clone();
   // The tray and shortcut handlers run on the main thread, and building a
   // window waits on that thread, so build it on Tauri's background runtime.
@@ -40,6 +48,7 @@ pub fn open_main(app: &AppHandle, view: Option<&str>) {
       // Hidden until the title bar is tinted, so it never flashes the default.
       .visible(false)
       .build();
+    BUILDING_MAIN.store(false, Ordering::SeqCst);
     let window = match built {
       Ok(window) => window,
       Err(error) => {
