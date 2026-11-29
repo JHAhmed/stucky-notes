@@ -1,3 +1,4 @@
+use crate::show_desktop::{self, ShowDesktop};
 use tauri::{
   AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -76,6 +77,9 @@ fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<(
     .skip_taskbar(true)
     // Stops a double-click on the header from maximizing the note.
     .maximizable(false)
+    // Win+D minimises every window that can be minimised. Notes have no
+    // minimise button anyway, so they can't be, and Win+D leaves them be.
+    .minimizable(false)
     .build()?;
 
   #[cfg(windows)]
@@ -115,23 +119,17 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
     "desktop" => false,
     other => return Err(format!("unknown layer: {other}")),
   };
-  // Tauri keeps "on top" and "on bottom" as two separate flags and never
-  // clears one when you set the other, so clear the old one first.
-  let result = if on_top {
-    window
-      .set_always_on_bottom(false)
-      .and_then(|_| window.set_always_on_top(true))
-  } else {
-    window
-      .set_always_on_top(false)
-      .and_then(|_| window.set_always_on_bottom(true))
-  };
-  result.map_err(|e| e.to_string())?;
+  // While Win+D has the desktop raised, a desktop note goes above it too.
+  let raised = window
+    .state::<ShowDesktop>()
+    .record_layer(window.label(), on_top);
+  let above = on_top || raised;
+  show_desktop::place(&window, above).map_err(|e| e.to_string())?;
 
   window.show().map_err(|e| e.to_string())?;
   // Showing a window focuses it, which can lift a desktop note above other
   // apps until it loses focus. Push it down again.
-  if !on_top {
+  if !above {
     window
       .set_always_on_bottom(true)
       .map_err(|e| e.to_string())?;
@@ -143,6 +141,11 @@ pub fn set_note_layer(window: WebviewWindow, layer: String) -> Result<(), String
 /// everything again when you're done. On-top notes never call this.
 #[tauri::command]
 pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String> {
+  // While Win+D has the desktop raised, desktop notes stay on top of it.
+  // Without this, the note you'd just used sank as Win+D took its focus.
+  if window.state::<ShowDesktop>().is_raised() {
+    return Ok(());
+  }
   let result = if raised {
     // Clearing the bottom flag leaves the window where it is in the stack.
     // Setting and clearing "on top" lifts it above the other normal windows.
