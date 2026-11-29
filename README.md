@@ -2,16 +2,18 @@
 
 Sticky notes for Windows 11 that live on your desktop. Each note is its own small window: keep it on the desktop under everything, or pin it on top.
 
-Stucky Notes is in early development. It runs locally, with no account and no sync.
+It runs locally, with no account and no sync.
 
 ## Features
 
-- Text notes and checklists with one level of sub-tasks
-- Six paper colours, clickable links, a note per window
-- Pin a note on top, or keep it on the desktop
+- Text notes and checklists with one level of sub-tasks, clickable links and six paper colours
+- Each note is its own window: pin it on top, or keep it on the desktop, where it stays through Win+D
 - Ctrl+Alt+N opens a new note under the mouse cursor, from any app
-- Lives in the system tray; notes reopen where you left them
-- Notes that were on an unplugged monitor move onto a screen you have, and go back when it returns
+- A Dashboard that lists every note, with search, show and hide, an editor pane and a Trash you can undo from
+- Settings for theme, text size, note opacity, the new-note shortcut, colour and layer, and starting with Windows
+- Markdown export, and JSON backup and restore
+- Keyboard shortcuts throughout, listed in the app (Ctrl+/ in the Dashboard)
+- Lives in the system tray; notes reopen where you left them, and move onto a screen you have when a monitor is unplugged
 - Updates itself from GitHub Releases
 
 ## Install
