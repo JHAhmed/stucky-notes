@@ -11,6 +11,13 @@ pub fn get<R: Runtime>(app: &AppHandle<R>, key: &str) -> Option<Value> {
   app.store(FILE).ok()?.get(key)
 }
 
+/// True once the welcome window has made its sample note (src/routes/welcome).
+pub fn welcomed<R: Runtime>(app: &AppHandle<R>) -> bool {
+  get(app, "welcomed")
+    .and_then(|value| value.as_bool())
+    .unwrap_or(false)
+}
+
 /// The theme setting as Tauri's: None follows Windows.
 pub fn theme_of(setting: Option<&str>) -> Option<Theme> {
   match setting {
@@ -32,7 +39,7 @@ pub fn apply_saved_theme<R: Runtime>(app: &AppHandle<R>) {
 #[tauri::command]
 pub fn set_theme(app: AppHandle, theme: String) {
   app.set_theme(theme_of(Some(&theme)));
-  crate::app_windows::retint_main(&app);
+  crate::app_windows::retint(&app);
 }
 
 #[cfg(test)]

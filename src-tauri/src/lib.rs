@@ -68,6 +68,7 @@ pub fn run() {
       hotkey::hotkey_status,
       hotkey::set_hotkey,
       app_windows::take_view,
+      app_windows::show_welcome,
       files::export_markdown,
       files::save_backup,
       files::open_backup
@@ -87,6 +88,10 @@ pub fn run() {
       tray::create(app.handle())?;
       // Reopen every visible note.
       app_windows::run_chore(app.handle(), "restore");
+      // The first launch: say hello, with a sample note.
+      if !settings::welcomed(app.handle()) {
+        app_windows::open_welcome(app.handle());
+      }
       monitors::watch(app.handle().clone());
       updates::watch(app.handle());
       Ok(())
