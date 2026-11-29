@@ -39,6 +39,39 @@ pub fn register_saved(app: &AppHandle) {
   })));
 }
 
+/// The hotkey as people read it ("Ctrl+Alt+N"), for the tray menu. None
+/// while another app holds it, so the menu doesn't offer keys that don't work.
+pub fn shown(app: &AppHandle) -> Option<String> {
+  let state = app.try_state::<Hotkey>()?;
+  let status = state.0.lock().ok()?;
+  status.registered.then(|| readable(&status.accelerator))
+}
+
+/// "Ctrl+Alt+KeyN" → "Ctrl+Alt+N", the way keysOf in src/lib/hotkey.ts shows it.
+fn readable(accelerator: &str) -> String {
+  accelerator
+    .split('+')
+    .map(|part| match part {
+      "Backquote" => "`",
+      "Minus" => "-",
+      "Equal" => "=",
+      "BracketLeft" => "[",
+      "BracketRight" => "]",
+      "Semicolon" => ";",
+      "Quote" => "'",
+      "Comma" => ",",
+      "Period" => ".",
+      "Slash" => "/",
+      "Backslash" => "\\",
+      other => other
+        .strip_prefix("Key")
+        .or_else(|| other.strip_prefix("Digit"))
+        .unwrap_or(other),
+    })
+    .collect::<Vec<_>>()
+    .join("+")
+}
+
 fn register(app: &AppHandle, accelerator: &str) -> Result<(), String> {
   let shortcut: Shortcut = accelerator.parse().map_err(|_| "unsupported".to_owned())?;
   app
@@ -79,6 +112,10 @@ pub fn set_hotkey(app: AppHandle, state: State<Hotkey>, accelerator: String) -> 
     accelerator,
     registered: true,
   };
+  drop(status);
+  if let Err(error) = crate::tray::refresh(&app) {
+    log::warn!("Couldn't update the tray menu: {error}");
+  }
   Ok(())
 }
 
@@ -102,5 +139,13 @@ mod tests {
     assert!("Alt+F12".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Alt+Backquote".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Nothing".parse::<Shortcut>().is_err());
+  }
+
+  #[test]
+  fn shows_accelerators_the_way_people_read_them() {
+    assert_eq!(readable(DEFAULT), "Ctrl+Alt+N");
+    assert_eq!(readable("Ctrl+Shift+Digit5"), "Ctrl+Shift+5");
+    assert_eq!(readable("Ctrl+Alt+Backquote"), "Ctrl+Alt+`");
+    assert_eq!(readable("Alt+F12"), "Alt+F12");
   }
 }

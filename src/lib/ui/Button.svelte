@@ -8,6 +8,8 @@
 		size?: 'md' | 'lg';
 		// Icon only: as wide as it is tall (the sidebar rail).
 		square?: boolean;
+		// bind:element to focus it.
+		element?: HTMLButtonElement;
 		children: Snippet;
 	};
 
@@ -17,6 +19,7 @@
 		square = false,
 		type = 'button',
 		class: className,
+		element = $bindable(),
 		children,
 		...rest
 	}: Props = $props();
@@ -44,6 +47,7 @@
 
 <!-- `enabled:` keeps hover and press off disabled buttons. -->
 <button
+	bind:this={element}
 	{type}
 	class={[
 		'inline-flex items-center justify-center gap-1.5 rounded-md border bg-linear-to-b',

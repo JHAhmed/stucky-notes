@@ -5,15 +5,43 @@ import {
 	indentRow,
 	insertText,
 	mergeWithPrevious,
+	moveRow,
 	newRow,
 	outdentRow,
 	parseRows,
 	progress,
 	removeRow,
 	serializeRows,
+	switchKind,
 	toggleRow,
 	type Row
 } from './rows';
+
+describe('switchKind', () => {
+	const checklist = '- [x] Milk\n  - [x] Oat\n- [ ] Bread';
+
+	it('gets ticks back when you switch straight back', () => {
+		const toText = switchKind('a', checklist, 'checklist', null);
+		expect(toText.content).toBe('Milk\n  Oat\nBread');
+		const back = switchKind('a', toText.content, toText.kind, toText.last);
+		expect(back).toEqual({ kind: 'checklist', content: checklist, last: null });
+	});
+
+	it('gets blank lines back when you switch straight back', () => {
+		const text = 'Groceries\n\nMilk\n\n\nBread';
+		const toList = switchKind('a', text, 'text', null);
+		expect(toList.content).toBe('- [ ] Groceries\n- [ ] Milk\n- [ ] Bread');
+		expect(switchKind('a', toList.content, 'checklist', toList.last).content).toBe(text);
+	});
+
+	it('converts as usual once you have edited in between, or for another note', () => {
+		const toText = switchKind('a', checklist, 'checklist', null);
+		const edited = switchKind('a', toText.content + '\nEggs', 'text', toText.last);
+		expect(edited.content).toBe('- [ ] Milk\n  - [ ] Oat\n- [ ] Bread\n- [ ] Eggs');
+		const other = switchKind('b', toText.content, 'text', toText.last);
+		expect(other.content).toBe('- [ ] Milk\n  - [ ] Oat\n- [ ] Bread');
+	});
+});
 
 // Rows without their ids, for comparing.
 const shape = (rows: Row[]) => rows.map(({ text, done, indent }) => ({ text, done, indent }));
@@ -213,5 +241,73 @@ describe('cutRow', () => {
 	it('promotes a sub-task that would end up first', () => {
 		const rows = parseRows('- [ ] Groceries\n  - [ ] Milk', 'checklist');
 		expect(cutRow(rows, 0, 0).rows[0].indent).toBe(0);
+	});
+});
+
+describe('moveRow', () => {
+	const list = (content: string) => parseRows(content, 'checklist');
+	const texts = (rows: Row[]) => serializeRows(rows, 'checklist');
+	const blocks = '- [ ] A\n- [ ] B\n  - [x] b1\n  - [ ] b2\n- [x] C\n  - [x] c1';
+
+	it('moves a top-level row up and down with its sub-tasks, as one block', () => {
+		const rows = list(blocks);
+		expect(texts(moveRow(rows, 1, -1, 0)!.rows)).toBe(
+			'- [ ] B\n  - [x] b1\n  - [ ] b2\n- [ ] A\n- [x] C\n  - [x] c1'
+		);
+		expect(texts(moveRow(rows, 1, 1, 0)!.rows)).toBe(
+			'- [ ] A\n- [x] C\n  - [x] c1\n- [ ] B\n  - [x] b1\n  - [ ] b2'
+		);
+	});
+
+	it('moves a first sub-task up to the end of the block above', () => {
+		expect(texts(moveRow(list(blocks), 2, -1, 0)!.rows)).toBe(
+			'- [ ] A\n  - [x] b1\n- [ ] B\n  - [ ] b2\n- [x] C\n  - [x] c1'
+		);
+	});
+
+	it('moves a last sub-task down to the top of the next block', () => {
+		expect(texts(moveRow(list(blocks), 3, 1, 0)!.rows)).toBe(
+			'- [ ] A\n- [ ] B\n  - [x] b1\n- [x] C\n  - [ ] b2\n  - [x] c1'
+		);
+	});
+
+	it('swaps two sub-tasks of one parent', () => {
+		expect(texts(moveRow(list(blocks), 2, 1, 0)!.rows)).toBe(
+			'- [ ] A\n- [ ] B\n  - [ ] b2\n  - [x] b1\n- [x] C\n  - [x] c1'
+		);
+	});
+
+	it('does nothing past either end, and never puts a sub-task first', () => {
+		const rows = list(blocks);
+		expect(moveRow(rows, 0, -1, 0)).toBeNull();
+		expect(moveRow(rows, 4, 1, 0)).toBeNull();
+		expect(moveRow(rows, 5, 1, 0)).toBeNull();
+		expect(moveRow(list('- [ ] A\n  - [ ] a1'), 1, -1, 0)).toBeNull();
+	});
+
+	it('never changes a tick, so moving back restores the list', () => {
+		const rows = list(blocks);
+		const ticks = (all: Row[]) => Object.fromEntries(all.map((row) => [row.id, row.done]));
+		for (let i = 0; i < rows.length; i++) {
+			for (const direction of [-1, 1] as const) {
+				const moved = moveRow(rows, i, direction, 0);
+				if (!moved) continue;
+				expect(ticks(moved.rows)).toEqual(ticks(rows));
+				const at = moved.rows.findIndex((row) => row.id === rows[i].id);
+				const back = moveRow(moved.rows, at, direction === 1 ? -1 : 1, 0);
+				expect(back && texts(back.rows)).toBe(blocks);
+			}
+		}
+	});
+
+	it('keeps the caret on the moved row, at the same character', () => {
+		const rows = list(blocks);
+		expect(moveRow(rows, 1, 1, 3)!.focus).toEqual({ id: rows[1].id, offset: 3 });
+	});
+
+	it('moves lines in a text note, keeping their indent', () => {
+		const rows = parseRows('one\n  sub\ntwo', 'text');
+		expect(serializeRows(moveRow(rows, 2, -1, 0)!.rows, 'text')).toBe('two\none\n  sub');
+		expect(serializeRows(moveRow(rows, 1, 1, 0)!.rows, 'text')).toBe('one\ntwo\n  sub');
 	});
 });

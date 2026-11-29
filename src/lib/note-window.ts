@@ -26,9 +26,9 @@ export function otherLayer(layer: NoteLayer): NoteLayer {
 	return layer === 'top' ? 'desktop' : 'top';
 }
 
-export type Debounced = (() => void) & { flush(): void; cancel(): void };
+export type Debounced = (() => void) & { flush(): void; cancel(): void; pending(): boolean };
 
-/** Wraps fn so it runs once, ms after the last call. flush() runs a waiting call now; cancel() drops it. */
+/** Wraps fn so it runs once, ms after the last call. flush() runs a waiting call now; cancel() drops it; pending() says whether one is waiting. */
 export function debounce(fn: () => void, ms: number): Debounced {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const run = () => {
@@ -48,6 +48,9 @@ export function debounce(fn: () => void, ms: number): Debounced {
 		cancel() {
 			clearTimeout(timer);
 			timer = undefined;
+		},
+		pending() {
+			return timer !== undefined;
 		}
 	});
 }

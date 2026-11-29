@@ -4,11 +4,13 @@
 	import CheckIcon from '~icons/mage/check';
 	import { findLinks, linkAt, type Link } from '../links';
 	import type { NoteKind } from '../notes';
+	import type { Caret } from './handle';
 	import {
 		cutRow,
 		indentRow,
 		insertText,
 		mergeWithPrevious,
+		moveRow,
 		outdentRow,
 		parseRows,
 		progress,
@@ -25,9 +27,11 @@
 		// The Dashboard shows trashed notes read-only.
 		readonly?: boolean;
 		onchange: (content: string) => void;
+		/** Escape in the text. Without it, Escape is left to the page. */
+		onescape?: () => void;
 	};
 
-	let { kind, content, readonly = false, onchange }: Props = $props();
+	let { kind, content, readonly = false, onchange, onescape }: Props = $props();
 
 	// The editor owns its rows from here on. The parent remounts it to load
 	// other content, so reading the props once (untracked) is intended.
@@ -78,6 +82,54 @@
 		getSelection()?.collapse(node, offset);
 	}
 
+	/** Which row has the caret, by position, and where in it. Null without focus. */
+	export function caret(): Caret | null {
+		const spans = [...(list?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [])];
+		const index = spans.findIndex((span) => span === document.activeElement);
+		if (index === -1) return null;
+		return { index, offset: selectionIn(spans[index])[0] };
+	}
+
+	/** Puts the caret back where caret() said, after the editor was remounted. */
+	export function placeCaret(at: Caret) {
+		const spans = [...(list?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [])];
+		const span = spans[Math.min(at.index, spans.length - 1)];
+		if (!span) return;
+		span.focus();
+		const node = span.firstChild ?? span;
+		getSelection()?.collapse(node, Math.min(at.offset, node.textContent?.length ?? 0));
+	}
+
+	/**
+	 * A press on the paper around the rows: below the last line, beside a short
+	 * one, or in the margins. Puts the caret in the nearest row, as if you'd
+	 * clicked its text; below the last row it goes to the end.
+	 */
+	export function focusNear(x: number, y: number) {
+		if (readonly || !list) return;
+		const spans = [...list.querySelectorAll<HTMLElement>('[data-row-id]')];
+		const last = spans.at(-1);
+		if (!last) return;
+		const span = spans.find((each) => y <= each.getBoundingClientRect().bottom) ?? last;
+		const rect = span.getBoundingClientRect();
+		span.focus();
+		const clamp = (value: number, low: number, high: number) =>
+			Math.min(Math.max(value, low), high);
+		const position =
+			y <= rect.bottom
+				? document.caretPositionFromPoint(
+						clamp(x, rect.left + 1, rect.right - 1),
+						clamp(y, rect.top + 1, rect.bottom - 1)
+					)
+				: null;
+		if (position && span.contains(position.offsetNode)) {
+			getSelection()?.collapse(position.offsetNode, position.offset);
+		} else {
+			const node = span.firstChild ?? span;
+			getSelection()?.collapse(node, node.textContent?.length ?? 0);
+		}
+	}
+
 	// The caret's line inside a wrapped row, for moving between rows with the arrows.
 	function caretRect(): DOMRect | undefined {
 		const selection = getSelection();
@@ -100,12 +152,29 @@
 		const [start, end] = selectionIn(span);
 		const collapsed = start === end;
 
-		if (event.key === 'Enter') {
+		if (event.key === 'Escape' && onescape) {
+			// Out of the text to the note's header. Tab can't do it: it indents.
+			event.preventDefault();
+			onescape();
+		} else if (event.key === 'Enter' && event.ctrlKey && checklist) {
+			// Ctrl+Enter ticks the item, like Notion. The checkboxes are out of the
+			// Tab order, so this is the keyboard's way.
+			event.preventDefault();
+			rows = toggleRow(rows, i);
+		} else if (event.key === 'Enter') {
 			event.preventDefault();
 			// Enter on an empty sub-task steps it back out, like most list editors.
 			if (row.text === '' && row.indent === 1) void apply(outdentRow(rows, i, 0));
 			else void apply(insertText(rows, i, start, end, '\n'));
-		} else if (event.key === 'x' && event.ctrlKey && collapsed) {
+		} else if (
+			event.code === 'KeyX' &&
+			event.ctrlKey &&
+			!event.shiftKey &&
+			!event.altKey &&
+			collapsed
+		) {
+			// event.code, not event.key: the same key with Caps Lock on, or on a
+			// Cyrillic or Greek layout.
 			// Ctrl+X with nothing selected cuts the whole line, like VS Code. The
 			// line break means pasting it back makes it a row of its own again.
 			event.preventDefault();
@@ -127,6 +196,19 @@
 				event.preventDefault();
 				void apply(mergeWithPrevious(rows, i));
 			}
+		} else if (
+			event.key === 'Delete' &&
+			collapsed &&
+			start === row.text.length &&
+			i < rows.length - 1
+		) {
+			// The mirror of Backspace: Delete at the end of a line joins the next one.
+			event.preventDefault();
+			void apply(mergeWithPrevious(rows, i + 1));
+		} else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+			// Alt+Up/Down moves the line, like VS Code; Alt+Shift does too, like Office.
+			event.preventDefault();
+			void apply(moveRow(rows, i, event.key === 'ArrowUp' ? -1 : 1, start));
 		} else if (event.key === 'ArrowUp' && i > 0 && onFirstLine(span)) {
 			event.preventDefault();
 			void apply({ rows, focus: { id: rows[i - 1].id, offset: start } });
@@ -231,9 +313,11 @@
 					role="checkbox"
 					aria-checked={row.done}
 					aria-label={row.text || 'Empty task'}
+					tabindex="-1"
 					disabled={readonly}
 					class={[
-						'mt-1 grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
+						// Centred on the first line at any text size: the line is 1.5em.
+						'mt-[calc((1.5em-var(--spacing)*4)/2)] grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
 						row.done && 'bg-note-ink'
 					]}
 					onclick={() => (rows = toggleRow(rows, i))}>

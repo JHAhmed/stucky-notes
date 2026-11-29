@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RowEditor from '../editor/RowEditor.svelte';
+	import type { Caret, EditorHandle } from '../editor/handle';
 	import type { Note, NoteColor } from '../notes';
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
@@ -19,16 +20,29 @@
 	};
 
 	let { note, revision, readonly, oncontent, ontogglekind, onpickcolor, onclose }: Props = $props();
+	let editor: EditorHandle | undefined = $state();
+
+	// For the page, to keep the caret when it remounts the editor.
+	export const caret = () => editor?.caret() ?? null;
+	export const placeCaret = (at: Caret) => editor?.placeCaret(at);
+
+	// A press on the paper outside the text puts the caret in the nearest row.
+	function onPaperMousedown(event: MouseEvent) {
+		if (event.button !== 0 || readonly) return;
+		if ((event.target as Element).closest('[data-row-id], button, a')) return;
+		event.preventDefault();
+		editor?.focusNear(event.clientX, event.clientY);
+	}
 </script>
 
 <!-- DESIGN.md note-editor-pane: a paper surface like a note window, 320px,
      with no drag region, pin or hide. -->
 <aside
 	aria-label="Note"
-	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note"
+	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note selection-note"
 	style:--paper="var(--paper-{note.color})">
-	<header class="flex h-5.5 shrink-0 items-center justify-between bg-note-header px-0.5">
-		<div class="flex gap-0.5">
+	<header class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
+		<div class="flex gap-1">
 			{#if !readonly}
 				<NoteHeaderButton
 					label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
@@ -46,9 +60,22 @@
 			<MultiplyIcon class="size-3.5" />
 		</NoteHeaderButton>
 	</header>
-	<div class="scrollbar-note flex-1 overflow-auto px-3.5 pt-2 pb-3.5 type-note-body">
+	<!-- A press on the paper is the mouse-only way to reach a row the keyboard
+	     reaches with the arrows. -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		class={[
+			'scrollbar-note flex-1 scroll-fade overflow-auto px-3.5 pt-2 pb-3.5 type-note-body',
+			!readonly && 'cursor-text'
+		]}
+		onmousedown={onPaperMousedown}>
 		{#key `${note.id}:${revision}`}
-			<RowEditor kind={note.kind} content={note.content} {readonly} onchange={oncontent} />
+			<RowEditor
+				bind:this={editor}
+				kind={note.kind}
+				content={note.content}
+				{readonly}
+				onchange={oncontent} />
 		{/key}
 	</div>
 </aside>

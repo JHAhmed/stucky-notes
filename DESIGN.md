@@ -61,15 +61,15 @@ colors-dark:
 
 note-colors:
   yellow: { paper: '#fde68a', paper-dark: '#4b3b10' }
-  mint: { paper: '#bbf7d0', paper-dark: '#183528' }
-  sky: { paper: '#bae6fd', paper-dark: '#16303f' }
-  pink: { paper: '#fbcfe8', paper-dark: '#3d1f30' }
-  lilac: { paper: '#ddd6fe', paper-dark: '#29243f' }
-  peach: { paper: '#fed7aa', paper-dark: '#3d2818' }
+  mint: { paper: '#bbf7d0', paper-dark: '#14462e' }
+  sky: { paper: '#bae6fd', paper-dark: '#10425d' }
+  pink: { paper: '#fbcfe8', paper-dark: '#59273f' }
+  lilac: { paper: '#ddd6fe', paper-dark: '#3c3160' }
+  peach: { paper: '#fed7aa', paper-dark: '#5f2c1a' }
   note-ink: '#2a2516'
   note-ink-dark: '#f1ece0'
-  note-header: 'rgba(0,0,0,0.05)'
-  note-header-dark: 'rgba(0,0,0,0.16)'
+  note-header: 'rgba(0,0,0,0.08)'
+  note-header-dark: 'rgba(0,0,0,0.2)'
 
 typography:
   wordmark-sm:
@@ -320,13 +320,13 @@ components:
   note-header:
     backgroundColor: '{note-colors.note-header}'
     textColor: '{note-colors.note-ink}'
-    height: 22px
+    height: 20px
     padding: 0 2px
   note-header-button:
     backgroundColor: transparent
     textColor: '{note-colors.note-ink}'
     rounded: '{rounded.xs}'
-    size: 18px
+    size: 20px
   checklist-item:
     textColor: '{note-colors.note-ink}'
     typography: '{typography.note-body}'
@@ -416,6 +416,12 @@ The structure is **Porcelain**: a grey window base (`{colors.canvas}`) with the 
 - **Success** (`{colors.success}`): rare confirmations such as "Backup saved". Text and icon only.
 - Semantic colours don't count as accents.
 
+### Selection
+
+- **Chrome:** selected text sits on `{colors.accent}` at 35% in light and 30% in dark (ink on it is 15.6:1 and 8.0:1). Not the browser's blue.
+- **Notes:** note ink at 18% in light and 22% in dark (`selection-note` on the note's paper), so a selection never looks like another app's UI on coloured paper.
+- In forced colours, the system Highlight and HighlightText.
+
 ## Typography
 
 ### Families
@@ -493,7 +499,13 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | Hide note, discard new keys     | `multiply`                       |
 | More actions                    | `dots-horizontal`                |
 | Note colour                     | `color-swatch`                   |
-| Hotkey                          | `keyboard`                       |
+| Hotkey, all shortcuts           | `keyboard`                       |
+| New note shortcut (Settings)    | `file-plus`                      |
+| Version and updates             | `information-circle`             |
+| Update ready (sidebar rail)     | `refresh`                        |
+| What's new                      | `stars-c`                        |
+| Report a problem                | `message-info-round`             |
+| Up / Down keys in `kbd`         | `arrow-up` / `arrow-down`        |
 | Start with Windows              | `clock`                          |
 | Keep notes on screen with Win+D | `laptop`                         |
 | Theme                           | `sun` / `moon`                   |
@@ -508,13 +520,14 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 - Base unit 4px. Tokens: `{spacing.xxs}` 4 · `{spacing.xs}` 8 · `{spacing.sm}` 12 · `{spacing.md}` 16 · `{spacing.lg}` 24 · `{spacing.xl}` 32 · `{spacing.xxl}` 48 · `{spacing.section}` 96.
 - Lay out siblings with flex or grid and `gap`, not per-element margins.
+- In the build, Tailwind's spacing unit is set to 4px (`--spacing: 4px` in layout.css), so `w-80` is 320px. It isn't the default `0.25rem`, because the app's 13px root would make that 3.25px.
 
 ### App windows
 
 - **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a view inside the Dashboard (the sidebar's Settings item, or Settings in the tray menu), in place of the content card and pane. A single scrolling column on `{colors.canvas}` with the `{typography.title}` "Settings" on top and `settings-group` cards 24px apart, each preceded by a `{typography.label}` group label. Max width 560px. Groups: Appearance, New notes, General, Backup.
-- **Welcome window**: 440 × 480, not resizable, with the native frame tinted like the Dashboard. A centred column: `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch` (off), and one large primary button, "Get started", which closes it. The sample note opens 16px to its right (left if there's no room), level with its top.
+- **Welcome window**: 440 × 480, not resizable, with the native frame tinted like the Dashboard. A centred column: `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch` (off) labelled "Start with Windows" with the caption "Your notes come back after a restart", then two large buttons: "Open Dashboard" (secondary) and "Get started" (primary, focused), which focuses the sample note. Both close the window. The copy sends people to the Start menu, not the tray icon, which Windows 11 hides at first. Close is the only caption button. The sample note, a six-line checklist, opens at 260 × 360 of paper (taller than a new note, so all of it shows) 16px to its right (left if there's no room), level with its top.
 - The Dashboard (Settings included) uses the **native Windows frame**: Windows draws the title bar, the caption buttons and the 8px window corners, and follows the app theme for light or dark. The title bar is tinted to `{colors.canvas}` with `{colors.ink}` text for the theme, so it blends into the window. Note windows are frameless (see below).
 
 ### Landing page
@@ -590,23 +603,27 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Dashboard
 
-- **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, the view's segmented filter.
+- **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
 - **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
-- **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A `{colors.hairline-strong}` ring keeps them visible.
+- **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
 - **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
 - **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
 - **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
 - **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
+- **Loading**: never show an empty state before the first load is in, or Notes before a view the tray asked for. Nothing for the first 150ms, then three skeleton rows (a swatch and a bar in `{colors.fill}`, no shimmer) until the notes arrive. The window paints `{colors.canvas}` before the page loads, so dark mode never flashes white.
 
 ### Settings
 
-- **`settings-group`**: a card holding rows divided by hairlines.
+- **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
 - **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link ("Exported 12 notes · Show folder"), or in `{colors.danger}` for an error.
 
 ### Popovers, menus and dialogs
 
 - **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills.
+- **`toast`**: floating level, `{rounded.lg}`, 44px tall, at the bottom centre of the `content-card`, 16px up. One `{typography.body}` sentence and one secondary button ("Moved to Trash" · Undo). It stays 3s, waits while the pointer or focus is on it, and Ctrl+Z (outside a text field) presses its button. A polite live region that is always on the page announces it. Motion as popovers: 160ms fade plus 4px rise in, 100ms fade out; fade only under reduced motion. One at a time: a new one replaces the last.
+- **Shortcuts dialog**: a 480px `dialog` listing every shortcut by place (Anywhere, In a note, In a checklist, Dashboard), keys as `kbd`, one Done button. Ctrl+/ in the Dashboard opens it.
+- **App scrollbar** (`scrollbar-app`): the Dashboard's own scrollers (Settings, the note list, the shortcuts dialog). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` and 6px on hover. No arrows, no track. CanvasText in forced colours.
 - **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the confirm action last: `button-danger` when it can't be undone, `button-primary` otherwise (Restore).
 
 ### Landing page
@@ -628,13 +645,13 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 | Colour           | Light paper | Dark paper |
 | ---------------- | ----------- | ---------- |
 | Yellow (default) | #fde68a     | #4b3b10    |
-| Mint             | #bbf7d0     | #183528    |
-| Sky              | #bae6fd     | #16303f    |
-| Pink             | #fbcfe8     | #3d1f30    |
-| Lilac            | #ddd6fe     | #29243f    |
-| Peach            | #fed7aa     | #3d2818    |
+| Mint             | #bbf7d0     | #14462e    |
+| Sky              | #bae6fd     | #10425d    |
+| Pink             | #fbcfe8     | #59273f    |
+| Lilac            | #ddd6fe     | #3c3160    |
+| Peach            | #fed7aa     | #5f2c1a    |
 
-- Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is at least 9:1 (dark yellow is the lowest, 9.2:1; it was lifted from an olive #3a3218 on 2026-11-28).
+- Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is at least 9:1 (dark yellow is the lowest, 9.2:1; it was lifted from an olive #3a3218 on 2026-11-28). The other dark papers were lifted on 2026-11-29 so they stay apart from each other: the closest pair is now ΔE 6.0 (OKLab × 100), the mean 10.9.
 - Note colours are separate from the interface accent. Never use marigold `{colors.accent}` as a note colour, and never use a note colour in the chrome.
 - Secondary text inside a note (sub-task text, the checked state) is note ink at 60% opacity, not a grey token.
 
@@ -647,9 +664,10 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Header
 
-- **`note-header`**: 22px, also the drag region. A faint black wash over the paper (`{note-colors.note-header}`, 5%; `note-header-dark`, 16%) marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the colour button (`color-swatch`), the layer pin, the `dots-horizontal` menu (Move to Trash) and hide (`multiply`). 2px padding at both ends.
+- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the colour button (`color-swatch`), the layer pin, the `dots-horizontal` menu (Move to Trash) and hide (`multiply`). 2px padding at both ends.
 - **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
-- **`note-header-button`**: 18px square, 14px icon, note ink at 55% opacity at rest, 100% with an 8% note-ink fill on hover.
+- **`note-header-button`**: 20px square, 14px icon, note ink at 65% opacity at rest; on hover 100%, on a chip of 8% note ink (12% pressed). Buttons sit 4px apart, so their centres are 24px apart, which meets WCAG 2.5.8 by spacing.
+- **Move to Trash** closes the window at once. The Trash is the undo: the note can be restored from the Dashboard.
 - The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
 - Delete lives in the `dots-horizontal` menu or the Dashboard, never as a one-click header button. Hide (`multiply`) is safe because hidden notes stay in the Dashboard.
 
@@ -661,12 +679,13 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Sub-tasks**: one level only, indented 24px.
 - **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
-- **Scrollbar**: 6px wide with a 4px rounded thumb in `{note-colors.note-header}`, turning note ink at 20% on hover or drag. No arrows, no track.
+- **Scrollbar**: 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
+- **Overflow fade**: while the body has more below, its bottom 16px fades out (`scroll-fade` in layout.css, a scroll timeline, no script). It goes in the last 32px of scrolling and isn't there when the note fits.
 - Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app.
 
 ### Customisation
 
-- **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, the current one ringed in note ink with a `check` on top. Each swatch has its colour name as its label.
+- **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
 - **Layer mode**: the header pin toggles it; the default for new notes is set in Settings, with the default colour.
 - **Kind**: the header toggle switches between Text and Checklist.
 - **Text size**: one setting for all notes (see Body).
@@ -736,4 +755,4 @@ Tap targets on the landing page are at least 40px tall.
 ## Known gaps
 
 - Form validation and error states for inputs aren't designed yet. Start from `{colors.danger}` text under the field and a danger-coloured border.
-- Toasts and inline notifications aren't designed yet.
+- Inline notifications other than the toast aren't designed yet.

@@ -48,6 +48,28 @@ export function convertContent(content: string, from: NoteKind, to: NoteKind): s
 	return serializeRows(rows, to);
 }
 
+/** The last kind switch, so switching straight back can undo it. */
+export type KindSwitch = { id: string; from: NoteKind; before: string; after: string };
+
+/**
+ * The text/checklist toggle. Converting loses ticks (to text) and blank lines
+ * (to checklist), so the content from before the switch is kept: switch back
+ * without editing in between and you get it back exactly.
+ */
+export function switchKind(
+	id: string,
+	content: string,
+	kind: NoteKind,
+	last: KindSwitch | null
+): { kind: NoteKind; content: string; last: KindSwitch | null } {
+	const to: NoteKind = kind === 'text' ? 'checklist' : 'text';
+	if (last && last.id === id && last.from === to && last.after === content) {
+		return { kind: to, content: last.before, last: null };
+	}
+	const after = convertContent(content, kind, to);
+	return { kind: to, content: after, last: { id, from: kind, before: content, after } };
+}
+
 /** Indexes of the sub-tasks directly under row i. */
 function childIndexes(rows: Row[], i: number): number[] {
 	const children: number[] = [];
@@ -127,6 +149,52 @@ export function indentRow(rows: Row[], i: number, offset: number): Edit | null {
 	const hasSubTasks = rows[i + 1]?.indent === 1;
 	if (i === 0 || row.indent === 1 || hasSubTasks) return null;
 	return { rows: replaceRow(rows, i, { ...row, indent: 1 }), focus: { id: row.id, offset } };
+}
+
+/**
+ * Alt+Up (-1) or Alt+Down (1): moves row i, keeping the caret where it is. A
+ * top-level row moves with its sub-tasks, past the whole block above or below.
+ * A sub-task moves one line, and may land under another parent; it never
+ * becomes row 0. Ticks never change, so moving back restores the list exactly.
+ */
+export function moveRow(rows: Row[], i: number, direction: -1 | 1, offset: number): Edit | null {
+	const row = rows[i];
+	const focus = { id: row.id, offset };
+	if (row.indent === 1) {
+		const j = i + direction;
+		if (j <= 0 || j >= rows.length) return null;
+		const next = rows.slice();
+		[next[i], next[j]] = [next[j], next[i]];
+		return { rows: next, focus };
+	}
+	// This block is rows[i..end).
+	const end = i + 1 + childIndexes(rows, i).length;
+	if (direction === -1) {
+		if (i === 0) return null;
+		// Where the block above starts. Sub-items at the very top with no parent
+		// (a text note whose first lines are indented) count as one block.
+		const above = Math.max(parentIndex(rows, i), 0);
+		return {
+			rows: [
+				...rows.slice(0, above),
+				...rows.slice(i, end),
+				...rows.slice(above, i),
+				...rows.slice(end)
+			],
+			focus
+		};
+	}
+	if (end >= rows.length) return null;
+	const belowEnd = end + 1 + childIndexes(rows, end).length;
+	return {
+		rows: [
+			...rows.slice(0, i),
+			...rows.slice(end, belowEnd),
+			...rows.slice(i, end),
+			...rows.slice(belowEnd)
+		],
+		focus
+	};
 }
 
 export function outdentRow(rows: Row[], i: number, offset: number): Edit | null {

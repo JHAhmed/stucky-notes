@@ -94,4 +94,18 @@ describe('debounce', () => {
 		vi.advanceTimersByTime(400);
 		expect(fn).not.toHaveBeenCalled();
 	});
+
+	it('pending says whether a call is waiting', () => {
+		vi.useFakeTimers();
+		const later = debounce(() => {}, 400);
+
+		expect(later.pending()).toBe(false);
+		later();
+		expect(later.pending()).toBe(true);
+		vi.advanceTimersByTime(400);
+		expect(later.pending()).toBe(false);
+		later();
+		later.flush();
+		expect(later.pending()).toBe(false);
+	});
 });

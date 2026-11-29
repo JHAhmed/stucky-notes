@@ -11,16 +11,19 @@
 	let { label, type = 'button', class: className, children, ...rest }: Props = $props();
 </script>
 
-<!-- DESIGN.md note-header-button: 18px, note ink at 55%, full ink plus an 8% ink
-     fill on hover. -->
+<!-- DESIGN.md note-header-button: 20px with a 14px icon, note ink at 65%; hover
+     shows full ink on a chip of 8% ink. Buttons sit 4px apart, so their centres
+     are 24px apart (WCAG 2.5.8's spacing rule). The chip is ::before, behind
+     the icon (isolate keeps it inside the button). -->
 <button
 	{type}
 	aria-label={label}
 	title={label}
 	class={[
-		'grid size-4.5 place-items-center rounded-xs text-note-ink/55',
-		'transition duration-120 ease-out',
-		'hover:bg-note-ink/8 hover:text-note-ink active:bg-note-ink/12',
+		'relative isolate grid size-5 place-items-center text-note-ink/65',
+		'transition duration-120 ease-out hover:text-note-ink',
+		'before:absolute before:inset-0 before:-z-10 before:rounded-xs before:transition before:duration-120 before:ease-out',
+		'hover:before:bg-note-ink/8 active:before:bg-note-ink/12',
 		className
 	]}
 	{...rest}>

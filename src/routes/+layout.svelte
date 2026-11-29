@@ -5,6 +5,7 @@
 	import '@fontsource/boldonse';
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import { invoke } from '@tauri-apps/api/core';
 	import { applyAppearance } from '#lib/appearance.ts';
 	import { loadSettings, onSettingsChanged } from '#lib/settings.ts';
 	import type { LayoutProps } from './$types';
@@ -18,6 +19,24 @@
 		const stop = onSettingsChanged((changes) => applyAppearance(changes));
 		return () => void stop.then((unlisten) => unlisten());
 	});
+
+	// Errors nobody caught, such as a save that failed, go to the log file so
+	// a bug report from an installed copy has them.
+	function report(reason: unknown) {
+		const message =
+			reason instanceof Error ? `${reason.message}\n${reason.stack ?? ''}` : String(reason);
+		invoke('report_error', { message }).catch(() => {});
+	}
+
+	function onRejection(event: PromiseRejectionEvent) {
+		report(event.reason as unknown);
+	}
 </script>
+
+<svelte:window
+	onunhandledrejection={onRejection}
+	onerror={(event) => {
+		if (event instanceof ErrorEvent) report(event.error ?? event.message);
+	}} />
 
 {@render children()}

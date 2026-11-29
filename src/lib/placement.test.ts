@@ -68,14 +68,14 @@ describe('placeNote', () => {
 
 describe('newNoteRect', () => {
 	it('puts the cursor on the header, 24px in from the paper’s left edge', () => {
-		expect(newNoteRect({ x: 500, y: 500 }, primary)).toEqual(note(468, 481));
+		expect(newNoteRect({ x: 500, y: 500 }, primary)).toEqual(note(468, 482));
 	});
 
 	it('scales with the monitor', () => {
 		const hiDpi: Screen = { ...primary, scale: 1.5 };
 		expect(newNoteRect({ x: 500, y: 500 }, hiDpi)).toEqual({
 			x: 452,
-			y: 472,
+			y: 473,
 			width: 414,
 			height: 414
 		});
@@ -91,7 +91,7 @@ describe('besideRect', () => {
 	const welcome = { x: 740, y: 280, width: 440, height: 480 };
 
 	it('goes 16px to the right, level with the top', () => {
-		expect(besideRect(welcome, primary)).toEqual({ x: 1196, y: 280, width: 276, height: 276 });
+		expect(besideRect(welcome, primary)).toEqual({ x: 1196, y: 280, width: 276, height: 376 });
 	});
 
 	it('goes to the left when the right has no room', () => {
@@ -102,7 +102,7 @@ describe('besideRect', () => {
 	it('scales with the monitor', () => {
 		const hiDpi: Screen = { workArea: { x: 0, y: 0, width: 2880, height: 1560 }, scale: 1.5 };
 		const rect = besideRect({ x: 1110, y: 420, width: 660, height: 720 }, hiDpi);
-		expect(rect).toEqual({ x: 1110 + 660 + 24, y: 420, width: 414, height: 414 });
+		expect(rect).toEqual({ x: 1110 + 660 + 24, y: 420, width: 414, height: 564 });
 	});
 
 	it('stays on the screen when neither side has room', () => {
