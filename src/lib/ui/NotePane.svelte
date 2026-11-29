@@ -1,6 +1,7 @@
 <script lang="ts">
 	import RowEditor from '../editor/RowEditor.svelte';
 	import type { Caret, EditorHandle } from '../editor/handle';
+	import { historyFor, type Snapshot } from '../editor/history';
 	import type { Note, NoteColor } from '../notes';
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
@@ -14,17 +15,37 @@
 		revision: number;
 		readonly: boolean;
 		oncontent: (content: string) => void;
+		/** Undo or redo picked a step: load its content and kind. */
+		onrestore: (snapshot: Snapshot) => void;
 		ontogglekind: () => void;
 		onpickcolor: (color: NoteColor) => void;
 		onclose: () => void;
 	};
 
-	let { note, revision, readonly, oncontent, ontogglekind, onpickcolor, onclose }: Props = $props();
+	let {
+		note,
+		revision,
+		readonly,
+		oncontent,
+		onrestore,
+		ontogglekind,
+		onpickcolor,
+		onclose
+	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
 
 	// For the page, to keep the caret when it remounts the editor.
 	export const caret = () => editor?.caret() ?? null;
 	export const placeCaret = (at: Caret) => editor?.placeCaret(at);
+
+	// Ctrl+Z in the pane's header (after a kind switch) undoes in the note, if
+	// there's anything to undo; otherwise the Dashboard may use the key.
+	function onkeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || !event.ctrlKey || event.altKey || readonly) return;
+		if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
+		const redo = event.code === 'KeyY' || event.shiftKey;
+		if (redo ? editor?.redo() : editor?.undo()) event.preventDefault();
+	}
 
 	// A press on the paper outside the text puts the caret in the nearest row.
 	function onPaperMousedown(event: MouseEvent) {
@@ -37,8 +58,10 @@
 
 <!-- DESIGN.md note-editor-pane: a paper surface like a note window, 320px,
      with no drag region, pin or hide. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside
 	aria-label="Note"
+	{onkeydown}
 	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note selection-note"
 	style:--paper="var(--paper-{note.color})">
 	<header class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
@@ -75,7 +98,9 @@
 				kind={note.kind}
 				content={note.content}
 				{readonly}
-				onchange={oncontent} />
+				onchange={oncontent}
+				history={readonly ? undefined : historyFor(note.id)}
+				{onrestore} />
 		{/key}
 	</div>
 </aside>

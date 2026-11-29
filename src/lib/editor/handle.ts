@@ -12,7 +12,14 @@ export type CaretKeeper = {
 	placeCaret(at: Caret): void;
 };
 
-export type EditorHandle = CaretKeeper & {
-	/** Puts the caret in the row nearest a point on the paper. */
-	focusNear(x: number, y: number): void;
+/** Undo and redo from outside the text. False when there's no step to go to. */
+export type Undoer = {
+	undo(): boolean;
+	redo(): boolean;
 };
+
+export type EditorHandle = CaretKeeper &
+	Undoer & {
+		/** Puts the caret in the row nearest a point on the paper. */
+		focusNear(x: number, y: number): void;
+	};

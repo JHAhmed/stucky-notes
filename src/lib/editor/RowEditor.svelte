@@ -5,6 +5,7 @@
 	import { findLinks, linkAt, type Link } from '../links';
 	import type { NoteKind } from '../notes';
 	import type { Caret } from './handle';
+	import type { Change, NoteHistory, Snapshot } from './history';
 	import {
 		cutRow,
 		indentRow,
@@ -29,15 +30,29 @@
 		onchange: (content: string) => void;
 		/** Escape in the text. Without it, Escape is left to the page. */
 		onescape?: () => void;
+		/** The note's undo steps. Without it, the editor has no undo. */
+		history?: NoteHistory;
+		/** Undo or redo picked a step: load it, as if the note had been reloaded. */
+		onrestore?: (snapshot: Snapshot) => void;
 	};
 
-	let { kind, content, readonly = false, onchange, onescape }: Props = $props();
+	let { kind, content, readonly = false, onchange, onescape, history, onrestore }: Props = $props();
 
 	// The editor owns its rows from here on. The parent remounts it to load
 	// other content, so reading the props once (untracked) is intended.
 	const initial = untrack(() => parseRows(content, kind));
 	let rows: Row[] = $state(initial);
 	let lastSent = untrack(() => serializeRows(initial, kind));
+	// What's loaded now. If another window changed the note, its old steps go.
+	untrack(() => history?.loaded({ content, kind }));
+	// What the next change will be, noted just before it happens (keydown,
+	// beforeinput, paste, a tick), with the caret from before it.
+	let pending: {
+		caret: Caret | null;
+		type: Change['type'];
+		row: number;
+		boundary?: boolean;
+	} | null = null;
 	const checklist = $derived(kind === 'checklist');
 	const readonlyRow = 'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap';
 	let list: HTMLElement | undefined = $state();
@@ -47,10 +62,43 @@
 		const next = serializeRows(rows, kind);
 		paintLinks();
 		if (next !== lastSent) {
+			const before = lastSent;
 			lastSent = next;
+			untrack(() => remember(before, next));
 			onchange(next);
 		}
 	});
+
+	/** Records the step from before a change, so Ctrl+Z can go back to it. */
+	function remember(before: string, after: string) {
+		const change = pending ?? { caret: null, type: 'edit' as const, row: -1 };
+		pending = null;
+		history?.record(
+			{ content: before, kind, caret: change.caret },
+			{ content: after, kind },
+			{ type: change.type, row: change.row, boundary: change.boundary, at: Date.now() }
+		);
+	}
+
+	/** Undo (or redo) to the next step, which the page loads. */
+	function step(redo: boolean, here: Caret | null): boolean {
+		if (!history || !onrestore) return false;
+		const now = { content: lastSent, kind, caret: here };
+		const target = redo ? history.redo(now) : history.undo(now);
+		if (!target) return false;
+		// A step without a caret (a tick by mouse) puts it back where you are.
+		onrestore({ ...target, caret: target.caret ?? here ?? { index: 0, offset: 0 } });
+		return true;
+	}
+
+	/** Ctrl+Z from outside the text, such as the header. False if there's nothing to undo. */
+	export function undo(): boolean {
+		return step(false, caret());
+	}
+
+	export function redo(): boolean {
+		return step(true, caret());
+	}
 
 	/** Character offsets of the selection inside a row's span. */
 	function selectionIn(span: HTMLElement): [number, number] {
@@ -152,6 +200,16 @@
 		const [start, end] = selectionIn(span);
 		const collapsed = start === end;
 
+		// Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z: ours, never WebView2's, which acts on
+		// the DOM behind the rows' backs. event.code, so any layout works.
+		if (history && event.ctrlKey && !event.altKey && ['KeyZ', 'KeyY'].includes(event.code)) {
+			event.preventDefault();
+			step(event.code === 'KeyY' || event.shiftKey, { index: i, offset: start });
+			return;
+		}
+		// Anything this key changes is an edit; typing says otherwise in beforeinput.
+		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
+
 		if (event.key === 'Escape' && onescape) {
 			// Out of the text to the note's header. Tab can't do it: it indents.
 			event.preventDefault();
@@ -222,7 +280,31 @@
 		event.preventDefault();
 		const text = event.clipboardData?.getData('text/plain') ?? '';
 		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
+		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
 		void apply(insertText(rows, i, start, end, text));
+	}
+
+	// Typing and deleting inside a line, before the browser changes it.
+	function onbeforeinput(event: InputEvent, i: number) {
+		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
+		if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+			// The browser's own undo (a menu, not the keys, which keydown takes).
+			event.preventDefault();
+			step(event.inputType === 'historyRedo', { index: i, offset: start });
+			return;
+		}
+		// Typed letters group into words, and deletes into runs. Typing over a
+		// selection, or anything else (a drop, a spelling fix), is a step of its own.
+		const typed = ['insertText', 'insertCompositionText'].includes(event.inputType);
+		const deleted = event.inputType.startsWith('delete');
+		const type = start !== end ? 'edit' : typed ? 'insert' : deleted ? 'delete' : 'edit';
+		const boundary = type === 'insert' && /\s/.test(event.data ?? '');
+		pending = { caret: { index: i, offset: start }, type, row: i, boundary };
+	}
+
+	function toggle(i: number) {
+		pending = { caret: caret(), type: 'edit', row: i };
+		rows = toggleRow(rows, i);
 	}
 
 	// Links: the CSS Custom Highlight API underlines character ranges without
@@ -320,7 +402,7 @@
 						'mt-[calc((1.5em-var(--spacing)*4)/2)] grid size-4 shrink-0 place-items-center rounded-xs border-[1.5px] border-note-ink',
 						row.done && 'bg-note-ink'
 					]}
-					onclick={() => (rows = toggleRow(rows, i))}>
+					onclick={() => toggle(i)}>
 					{#if row.done}<CheckIcon class="size-3 text-(--paper)" />{/if}
 				</button>
 			{/if}
@@ -350,6 +432,7 @@
 					]}
 					onkeydown={(event) => onkeydown(event, i)}
 					onpaste={(event) => onpaste(event, i)}
+					onbeforeinput={(event) => onbeforeinput(event, i)}
 					onmousemove={(event) => onmousemove(event, row)}
 					onmouseleave={() => CSS.highlights.delete('note-link-hover')}
 					onclick={(event) => onclick(event, row)}></span>

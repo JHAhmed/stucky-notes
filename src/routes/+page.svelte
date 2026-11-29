@@ -36,6 +36,7 @@
 		type Settings
 	} from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import { installUpdate, onUpdateStatus, updateStatus, type UpdateStatus } from '#lib/updates.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -177,6 +178,11 @@
 	async function toggleKind() {
 		if (!selected) return;
 		const next = switchKind(selected.id, selected.content, selected.kind, lastSwitch);
+		historyFor(selected.id).record(
+			{ content: selected.content, kind: selected.kind, caret: pane?.caret() ?? null },
+			next,
+			{ type: 'edit', row: -1, at: Date.now() }
+		);
 		lastSwitch = next.last;
 		selected.content = next.content;
 		selected.kind = next.kind;
@@ -185,6 +191,27 @@
 		saveContent.cancel();
 		draft = null;
 		await persist(selected.id, { kind: next.kind, content: next.content });
+	}
+
+	// Undo or redo in the pane: load the step, then put the caret back.
+	async function restoreStep(snapshot: Snapshot) {
+		if (!selected) return;
+		const { id } = selected;
+		const kindChanged = snapshot.kind !== selected.kind;
+		selected.content = snapshot.content;
+		selected.kind = snapshot.kind;
+		lastSwitch = null;
+		revision += 1;
+		if (kindChanged) {
+			saveContent.cancel();
+			draft = null;
+			void persist(id, { kind: snapshot.kind, content: snapshot.content });
+		} else {
+			draft = { id, content: snapshot.content };
+			saveContent();
+		}
+		await tick();
+		if (snapshot.caret) pane?.placeCaret(snapshot.caret);
 	}
 
 	// Another window saved: remount the pane's editor with the new content,
@@ -275,8 +302,14 @@
 		} else if (ctrlOnly && event.code === 'KeyN') {
 			event.preventDefault();
 			void invoke('create_note');
-		} else if (ctrlOnly && event.code === 'KeyZ' && trashed && !isTextField(event.target)) {
-			// Ctrl+Z in the pane or search undoes typing, not the Trash.
+		} else if (
+			ctrlOnly &&
+			event.code === 'KeyZ' &&
+			trashed &&
+			!event.defaultPrevented &&
+			!isTextField(event.target)
+		) {
+			// Ctrl+Z in the pane or search undoes there, not the Trash.
 			event.preventDefault();
 			void undoTrash();
 		} else if (ctrlOnly && event.code === 'Slash') {
@@ -434,6 +467,7 @@
 					{revision}
 					readonly={view === 'trash'}
 					oncontent={contentChanged}
+					onrestore={(snapshot: Snapshot) => void restoreStep(snapshot)}
 					ontogglekind={() => void toggleKind()}
 					onpickcolor={(color: NoteColor) => void pickColor(color)}
 					onclose={closePane} />

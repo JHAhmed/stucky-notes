@@ -33,6 +33,7 @@
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
+	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
@@ -61,6 +62,8 @@
 	let editor: EditorHandle | undefined = $state();
 	// The last text/checklist switch, so switching straight back restores it.
 	let lastSwitch: KindSwitch | null = null;
+	// This note's undo steps, for as long as the window is open.
+	const history = $derived(historyFor(params.id));
 	// Where the caret was when Escape took you to the header, to go back to.
 	let leftAt: Range | null = null;
 	// Both header button groups fade together.
@@ -240,12 +243,45 @@
 	async function toggleKind() {
 		if (!note) return;
 		const next = switchKind(note.id, note.content, note.kind, lastSwitch);
+		history.record(
+			{ content: note.content, kind: note.kind, caret: editor?.caret() ?? null },
+			next,
+			{ type: 'edit', row: -1, at: Date.now() }
+		);
 		lastSwitch = next.last;
 		note.content = next.content;
 		note.kind = next.kind;
 		revision += 1;
 		saveContent.cancel();
 		await persist({ kind: next.kind, content: next.content });
+	}
+
+	// Undo or redo: load the step's content (and kind), then put the caret back.
+	async function restore(snapshot: Snapshot) {
+		if (!note) return;
+		const kindChanged = snapshot.kind !== note.kind;
+		note.content = snapshot.content;
+		note.kind = snapshot.kind;
+		lastSwitch = null;
+		revision += 1;
+		if (kindChanged) {
+			saveContent.cancel();
+			void persist({ kind: snapshot.kind, content: snapshot.content });
+		} else {
+			saveContent();
+		}
+		await tick();
+		if (snapshot.caret) editor?.placeCaret(snapshot.caret);
+	}
+
+	// Ctrl+Z outside the text (the header, after a kind switch). The text
+	// handles its own and marks the event, so it isn't done twice.
+	function onkeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || !event.ctrlKey || event.altKey) return;
+		if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
+		event.preventDefault();
+		if (event.code === 'KeyY' || event.shiftKey) editor?.redo();
+		else editor?.undo();
 	}
 
 	async function pickColor(color: NoteColor) {
@@ -318,6 +354,8 @@
 	});
 </script>
 
+<svelte:window {onkeydown} />
+
 <div class="group h-screen p-2">
 	{#if note}
 		<!-- Settings' note opacity fades the whole note; it turns solid while the
@@ -378,7 +416,9 @@
 						kind={note.kind}
 						content={note.content}
 						onchange={contentChanged}
-						onescape={toHeader} />
+						onescape={toHeader}
+						{history}
+						onrestore={(snapshot: Snapshot) => void restore(snapshot)} />
 				{/key}
 			</div>
 		</article>
