@@ -2,11 +2,14 @@
 
 Audited 29 November 2026 against commit `96970f6` (Version 1.0.0).
 
+**Before acting on any finding, or running a new audit pass, read [DECISIONS.md](DECISIONS.md).** It records what has shipped since and where the owner overrode a recommendation.
+
 | File                                                         | What's in it                                                                                    | IDs        |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------- |
 | [01-design-and-ux.md](01-design-and-ux.md)                   | Design, UI/UX and interactions: 50 findings, measured contrast, a copy review                   | D-xx       |
 | [02-code-and-bugs.md](02-code-and-bugs.md)                   | Code, logic and bugs: 28 findings and 12 nits, plus tooling results and test gaps               | C-xx, N-xx |
 | [03-qol-polish-and-roadmap.md](03-qol-polish-and-roadmap.md) | QoL and polish: before 1.0, soon after, later, what not to do, and a Win+D regression checklist | Q-xx       |
+| [DECISIONS.md](DECISIONS.md)                                 | The owner's decisions on the findings, and what shipped since                                   |            |
 | [04-thoughts-open-active.md](04-thoughts-open-active.md)     | The four THOUGHTS.md "Open, Active" items, worked out down to the code                          |            |
 | [research/competitors.md](research/competitors.md)           | What 15 other apps do (sticky-notes apps, to-do apps, quick-capture tools), with sources        | _R §n_     |
 | [screenshots/](screenshots/)                                 | 21 captures of the running app, light and dark                                                  |            |

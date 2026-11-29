@@ -100,15 +100,11 @@
 			</IconButton>
 		{:else if ready}
 			<!-- A downloaded update, so it doesn't wait for a Quit you may never do. -->
-			<div class="flex items-center gap-1.5 px-2.5 type-caption text-ink-muted">
-				<RefreshIcon class="size-3.5 shrink-0" />
-				<span class="flex-1">Version {ready} is ready</span>
-				<button
-					type="button"
-					class="text-accent-ink underline underline-offset-2"
-					onclick={onupdate}>
-					Restart
-				</button>
+			<div class="flex flex-col gap-1.5">
+				<p class="px-2.5 type-caption text-ink-muted">Version {ready} is ready</p>
+				<Button onclick={onupdate}>
+					<RefreshIcon class="size-4" /> Restart to update
+				</Button>
 			</div>
 		{/if}
 		{#if collapsed}
