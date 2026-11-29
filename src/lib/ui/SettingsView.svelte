@@ -23,6 +23,7 @@
 	import ColorSwatchIcon from '~icons/mage/color-swatch';
 	import EyeIcon from '~icons/mage/eye';
 	import KeyboardIcon from '~icons/mage/keyboard';
+	import LaptopIcon from '~icons/mage/laptop';
 	import MoonIcon from '~icons/mage/moon';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import StackIcon from '~icons/mage/stack';
@@ -162,6 +163,15 @@
 					checked={startWithWindows ?? false}
 					disabled={startWithWindows === null}
 					onchange={(on: boolean) => void changeStartWithWindows(on)} />
+			</SettingsRow>
+			<SettingsRow
+				icon={LaptopIcon}
+				name="Keep notes on screen with Win+D"
+				description="Show desktop hides your apps, not your notes">
+				<Switch
+					label="Keep notes on screen with Win+D"
+					checked={settings.surviveShowDesktop}
+					onchange={(on: boolean) => onchange('surviveShowDesktop', on)} />
 			</SettingsRow>
 		</SettingsGroup>
 

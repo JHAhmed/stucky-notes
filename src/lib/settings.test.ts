@@ -28,6 +28,12 @@ describe('readSettings', () => {
 		expect(readSettings({ hotkey: '' }).hotkey).toBe('Ctrl+Alt+KeyN');
 	});
 
+	it('keeps notes up through Win+D unless turned off', () => {
+		expect(readSettings({}).surviveShowDesktop).toBe(true);
+		expect(readSettings({ surviveShowDesktop: false }).surviveShowDesktop).toBe(false);
+		expect(readSettings({ surviveShowDesktop: 0 }).surviveShowDesktop).toBe(true);
+	});
+
 	it('keeps welcomed only when it is a boolean', () => {
 		expect(readSettings({}).welcomed).toBe(false);
 		expect(readSettings({ welcomed: true }).welcomed).toBe(true);

@@ -474,32 +474,33 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### Icon map
 
-| Meaning                        | MageIcon                         |
-| ------------------------------ | -------------------------------- |
-| Notes (nav), text note         | `note-text`                      |
-| Checklist note                 | `checklist-note`                 |
-| Trash (nav), move to Trash     | `trash`                          |
-| Empty Trash, delete forever    | `trash-2`                        |
-| Restore from Trash             | `reload-reverse`                 |
-| Settings                       | `settings`                       |
-| Search                         | `search`                         |
-| Visible / show, note opacity   | `eye`                            |
-| Hidden / hide                  | `eye-off`                        |
-| On top (active)                | `pin-fill`                       |
-| On top (inactive, note header) | `pin`                            |
-| On desktop                     | `stack`                          |
-| New note                       | `plus`                           |
-| Collapse / expand sidebar      | `layout-left`                    |
-| Hide note, discard new keys    | `multiply`                       |
-| More actions                   | `dots-horizontal`                |
-| Note colour                    | `color-swatch`                   |
-| Hotkey                         | `keyboard`                       |
-| Start with Windows             | `clock`                          |
-| Theme                          | `sun` / `moon`                   |
-| Export                         | `file-download`                  |
-| Import / restore backup        | `file-upload`                    |
-| Checked                        | `check`                          |
-| Disclosure                     | `chevron-down` / `chevron-right` |
+| Meaning                         | MageIcon                         |
+| ------------------------------- | -------------------------------- |
+| Notes (nav), text note          | `note-text`                      |
+| Checklist note                  | `checklist-note`                 |
+| Trash (nav), move to Trash      | `trash`                          |
+| Empty Trash, delete forever     | `trash-2`                        |
+| Restore from Trash              | `reload-reverse`                 |
+| Settings                        | `settings`                       |
+| Search                          | `search`                         |
+| Visible / show, note opacity    | `eye`                            |
+| Hidden / hide                   | `eye-off`                        |
+| On top (active)                 | `pin-fill`                       |
+| On top (inactive, note header)  | `pin`                            |
+| On desktop                      | `stack`                          |
+| New note                        | `plus`                           |
+| Collapse / expand sidebar       | `layout-left`                    |
+| Hide note, discard new keys     | `multiply`                       |
+| More actions                    | `dots-horizontal`                |
+| Note colour                     | `color-swatch`                   |
+| Hotkey                          | `keyboard`                       |
+| Start with Windows              | `clock`                          |
+| Keep notes on screen with Win+D | `laptop`                         |
+| Theme                           | `sun` / `moon`                   |
+| Export                          | `file-download`                  |
+| Import / restore backup         | `file-upload`                    |
+| Checked                         | `check`                          |
+| Disclosure                      | `chevron-down` / `chevron-right` |
 
 ## Layout
 

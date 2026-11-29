@@ -208,7 +208,11 @@ mod watcher {
           burst = BURST_TICKS;
         }
 
-        let now = icon_host().is_some_and(|host| is_behind(helper, host));
+        // Settings can turn it off; then the desktop never counts as raised.
+        let enabled = crate::settings::get(&app, "surviveShowDesktop")
+          .and_then(|value| value.as_bool())
+          .unwrap_or(true);
+        let now = enabled && icon_host().is_some_and(|host| is_behind(helper, host));
         if now != raised {
           raised = now;
           // Collect first, then move the windows without holding the lock.
