@@ -23,7 +23,8 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 | 6   | Releases            | A GitHub Action builds and publishes a release; installed builds update themselves                                                                                            | The updater plugin, update signing, CI builds                      |
 | 7   | Dashboard           | **Done.** Note list with search and filter, show/hide, editor side pane, Trash; native frame with a tinted title bar (Mica tried and dropped)                                 | Native window effects, window theme                                |
 | 8   | Settings and backup | **Done.** Settings view: theme, note text size, note opacity, hotkey, new-note colour and layer, start with Windows; Markdown export, JSON backup and restore (blur filed)    | Store, autostart and dialog plugins                                |
-| 9   | First run           | Welcome window, start-on-boot opt-in, sample note                                                                                                                             | Detecting first launch                                             |
+| 9   | First run           | **Done.** A welcome window with the hotkey and a start-with-Windows switch (off) on first launch, and a sample checklist note beside it                                       | Detecting first launch                                             |
+| 10  | 1.0                 | Polish (crate name and description, a double Dashboard open), the Win+D spike, then v1.0.0 is released and v1.0.1 tests the updater                                           | Release builds, the updater end to end                             |
 
 **Why this order:**
 
@@ -50,6 +51,17 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
 | Export and import formats                             | 8                             |
 | Where app updates are published                       | 6                             |
 | What happens on first launch                          | 9                             |
+
+## The road to 1.0 (decided 2026-11-29)
+
+- **Phase 1 ships as v1.0.0.** The author is the only user for now, so there are no friends' builds to keep working before then.
+- **Licence:** GPL-3.0 (`GPL-3.0-only`), in LICENSE, `package.json`, `Cargo.toml` and the bundle.
+- **Chunk 10, in order:**
+  1. Polish: `Cargo.toml` still says "A Tauri App", authors `["you"]` and crate name `app`; opening the Dashboard twice quickly logs "main window already exists".
+  2. The Win+D spike, last before release. Surviving Win+D matters most to the author, so it's tried before 1.0 instead of after it. Rainmeter-style, never WorkerW reparenting. See [Should desktop notes survive Win+D?](../../wayfinder/tickets/desktop-notes-survive-win-d.md) and docs/research/show-desktop.md. If it can't be done cleanly, 1.0 ships without it and the ticket says why.
+  3. Release: bump to 1.0.0, tag and push (with the author's go-ahead). The author publishes the draft release and installs it. Then 1.0.1 tests the updater from an installed build.
+  4. Chunk 6's docs once the update works: roadmap row 6, the updater-hosting and window-layers tickets, and DESIGN.md's layer line.
+- The old `v0.1.0` tag is still on GitHub. Its draft release was deleted.
 
 ## Open before the chunks that need them
 

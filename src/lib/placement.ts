@@ -103,3 +103,17 @@ export function newNoteRect(cursor: { x: number; y: number }, screen: Screen): R
 	};
 	return clampInto(rect, screen.workArea);
 }
+
+// The space between the welcome window and the sample note, in logical pixels.
+const GAP = 16;
+
+/** The sample note's window: beside the welcome window, right if it fits, else left, level with its top. */
+export function besideRect(anchor: Rect, screen: Screen): Rect {
+	const s = screen.scale;
+	const size = Math.round(NEW_WINDOW * s);
+	const gap = Math.round(GAP * s);
+	const area = screen.workArea;
+	const right = anchor.x + anchor.width + gap;
+	const x = right + size <= area.x + area.width ? right : anchor.x - gap - size;
+	return clampInto({ x, y: anchor.y, width: size, height: size }, area);
+}

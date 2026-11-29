@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReachable, newNoteRect, placeNote, rescue, type Screen } from './placement';
+import { besideRect, isReachable, newNoteRect, placeNote, rescue, type Screen } from './placement';
 
 // A 1920×1080 primary monitor with a 40px taskbar, and a 2560×1440 monitor
 // to its left (negative x).
@@ -83,5 +83,30 @@ describe('newNoteRect', () => {
 
 	it('stays inside the work area near a corner', () => {
 		expect(newNoteRect({ x: 1910, y: 1035 }, primary)).toEqual(note(1644, 764));
+	});
+});
+
+describe('besideRect', () => {
+	// The welcome window, centred on the primary monitor.
+	const welcome = { x: 740, y: 280, width: 440, height: 480 };
+
+	it('goes 16px to the right, level with the top', () => {
+		expect(besideRect(welcome, primary)).toEqual({ x: 1196, y: 280, width: 276, height: 276 });
+	});
+
+	it('goes to the left when the right has no room', () => {
+		const nearRight = { ...welcome, x: 1500 };
+		expect(besideRect(nearRight, primary).x).toBe(1500 - 16 - 276);
+	});
+
+	it('scales with the monitor', () => {
+		const hiDpi: Screen = { workArea: { x: 0, y: 0, width: 2880, height: 1560 }, scale: 1.5 };
+		const rect = besideRect({ x: 1110, y: 420, width: 660, height: 720 }, hiDpi);
+		expect(rect).toEqual({ x: 1110 + 660 + 24, y: 420, width: 414, height: 414 });
+	});
+
+	it('stays on the screen when neither side has room', () => {
+		const wide = { x: 0, y: 0, width: 1920, height: 480 };
+		expect(besideRect(wide, primary).x).toBe(0);
 	});
 });

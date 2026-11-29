@@ -1,7 +1,7 @@
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 #[cfg(windows)]
-use tauri::{Theme, WebviewWindow, WindowEvent};
+use tauri::{Theme, WindowEvent};
 
 /// The view the Dashboard should show next ("settings" from the tray), until
 /// the page takes it with take_view.
@@ -47,20 +47,61 @@ pub fn open_main(app: &AppHandle, view: Option<&str>) {
         return;
       }
     };
-    #[cfg(windows)]
-    {
-      tint(&window);
-      // Switching Windows between light and dark re-tints it.
-      let watched = window.clone();
-      window.on_window_event(move |event| {
-        if let WindowEvent::ThemeChanged(_) = event {
-          tint(&watched);
-        }
-      });
-    }
-    let _ = window.show();
-    let _ = window.set_focus();
+    present(&window);
   });
+}
+
+/// The windows with a native frame, whose title bars are tinted.
+#[cfg(windows)]
+const FRAMED: [&str; 2] = ["main", "welcome"];
+
+/// Opens the welcome window (src/routes/welcome) at the first launch. The
+/// page makes the sample note beside it and sets "welcomed".
+pub fn open_welcome(app: &AppHandle) {
+  if let Some(window) = app.get_webview_window("welcome") {
+    let _ = window.set_focus();
+    return;
+  }
+  let app = app.clone();
+  // Called from setup, which runs on the main thread, so build it on the
+  // background runtime like the Dashboard.
+  tauri::async_runtime::spawn(async move {
+    let built = WebviewWindowBuilder::new(&app, "welcome", WebviewUrl::App("welcome".into()))
+      .title("Welcome to Stucky Notes")
+      .inner_size(440.0, 480.0)
+      .resizable(false)
+      .maximizable(false)
+      .center()
+      .visible(false)
+      .build();
+    match built {
+      Ok(window) => present(&window),
+      Err(error) => log::warn!("Couldn't open the welcome window: {error}"),
+    }
+  });
+}
+
+/// The dev storage page's "Show welcome again".
+#[tauri::command]
+pub fn show_welcome(app: AppHandle) {
+  open_welcome(&app);
+}
+
+/// Shows a framed window that was built hidden: tints its title bar first, so
+/// it never flashes the default, and re-tints it when Windows switches theme.
+fn present(window: &WebviewWindow) {
+  #[cfg(windows)]
+  {
+    tint(window);
+    let watched = window.clone();
+    window.on_window_event(move |event| {
+      if let WindowEvent::ThemeChanged(_) = event {
+        tint(&watched);
+      }
+    });
+  }
+  let _ = window.show();
+  let _ = window.set_focus();
 }
 
 /// The view the tray asked for, if any. Taking it clears it.
@@ -69,11 +110,13 @@ pub fn take_view(pending: State<PendingView>) -> Option<String> {
   pending.0.lock().ok()?.take()
 }
 
-/// Settings changed the theme: tint the Dashboard's title bar to match.
-pub fn retint_main(app: &AppHandle) {
+/// Settings changed the theme: tint the framed windows' title bars to match.
+pub fn retint(app: &AppHandle) {
   #[cfg(windows)]
-  if let Some(window) = app.get_webview_window("main") {
-    tint(&window);
+  for label in FRAMED {
+    if let Some(window) = app.get_webview_window(label) {
+      tint(&window);
+    }
   }
   #[cfg(not(windows))]
   let _ = app;

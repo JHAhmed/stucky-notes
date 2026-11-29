@@ -22,6 +22,8 @@
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import { closeNoteWindow, openNoteWindow } from '#lib/note-window.ts';
 	import { onNoteChanged } from '#lib/sync.ts';
+	import { saveSetting } from '#lib/settings.ts';
+	import { invoke } from '@tauri-apps/api/core';
 	import ArrowUpRightIcon from '~icons/mage/arrow-up-right';
 
 	let notes: Note[] = $state([]);
@@ -65,12 +67,25 @@
 <main class="mx-auto max-w-2xl space-y-6 p-6">
 	<header class="flex items-center justify-between">
 		<h1 class="type-title">Storage</h1>
-		<Button
-			variant="primary"
-			onclick={() =>
-				void run(() => createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` }))}>
-			<PlusIcon class="size-4" /> New note
-		</Button>
+		<div class="flex gap-2">
+			<!-- First run again: clears the flag, so the welcome adds a new sample note. -->
+			<Button
+				onclick={() =>
+					void run(async () => {
+						await saveSetting('welcomed', false);
+						await invoke('show_welcome');
+					})}>
+				Show welcome again
+			</Button>
+			<Button
+				variant="primary"
+				onclick={() =>
+					void run(() =>
+						createNote(db, { content: `Made at ${new Date().toLocaleTimeString()}` })
+					)}>
+				<PlusIcon class="size-4" /> New note
+			</Button>
+		</div>
 	</header>
 
 	{#if problem}
