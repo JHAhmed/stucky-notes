@@ -27,7 +27,7 @@
 		type NoteChanges,
 		type NoteColor
 	} from '#lib/notes.ts';
-	import { closeNoteWindow, debounce, openNoteWindow } from '#lib/note-window.ts';
+	import { closeNoteWindow, debounce, openNoteWindow, otherLayer } from '#lib/note-window.ts';
 	import { keysOf } from '#lib/hotkey.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import {
@@ -303,6 +303,13 @@
 		await load();
 	}
 
+	// An open note window follows when it hears the change.
+	async function toggleLayer(note: Note) {
+		await updateNote(db, note.id, { layer: otherLayer(note.layer) });
+		await announceChange(note.id);
+		await load();
+	}
+
 	async function moveToTrash(note: Note) {
 		const wasSelected = note.id === selectedId;
 		if (wasSelected) closePane();
@@ -498,6 +505,7 @@
 								onselect={() => select(note)}
 								onshow={() => void bringToFront(note)}
 								onvisible={() => void toggleVisible(note)}
+								onlayer={() => void toggleLayer(note)}
 								ontrash={() => void moveToTrash(note)}
 								onrestore={() => void restore(note)}
 								ondelete={() => (confirming = { kind: 'one', note })} />

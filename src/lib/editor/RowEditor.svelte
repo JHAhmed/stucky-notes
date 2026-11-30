@@ -375,6 +375,13 @@
 			step(event.code === 'KeyY' || event.shiftKey, { index: i, offset: start });
 			return;
 		}
+		// Ctrl+C with nothing selected copies the whole line, as Ctrl+X cuts it.
+		// The line break makes it a row of its own when pasted.
+		if (event.code === 'KeyC' && event.ctrlKey && !event.shiftKey && !event.altKey && collapsed) {
+			event.preventDefault();
+			void navigator.clipboard.writeText(row.text + '\n');
+			return;
+		}
 		// Anything this key changes is an edit; typing says otherwise in beforeinput.
 		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
 

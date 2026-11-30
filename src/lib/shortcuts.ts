@@ -47,6 +47,7 @@ export function shortcutGroups(hotkey: string[]): ShortcutGroup[] {
 					combos: [['Delete']]
 				},
 				{ action: 'Cut the whole line', detail: 'With nothing selected', combos: [['Ctrl', 'X']] },
+				{ action: 'Copy the whole line', detail: 'With nothing selected', combos: [['Ctrl', 'C']] },
 				{ action: 'Move between lines', combos: [['Up'], ['Down']] },
 				{
 					action: 'Move a line up or down',
@@ -61,7 +62,9 @@ export function shortcutGroups(hotkey: string[]): ShortcutGroup[] {
 					action: 'Leave the text for the header',
 					detail: 'Esc again comes back',
 					combos: [['Esc']]
-				}
+				},
+				{ action: 'Keep on top, or not', combos: [['Ctrl', 'Shift', 'P']] },
+				{ action: 'Hide the note', detail: 'Like ×', combos: [['Ctrl', 'W']] }
 			]
 		},
 		{
