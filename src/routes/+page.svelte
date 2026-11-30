@@ -8,8 +8,11 @@
 	import {
 		compactRows,
 		filterNotes,
+		isSort,
 		sidebarCollapsed,
+		sortNotes,
 		type Show,
+		type Sort,
 		type View
 	} from '#lib/dashboard.ts';
 	import {
@@ -41,6 +44,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Kbd from '#lib/ui/Kbd.svelte';
+	import ListMenu from '#lib/ui/ListMenu.svelte';
 	import NotePane from '#lib/ui/NotePane.svelte';
 	import type { CaretKeeper } from '#lib/editor/handle.ts';
 	import NoteRow from '#lib/ui/NoteRow.svelte';
@@ -62,6 +66,10 @@
 	let notes: Note[] = $state([]);
 	let trash: Note[] = $state([]);
 	let show: Show = $state('all');
+	// Remembered on this PC. The colour filter isn't, so the list never opens
+	// filtered by a choice you've forgotten.
+	let sort: Sort = $state(readSort());
+	let color: NoteColor | null = $state(null);
 	let query = $state('');
 	let search: HTMLInputElement | undefined = $state();
 	let now = $state(Date.now());
@@ -92,8 +100,11 @@
 	const paneOpen = $derived(selected !== undefined);
 	const collapsed = $derived(sidebarCollapsed(collapsedByYou, paneOpen, width));
 
+	// The Trash keeps its own order: newest deleted first.
 	const rows = $derived(
-		view === 'notes' ? filterNotes(notes, show, query) : filterNotes(trash, 'all', query)
+		view === 'notes'
+			? sortNotes(filterNotes(notes, show, query, color), sort)
+			: filterNotes(trash, 'all', query)
 	);
 	const compact = $derived(compactRows(width, paneOpen));
 
@@ -102,6 +113,24 @@
 			return localStorage.getItem('sidebar-collapsed') === 'true';
 		} catch {
 			return false;
+		}
+	}
+
+	function readSort(): Sort {
+		try {
+			const saved = localStorage.getItem('dashboard-sort');
+			return isSort(saved) ? saved : 'edited';
+		} catch {
+			return 'edited';
+		}
+	}
+
+	function setSort(next: Sort) {
+		sort = next;
+		try {
+			localStorage.setItem('dashboard-sort', next);
+		} catch {
+			// Storage blocked: the choice lasts until the window closes.
 		}
 	}
 
@@ -164,6 +193,7 @@
 		if (wanted?.startsWith('note:')) {
 			showView('notes');
 			show = 'all';
+			color = null;
 			query = '';
 			await load();
 			selectedId = wanted.slice('note:'.length);
@@ -251,6 +281,17 @@
 		if (!selected) return;
 		selected.hideCompleted = hideCompleted;
 		await persist(selected.id, { hideCompleted });
+	}
+
+	// A double-click on a row, or the pane's Bring to front: the note's window,
+	// forward, made visible first if it was hidden.
+	async function bringToFront(note: Note) {
+		if (!note.visible) {
+			await updateNote(db, note.id, { visible: true });
+			await announceChange(note.id);
+		}
+		await openNoteWindow(note.id, true);
+		await load();
 	}
 
 	// Show opens the note's window and brings it forward; Hide closes it.
@@ -426,6 +467,11 @@
 									{ value: 'visible', label: 'Visible' },
 									{ value: 'hidden', label: 'Hidden' }
 								]} />
+							<ListMenu
+								{sort}
+								{color}
+								onsort={setSort}
+								oncolor={(next: NoteColor | null) => (color = next)} />
 						{/if}
 					</div>
 				</header>
@@ -450,6 +496,7 @@
 								selected={note.id === selectedId}
 								inTrash={view === 'trash'}
 								onselect={() => select(note)}
+								onshow={() => void bringToFront(note)}
 								onvisible={() => void toggleVisible(note)}
 								ontrash={() => void moveToTrash(note)}
 								onrestore={() => void restore(note)}
@@ -464,6 +511,8 @@
 							Notes you move to the Trash appear here.
 						{:else if notes.length === 0}
 							Press <Kbd keys={keysOf(settings.hotkey)} /> to make your first note.
+						{:else if color}
+							No {show === 'all' ? '' : `${show} `}{color} notes.
 						{:else}
 							No {show} notes.
 						{/if}
@@ -490,6 +539,9 @@
 					ontogglekind={() => void toggleKind()}
 					onpickcolor={(color: NoteColor) => void pickColor(color)}
 					onhidecompleted={(hide: boolean) => void setHideCompleted(hide)}
+					onfront={() => {
+						if (selected) void bringToFront(selected);
+					}}
 					onclose={closePane} />
 			{/if}
 		{/if}

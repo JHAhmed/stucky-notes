@@ -1,8 +1,20 @@
-import type { Note } from './notes';
+import type { Note, NoteColor } from './notes';
 import { parseRows } from './rows';
 
 export type Show = 'all' | 'visible' | 'hidden';
 export type View = 'notes' | 'trash' | 'settings';
+/** The Notes list's order: last edited, created, or A–Z by the first line. */
+export type Sort = 'edited' | 'created' | 'title';
+
+export const SORTS: readonly { value: Sort; label: string }[] = [
+	{ value: 'edited', label: 'Last edited' },
+	{ value: 'created', label: 'Created' },
+	{ value: 'title', label: 'A–Z' }
+];
+
+export function isSort(value: unknown): value is Sort {
+	return SORTS.some((sort) => sort.value === value);
+}
 
 // DESIGN.md: the pane needs room, so the sidebar folds to a rail below this.
 const PANE_ROOM = 1040;
@@ -23,11 +35,34 @@ export function matchesSearch(note: Note, query: string): boolean {
 	return lines(note).some((line) => line.toLowerCase().includes(wanted));
 }
 
-export function filterNotes(notes: Note[], show: Show, query: string): Note[] {
+/** Null `color` keeps every colour. */
+export function filterNotes(
+	notes: Note[],
+	show: Show,
+	query: string,
+	color: NoteColor | null = null
+): Note[] {
 	return notes.filter(
 		(note) =>
-			(show === 'all' || note.visible === (show === 'visible')) && matchesSearch(note, query)
+			(show === 'all' || note.visible === (show === 'visible')) &&
+			(color === null || note.color === color) &&
+			matchesSearch(note, query)
 	);
+}
+
+const byTitle = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+/** Newest first for the times. A–Z ignores capitals, and puts empty notes last. */
+export function sortNotes(notes: Note[], sort: Sort): Note[] {
+	const newest = (a: Note, b: Note) => b.editedAt - a.editedAt;
+	if (sort === 'edited') return notes.toSorted(newest);
+	if (sort === 'created') return notes.toSorted((a, b) => b.createdAt - a.createdAt);
+	const titles = new Map(notes.map((note) => [note.id, firstLine(note)]));
+	return notes.toSorted((a, b) => {
+		const [x, y] = [titles.get(a.id) ?? '', titles.get(b.id) ?? ''];
+		if ((x === '') !== (y === '')) return x === '' ? 1 : -1;
+		return byTitle.compare(x, y) || newest(a, b);
+	});
 }
 
 function sameDay(a: Date, b: Date): boolean {

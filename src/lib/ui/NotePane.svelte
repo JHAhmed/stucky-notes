@@ -6,6 +6,7 @@
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import NoteMenu from './NoteMenu.svelte';
+	import ArrowUpRightSquareIcon from '~icons/mage/arrow-up-right-square';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import MultiplyIcon from '~icons/mage/multiply';
 	import NoteTextIcon from '~icons/mage/note-text';
@@ -22,6 +23,8 @@
 		onpickcolor: (color: NoteColor) => void;
 		/** Hide or show a checklist's ticked items: the note's own setting. */
 		onhidecompleted: (hide: boolean) => void;
+		/** The note's window, forward (shown first if it was hidden). */
+		onfront: () => void;
 		onclose: () => void;
 	};
 
@@ -34,6 +37,7 @@
 		ontogglekind,
 		onpickcolor,
 		onhidecompleted,
+		onfront,
 		onclose
 	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
@@ -84,6 +88,11 @@
 			{/if}
 		</div>
 		<div class="flex gap-1">
+			{#if !readonly}
+				<NoteHeaderButton label="Bring to front" onclick={onfront}>
+					<ArrowUpRightSquareIcon class="size-3.5" />
+				</NoteHeaderButton>
+			{/if}
 			{#if !readonly && note.kind === 'checklist'}
 				<NoteMenu
 					completed={{
