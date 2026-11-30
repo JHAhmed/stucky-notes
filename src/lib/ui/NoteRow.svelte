@@ -46,8 +46,9 @@
 	}: Props = $props();
 
 	const line = $derived(firstLine(note));
-	// DESIGN.md: hidden notes stay listed at 45% on the text and swatch.
-	const faded = $derived(!note.visible && !inTrash && 'opacity-45');
+	// DESIGN.md: a hidden note's title drops to ink-muted and its swatch to 45%.
+	// Not an opacity on the text, which fell under 4.5:1.
+	const hidden = $derived(!note.visible && !inTrash);
 	const time = $derived(
 		formatTime(inTrash ? (note.deletedAt ?? note.editedAt) : note.editedAt, now)
 	);
@@ -70,7 +71,7 @@
 			if (!inTrash) onshow();
 		}}>
 		<span
-			class={['size-3 shrink-0 rounded-xs ring-1 ring-(--ring)', faded]}
+			class={['size-3 shrink-0 rounded-xs ring-1 ring-(--ring)', hidden && 'opacity-45']}
 			style:background="var(--paper-{note.color})"
 			style:--ring="var(--swatch-ring-{note.color})"></span>
 		<span class="shrink-0 text-ink-subtle">
@@ -78,7 +79,10 @@
 					class="size-4" />{/if}
 		</span>
 		<span
-			class={['min-w-0 flex-1 truncate type-body', line ? 'text-ink' : 'text-ink-subtle', faded]}>
+			class={[
+				'min-w-0 flex-1 truncate type-body',
+				!line ? 'text-ink-subtle' : hidden ? 'text-ink-muted' : 'text-ink'
+			]}>
 			{line || 'Empty note'}
 		</span>
 		{#if !compact}

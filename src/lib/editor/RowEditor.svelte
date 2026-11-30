@@ -595,7 +595,7 @@
 				     row is a plain span (links are still underlined). -->
 				<span
 					data-row-id={row.id}
-					class={[readonlyRow, checklist && row.done && 'line-through opacity-60']}>
+					class={[readonlyRow, checklist && row.done && 'line-through opacity-72']}>
 					{row.text}
 				</span>
 			{:else}
@@ -612,7 +612,7 @@
 					bind:textContent={row.text}
 					class={[
 						'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap outline-none',
-						checklist && row.done && 'line-through opacity-60'
+						checklist && row.done && 'line-through opacity-72'
 					]}
 					onkeydown={(event) => onkeydown(event, i)}
 					onpaste={(event) => onpaste(event, i)}
@@ -622,7 +622,7 @@
 					onclick={(event) => onclick(event, row)}></span>
 			{/if}
 			{#if count}
-				<span class="type-caption tabular-nums opacity-60">{count.done}/{count.total}</span>
+				<span class="type-caption tabular-nums opacity-72">{count.done}/{count.total}</span>
 			{/if}
 		</div>
 	{/each}
@@ -631,7 +631,7 @@
 		<button
 			type="button"
 			data-add-task
-			class="py-0.5 pl-6 text-left opacity-45 outline-none focus-visible:opacity-70"
+			class="py-0.5 pl-6 text-left opacity-70 outline-none focus-visible:opacity-100"
 			onclick={addTask}>
 			Add a task
 		</button>
@@ -639,7 +639,7 @@
 	{#if hiding && hiddenCount > 0}
 		<button
 			type="button"
-			class="mt-1 self-start rounded-xs type-caption tabular-nums opacity-60 transition-opacity duration-120 ease-out hover:opacity-100 focus-visible:opacity-100"
+			class="mt-1 self-start rounded-xs type-caption tabular-nums opacity-72 transition-opacity duration-120 ease-out hover:opacity-100 focus-visible:opacity-100"
 			title="Show completed"
 			onclick={() => onshowcompleted?.()}>
 			{hiddenCount} completed
@@ -648,9 +648,11 @@
 </div>
 
 <style>
-	[data-placeholder]:empty::before {
+	/* DESIGN.md: at 70% the placeholder passes 4.5:1, which is close enough to
+	   real text that it shows only while you're typing in the empty row. */
+	[data-placeholder]:empty:focus::before {
 		content: attr(data-placeholder);
-		opacity: 0.45;
+		opacity: 0.7;
 	}
 
 	/* DESIGN.md links: note ink, 1px underline, thicker on hover. */

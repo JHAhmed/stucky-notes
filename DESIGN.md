@@ -15,8 +15,8 @@ colors:
   backdrop: '#e6e6e9'
   ink: '#111113'
   ink-muted: '#55575e'
-  ink-subtle: '#6a6c73'
-  ink-disabled: '#8b8d94'
+  ink-subtle: '#64666d'
+  ink-disabled: '#898b92'
   hairline: '#e6e6e9'
   hairline-strong: '#d6d6db'
   highlight: 'rgba(255,255,255,0.95)'
@@ -233,11 +233,12 @@ components:
     rounded: '{rounded.sm}'
     padding: 5px 10px
   switch:
-    backgroundColor: '{colors.hairline-strong}'
+    backgroundColor: '{colors.ink-disabled}'
     rounded: '{rounded.pill}'
     size: 36px x 20px
   switch-on:
     backgroundColor: 'linear-gradient({colors.accent}, {colors.accent-bottom})'
+    borderColor: '{colors.accent-ink}'
     rounded: '{rounded.pill}'
   slider:
     backgroundColor: '{colors.surface-sunken}'
@@ -394,8 +395,8 @@ The structure is **Porcelain**: a grey window base (`{colors.canvas}`) with the 
 
 - **Ink** (`{colors.ink}`): headings, note titles in the list, setting names, button labels.
 - **Ink muted** (`{colors.ink-muted}`): secondary text, unselected nav items, body copy on the landing page. 7.2:1 on surface.
-- **Ink subtle** (`{colors.ink-subtle}`): captions, timestamps, counts, placeholder text, setting descriptions. Tuned to pass 4.5:1 on both surface and canvas.
-- **Ink disabled** (`{colors.ink-disabled}`): disabled controls only. It fails 4.5:1 on purpose, so never use it for text someone needs to read.
+- **Ink subtle** (`{colors.ink-subtle}`): captions, timestamps, counts, placeholder text, setting descriptions. Tuned to pass 4.5:1 on surface, canvas and fill (a hovered or selected row). Light was #6a6c73 until 1.1, which fell to 4.45:1 on fill.
+- **Ink disabled** (`{colors.ink-disabled}`): disabled controls, and the track of a switch that is off. It fails 4.5:1 on purpose, so never use it for text someone needs to read. It does pass 3:1 for the switch track.
 
 ### Lines and light
 
@@ -421,6 +422,22 @@ The structure is **Porcelain**: a grey window base (`{colors.canvas}`) with the 
 - **Chrome:** selected text sits on `{colors.accent}` at 35% in light and 30% in dark (ink on it is 15.6:1 and 8.0:1). Not the browser's blue.
 - **Notes:** note ink at 18% in light and 22% in dark (`selection-note` on the note's paper), so a selection never looks like another app's UI on coloured paper.
 - In forced colours, the system Highlight and HighlightText.
+
+### Contrast
+
+Text needs 4.5:1 (WCAG 1.4.3). The parts that show a control's state need 3:1 (1.4.11). Measured with the WCAG 2.x formula on the composited colours, as of 1.1. A range covers the six papers.
+
+| Pair                                                                | Light              | Dark               | Needs |
+| ------------------------------------------------------------------- | ------------------ | ------------------ | ----- |
+| `ink-subtle` on surface / canvas / fill                             | 5.73 / 5.17 / 4.86 | 4.98 / 5.29 / 4.66 | 4.5   |
+| A hidden note's title (`ink-muted`) on surface / fill               | 7.21 / 6.12        | 7.22 / 6.74        | 4.5   |
+| Note ink at 72%: ticked items, a parent task's count, "N completed" | 5.11 to 5.52       | 5.51 to 5.98       | 4.5   |
+| Note ink at 70%: the placeholder and "Add a task"                   | 4.86 to 5.21       | 5.33 to 5.75       | 4.5   |
+| Switch off: `ink-disabled` track on surface / canvas                | 3.40 / 3.07        | 3.02 / 3.20        | 3     |
+| Switch off: white thumb on the track                                | 3.40               | 6.11               | 3     |
+| Switch on: `accent-ink` edge on surface / canvas                    | 5.14 / 4.64        | 10.26 / 10.88      | 3     |
+
+Before 1.1 these were 4.45:1 (`ink-subtle` on fill), 2.94 to 3.03:1 (hidden rows at 45%), 3.68:1 (note ink at 60%), 2.53:1 (the placeholder at 45%) and 1.45:1 (the off track), from audit items D-17, D-18, D-19 and D-28.
 
 ## Typography
 
@@ -592,7 +609,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 - **`text-input`** and search: sunken. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right.
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
-- **`switch`**: 36 × 20px. Off is a sunken `{colors.hairline-strong}` track with a white thumb; on is the marigold gradient. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
+- **`switch`**: 36 × 20px. Off is a sunken `{colors.ink-disabled}` track with a white thumb; on is the marigold gradient with a 1px `{colors.accent-ink}` edge, so both states pass 3:1 against the surface. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
 - **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. It saves when you let go, not on every step.
 - **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used. When the keys also type a character with AltGr on one of your keyboard layouts (Ctrl+Alt+N is ñ on US-International), the caption warns in `{colors.danger}`. The first-run default is Ctrl+Alt+N, or on such a keyboard Ctrl+Alt+Shift+N, then Alt+Shift+N.
 - **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
@@ -607,7 +624,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 - **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
 - **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
-- **Hidden notes** stay in the list at 45% opacity on the text and swatch, with the `eye-off` icon.
+- **Hidden notes** stay in the list with the `eye-off` icon. The title drops to `{colors.ink-muted}` and the swatch to 45% opacity. Not an opacity on the title: that fell under 4.5:1, and took "Empty note" in `{colors.ink-subtle}` under 2:1.
 - **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
 - **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
@@ -654,7 +671,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 - Notes follow the app's theme setting. Light theme uses `paper` with `{note-colors.note-ink}` (#2a2516); dark theme uses `paper-dark` with `{note-colors.note-ink-dark}` (#f1ece0). Every pair is at least 9:1 (dark yellow is the lowest, 9.2:1; it was lifted from an olive #3a3218 on 2026-11-28). The other dark papers were lifted on 2026-11-29 so they stay apart from each other: the closest pair is now ΔE 6.0 (OKLab × 100), the mean 10.9.
 - Note colours are separate from the interface accent. Never use marigold `{colors.accent}` as a note colour, and never use a note colour in the chrome.
-- Secondary text inside a note (sub-task text, the checked state) is note ink at 60% opacity, not a grey token.
+- Secondary text inside a note (ticked items, a parent task's count, "N completed") is note ink at 72% opacity, not a grey token. The placeholder and "Add a task" are at 70%. Both pass 4.5:1 on every paper (see Contrast).
 
 ### The window
 
@@ -676,7 +693,8 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 - All text is `{typography.note-body}`, Parkinsans 14px/1.5, in note ink. Settings sets the size for every note at once: Small 12px, Medium 14px (the default), Large 16px. Padding 8px 14px 14px under the header.
 - **Text notes**: plain paragraphs. No headings, bold or font-size controls.
-- **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 60% opacity with a line-through.
+- **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 72% opacity with a line-through.
+- **Placeholder**: "Write something" or "Add a task" in an empty note's only row, at 70%, and only while that row has the caret. At 70% it's close to real text, so it never shows in a note you aren't typing in.
 - **Sub-tasks**: one level only, indented 24px.
 - **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
