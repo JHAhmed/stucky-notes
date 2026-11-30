@@ -234,11 +234,12 @@ components:
     padding: 5px 10px
   switch:
     backgroundColor: '{colors.ink-disabled}'
+    borderColor: '{colors.ink-subtle} at 10%'
     rounded: '{rounded.pill}'
     size: 36px x 20px
   switch-on:
     backgroundColor: 'linear-gradient({colors.accent}, {colors.accent-bottom})'
-    borderColor: '{colors.accent-ink}'
+    borderColor: '{colors.ink-subtle} at 10%'
     rounded: '{rounded.pill}'
   slider:
     backgroundColor: '{colors.surface-sunken}'
@@ -435,9 +436,11 @@ Text needs 4.5:1 (WCAG 1.4.3). The parts that show a control's state need 3:1 (1
 | Note ink at 70%: the placeholder and "Add a task"                   | 4.86 to 5.21       | 5.33 to 5.75       | 4.5   |
 | Switch off: `ink-disabled` track on surface / canvas                | 3.40 / 3.07        | 3.02 / 3.20        | 3     |
 | Switch off: white thumb on the track                                | 3.40               | 6.11               | 3     |
-| Switch on: `accent-ink` edge on surface / canvas                    | 5.14 / 4.64        | 10.26 / 10.88      | 3     |
+| Switch on: the marigold track on surface / canvas                   | 1.71 / 1.54        | 10.78 / 11.44      | 3     |
 
 Before 1.1 these were 4.45:1 (`ink-subtle` on fill), 2.94 to 3.03:1 (hidden rows at 45%), 3.68:1 (note ink at 60%), 2.53:1 (the placeholder at 45%) and 1.45:1 (the off track), from audit items D-17, D-18, D-19 and D-28.
+
+**The one known miss:** a light-mode switch that is on. The marigold track is 1.71:1 against the surface, and its 10% `ink-subtle` edge (about 1.1:1) doesn't add to that. It's kept on purpose, as the owner's choice in 1.1 (see audit/DECISIONS.md, D-19): on and off still differ by fill, hue and thumb position, and the off track passes. A 1px `{colors.accent-ink}` edge on the on track would bring it to 5.14:1.
 
 ## Typography
 
@@ -466,7 +469,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | `{typography.title}`       | Google Sans Flex | 17px   | 600    | 1.30        | -0.25px  | App pane titles ("Notes", "Trash", "Settings")        |
 | `{typography.body}`        | Google Sans Flex | 13px   | 400    | 1.45        | 0        | Default app text, note rows                           |
 | `{typography.body-strong}` | Google Sans Flex | 13px   | 500    | 1.45        | 0        | Setting names, emphasised labels                      |
-| `{typography.caption}`     | Google Sans Flex | 11.5px | 400    | 1.40        | 0        | Timestamps, counts, setting descriptions, layer chips |
+| `{typography.caption}`     | Google Sans Flex | 11.5px | 400    | 1.40        | 0        | Timestamps, counts, setting descriptions              |
 | `{typography.label}`       | Google Sans Flex | 11.5px | 600    | 1.30        | 0        | Settings group labels ("General", "Backup")           |
 | `{typography.button}`      | Google Sans Flex | 12.5px | 500    | 1.20        | 0        | App buttons and segmented options                     |
 | `{typography.button-lg}`   | Google Sans Flex | 14px   | 500    | 1.20        | 0        | Landing page buttons                                  |
@@ -609,7 +612,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 - **`text-input`** and search: sunken. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right.
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, On desktop / On top, and System / Light / Dark.
-- **`switch`**: 36 × 20px. Off is a sunken `{colors.ink-disabled}` track with a white thumb; on is the marigold gradient with a 1px `{colors.accent-ink}` edge, so both states pass 3:1 against the surface. The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
+- **`switch`**: 36 × 20px. Off is a sunken `{colors.ink-disabled}` track with a white thumb; on is the marigold gradient. Both states have a 1px edge of `{colors.ink-subtle}` at 10%. The off track passes 3:1 against the surface; a light switch that is on doesn't (see Contrast). The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
 - **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. It saves when you let go, not on every step.
 - **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used. When the keys also type a character with AltGr on one of your keyboard layouts (Ctrl+Alt+N is ñ on US-International), the caption warns in `{colors.danger}`. The first-run default is Ctrl+Alt+N, or on such a keyboard Ctrl+Alt+Shift+N, then Alt+Shift+N.
 - **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
@@ -622,10 +625,10 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 ### Dashboard
 
 - **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
-- **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), layer chip, time, then show/hide and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
+- **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), time, then the show/hide, layer and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}`.
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
 - **Hidden notes** stay in the list with the `eye-off` icon. The title drops to `{colors.ink-muted}` and the swatch to 45% opacity. Not an opacity on the title: that fell under 4.5:1, and took "Empty note" in `{colors.ink-subtle}` under 2:1.
-- **Layer chip**: `pin-fill` in `{colors.accent-ink}` plus "On top", or `stack` plus "On desktop", in `{typography.caption}`.
+- **Layer button**: an `icon-button` that shows where the note is: `pin-fill` in `{colors.accent-ink}` for on top, `stack` for on the desktop. Its label and tooltip say what a click does: "Put on the desktop" or "Keep on top". It replaced the "On top" / "On desktop" chip in 1.1.
 - **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
 - **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
@@ -747,7 +750,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 The app windows are desktop-only but resizable:
 
-- The Dashboard opens at 1040 × 640, minimum 720 × 480. Below 860px wide (1180px with the pane open), the layer chip collapses to its icon and the time column hides. With the pane open below 1040px, the sidebar folds to its rail and comes back when the pane closes.
+- The Dashboard opens at 1040 × 640, minimum 720 × 480. Below 860px wide (1180px with the pane open), the time column hides. With the pane open below 1040px, the sidebar folds to its rail and comes back when the pane closes.
 - Settings lives in the Dashboard, so it shares its 720px minimum; a row's control wraps below its text when the row runs out of room.
 - Notes have a minimum size of 200 × 160.
 
