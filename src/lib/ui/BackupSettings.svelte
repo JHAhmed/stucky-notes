@@ -3,7 +3,7 @@
 	import { revealItemInDir } from '@tauri-apps/plugin-opener';
 	import { makeBackup, markdownFiles, mergeBackup, parseBackup, type Merge } from '../backup';
 	import { db } from '../db';
-	import { openNoteWindow } from '../note-window';
+	import { openNoteWindows } from '../note-window';
 	import { listNotes, listTrash, upsertNote } from '../notes';
 	import { announceChange } from '../sync';
 	import Button from './Button.svelte';
@@ -106,13 +106,14 @@
 			await announceChange('all');
 			onrestored();
 			// Restored notes come back as they were: visible ones open.
-			for (const note of merge.write) {
-				if (note.visible && note.deletedAt === null) await openNoteWindow(note.id);
-			}
+			const failed = await openNoteWindows(
+				merge.write.filter((note) => note.visible && note.deletedAt === null).map((note) => note.id)
+			);
 			const skipped = merge.skipped > 0 ? `, ${merge.skipped} skipped` : '';
+			const unopened = failed > 0 ? `. ${plural(failed)} couldn't be opened` : '';
 			return {
 				ok: true,
-				text: `Restored: ${merge.added} added, ${merge.updated} updated${skipped}`
+				text: `Restored: ${merge.added} added, ${merge.updated} updated${skipped}${unopened}`
 			};
 		});
 	}

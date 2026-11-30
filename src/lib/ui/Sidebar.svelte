@@ -21,6 +21,8 @@
 		trashCount: number;
 		/** The new-note accelerator, such as 'Ctrl+Alt+KeyN'. */
 		hotkey: string;
+		/** False while another app holds those keys: they aren't shown. */
+		hotkeyWorks: boolean;
 		update: UpdateStatus;
 		onview: (view: View) => void;
 		ontoggle: () => void;
@@ -37,6 +39,7 @@
 		noteCount,
 		trashCount,
 		hotkey,
+		hotkeyWorks,
 		update,
 		onview,
 		ontoggle,
@@ -117,7 +120,7 @@
 				square
 				class="self-center"
 				aria-label="New note"
-				title="New note ({keys.join(' ')})"
+				title={hotkeyWorks ? `New note (${keys.join(' ')})` : 'New note'}
 				onclick={onnew}>
 				<PlusIcon class="size-4" />
 			</Button>
@@ -128,7 +131,7 @@
 				<IconButton label="Help and shortcuts (Ctrl+/)" onclick={onhelp}>
 					<QuestionIcon class="size-4" />
 				</IconButton>
-				<Kbd {keys} />
+				{#if hotkeyWorks}<Kbd {keys} />{/if}
 				<span class="size-7" aria-hidden="true"></span>
 			</div>
 			<Button variant="primary" size="lg" onclick={onnew}>

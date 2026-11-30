@@ -58,6 +58,7 @@
 	// Unknown until Windows answers, and the switch waits.
 	let startWithWindows: boolean | null = $state(null);
 	let hotkeyError: 'taken' | 'unsupported' | null = $state(null);
+	let keyboard: HTMLElement | undefined = $state();
 	// While recording: why the keys held won't make a hotkey.
 	let hotkeyHint: string | null = $state(null);
 	// What the hotkey also types with AltGr on one of your keyboards (ñ).
@@ -92,8 +93,11 @@
 	onMount(() => {
 		void isEnabled().then((on) => (startWithWindows = on));
 		void invoke<HotkeyStatus>('hotkey_status').then((status) => {
-			if (!status.registered) hotkeyError = 'taken';
 			hotkeyTypes = status.types;
+			if (status.registered) return;
+			hotkeyError = 'taken';
+			// Rust opens Settings for this at launch: show the row that says why.
+			keyboard?.scrollIntoView({ block: 'center' });
 		});
 	});
 </script>
@@ -160,7 +164,7 @@
 			</SettingsRow>
 		</SettingsGroup>
 
-		<SettingsGroup label="Keyboard">
+		<SettingsGroup label="Keyboard" bind:element={keyboard}>
 			<SettingsRow
 				icon={FilePlusIcon}
 				name="New note shortcut"
