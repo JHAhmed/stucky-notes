@@ -18,8 +18,10 @@ function note(changes: Partial<Note>): Note {
 		homeX: null,
 		homeY: null,
 		homeMonitor: null,
+		hideCompleted: false,
 		createdAt: 0,
 		updatedAt: 0,
+		editedAt: 0,
 		deletedAt: null,
 		...changes
 	};
@@ -94,6 +96,13 @@ describe('makeBackup and parseBackup', () => {
 		expect(parseBackup(text)).toEqual({ notes, skipped: 0 });
 	});
 
+	it('reads a 1.0 backup, which has no editedAt or hideCompleted', () => {
+		const { editedAt, hideCompleted, ...old } = note({ updatedAt: 70 });
+		expect([editedAt, hideCompleted]).toEqual([0, false]);
+		const text = JSON.stringify({ app: 'stucky-notes', format: 1, exportedAt: 0, notes: [old] });
+		expect(parseBackup(text).notes[0]).toMatchObject({ editedAt: 70, hideCompleted: false });
+	});
+
 	it('refuses a file that isn’t a backup', () => {
 		expect(() => parseBackup('not json')).toThrow('Not a Stucky Notes backup');
 		expect(() => parseBackup('{"notes": []}')).toThrow('Not a Stucky Notes backup');
@@ -117,10 +126,12 @@ describe('makeBackup and parseBackup', () => {
 				{ ...good, id: 'b', color: 'purple' },
 				{ ...good, id: 'c', x: 'left' },
 				{ ...good, id: 'd', updatedAt: null },
+				{ ...good, id: 'e', editedAt: 'today' },
+				{ ...good, id: 'f', hideCompleted: 1 },
 				'nonsense'
 			]
 		});
-		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 5 });
+		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 7 });
 	});
 });
 
@@ -145,6 +156,13 @@ describe('mergeBackup', () => {
 			updated: 1,
 			unchanged: 0
 		});
+	});
+
+	it('prefers the copy edited last over one that was only moved since', () => {
+		const edited = { ...mine, content: 'Edited', editedAt: 150, updatedAt: 150 };
+		const moved = { ...mine, editedAt: 100, updatedAt: 300, x: 9 };
+		expect(mergeBackup([moved], [edited]).updated).toBe(1);
+		expect(mergeBackup([edited], [moved]).unchanged).toBe(1);
 	});
 
 	it('keeps the app’s copy when the backup’s is older or the same age', () => {

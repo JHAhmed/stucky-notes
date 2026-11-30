@@ -56,7 +56,9 @@ describe('createNote', () => {
 			homeMonitor: null,
 			createdAt: 1000,
 			updatedAt: 1000,
-			deletedAt: null
+			editedAt: 1000,
+			deletedAt: null,
+			hideCompleted: true
 		});
 		expect(note.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 	});
@@ -80,6 +82,11 @@ describe('createNote', () => {
 			height: 260,
 			scale: 1.5
 		});
+	});
+
+	it('lets a caller keep ticked items showing', async () => {
+		const note = await createNote(db, { hideCompleted: false });
+		expect(note.hideCompleted).toBe(false);
 	});
 
 	it('gives every note its own id', async () => {
@@ -119,6 +126,23 @@ describe('updateNote', () => {
 		});
 	});
 
+	it('moves editedAt when the words or the kind change', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		await updateNote(db, note.id, { content: 'oat milk' }, 2000);
+		expect(await getNote(db, note.id)).toMatchObject({ editedAt: 2000, updatedAt: 2000 });
+		await updateNote(db, note.id, { kind: 'checklist' }, 3000);
+		expect((await getNote(db, note.id))?.editedAt).toBe(3000);
+	});
+
+	it('leaves editedAt alone for a drag, a hide, a recolour or the same words', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		await updateNote(db, note.id, { x: 5, y: 6, homeX: 5, homeY: 6 }, 2000);
+		await updateNote(db, note.id, { color: 'sky', layer: 'top', hideCompleted: false }, 3000);
+		// × writes the content it holds along with the hide.
+		await updateNote(db, note.id, { visible: false, content: 'milk' }, 4000);
+		expect(await getNote(db, note.id)).toMatchObject({ editedAt: 1000, updatedAt: 4000 });
+	});
+
 	it('rejects values the schema does not allow', async () => {
 		const note = await createNote(db);
 		await expect(updateNote(db, note.id, { color: 'red' as NoteColor })).rejects.toThrow(/CHECK/);
@@ -126,13 +150,34 @@ describe('updateNote', () => {
 });
 
 describe('listNotes', () => {
-	it('lists notes outside the Trash, most recently updated first', async () => {
+	it('lists notes outside the Trash, most recently edited first', async () => {
 		const a = await createNote(db, {}, 1000);
 		const b = await createNote(db, {}, 2000);
 		const c = await createNote(db, {}, 3000);
 		await trashNote(db, c.id, 4000);
 		await updateNote(db, a.id, { content: 'edited' }, 5000);
 		expect((await listNotes(db)).map((n) => n.id)).toEqual([a.id, b.id]);
+	});
+
+	it('doesn’t reorder when a note is only moved or hidden', async () => {
+		const a = await createNote(db, {}, 1000);
+		const b = await createNote(db, {}, 2000);
+		await updateNote(db, a.id, { x: 40, visible: false }, 3000);
+		expect((await listNotes(db)).map((n) => n.id)).toEqual([b.id, a.id]);
+	});
+});
+
+describe('migration 0002', () => {
+	it('gives notes from 1.0 their updated time as edited, and keeps ticked items showing', () => {
+		const sqlite = new DatabaseSync(':memory:');
+		const files = readdirSync(migrations).sort();
+		sqlite.exec(readFileSync(new URL(files[0], migrations), 'utf8'));
+		sqlite.exec("INSERT INTO notes (id, created_at, updated_at) VALUES ('old', 1000, 5000)");
+		sqlite.exec(readFileSync(new URL(files[1], migrations), 'utf8'));
+		expect(sqlite.prepare('SELECT edited_at, hide_completed FROM notes').get()).toEqual({
+			edited_at: 5000,
+			hide_completed: 0
+		});
 	});
 });
 

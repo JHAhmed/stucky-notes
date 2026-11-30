@@ -32,14 +32,21 @@ export type Note = {
 	homeX: number | null;
 	homeY: number | null;
 	homeMonitor: string | null;
+	/** A checklist hides its ticked items. New notes start with it on. */
+	hideCompleted: boolean;
 	createdAt: number;
+	/** Any change at all, a drag or a hide included. */
 	updatedAt: number;
+	/** The last change to the words or the kind: what the Dashboard sorts and shows. */
+	editedAt: number;
 	/** Set while the note is in the Trash. */
 	deletedAt: number | null;
 };
 
 /** The fields a caller may change. */
-export type NoteChanges = Partial<Omit<Note, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>;
+export type NoteChanges = Partial<
+	Omit<Note, 'id' | 'createdAt' | 'updatedAt' | 'editedAt' | 'deletedAt'>
+>;
 
 /**
  * What the notes functions need from a database. The Tauri SQL plugin's
@@ -65,8 +72,10 @@ type NoteRow = {
 	home_x: number | null;
 	home_y: number | null;
 	home_monitor: string | null;
+	hide_completed: number;
 	created_at: number;
 	updated_at: number;
+	edited_at: number;
 	deleted_at: number | null;
 };
 
@@ -84,7 +93,8 @@ const COLUMNS = {
 	scale: 'scale',
 	homeX: 'home_x',
 	homeY: 'home_y',
-	homeMonitor: 'home_monitor'
+	homeMonitor: 'home_monitor',
+	hideCompleted: 'hide_completed'
 } as const satisfies Record<keyof NoteChanges, string>;
 
 type Field = keyof typeof COLUMNS;
@@ -105,8 +115,10 @@ function fromRow(row: NoteRow): Note {
 		homeX: row.home_x,
 		homeY: row.home_y,
 		homeMonitor: row.home_monitor,
+		hideCompleted: row.hide_completed === 1,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
+		editedAt: row.edited_at,
 		deletedAt: row.deleted_at
 	};
 }
@@ -130,12 +142,19 @@ export async function createNote(
 	// Rust picks the id when it opens a new note's window (Ctrl+Alt+N).
 	id: string = crypto.randomUUID()
 ): Promise<Note> {
-	const fields = changedFields(init);
-	const columns = ['id', 'created_at', 'updated_at', ...fields.map(([key]) => COLUMNS[key])];
+	// New notes hide their ticked items; notes from before 1.1 don't.
+	const fields = changedFields({ hideCompleted: true, ...init });
+	const columns = [
+		'id',
+		'created_at',
+		'updated_at',
+		'edited_at',
+		...fields.map(([key]) => COLUMNS[key])
+	];
 	const placeholders = columns.map((_, i) => `$${i + 1}`);
 	await db.execute(
 		`INSERT INTO notes (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`,
-		[id, now, now, ...fields.map(([, value]) => value)]
+		[id, now, now, now, ...fields.map(([, value]) => value)]
 	);
 	const note = await getNote(db, id);
 	if (!note) throw new Error(`Note ${id} was not saved`);
@@ -152,6 +171,14 @@ export async function updateNote(
 	if (fields.length === 0) return;
 	// $1 is the id and $2 the time, so the changed fields start at $3.
 	const assignments = fields.map(([key], i) => `${COLUMNS[key]} = $${i + 3}`);
+	// edited_at moves only if the words or the kind really differ: hiding a note
+	// writes the content it holds, unchanged. SET sees the row's old values.
+	const edits = fields.flatMap(([key], i) =>
+		EDITS.includes(key) ? [`${COLUMNS[key]} IS NOT $${i + 3}`] : []
+	);
+	if (edits.length > 0) {
+		assignments.push(`edited_at = CASE WHEN ${edits.join(' OR ')} THEN $2 ELSE edited_at END`);
+	}
 	await db.execute(`UPDATE notes SET updated_at = $2, ${assignments.join(', ')} WHERE id = $1`, [
 		id,
 		now,
@@ -159,9 +186,12 @@ export async function updateNote(
 	]);
 }
 
+// The fields that count as editing a note.
+const EDITS: readonly Field[] = ['content', 'kind'];
+
 export async function listNotes(db: Db): Promise<Note[]> {
 	const rows = await db.select<NoteRow[]>(
-		'SELECT * FROM notes WHERE deleted_at IS NULL ORDER BY updated_at DESC'
+		'SELECT * FROM notes WHERE deleted_at IS NULL ORDER BY edited_at DESC'
 	);
 	return rows.map(fromRow);
 }
@@ -212,6 +242,7 @@ export async function upsertNote(db: Db, note: Note): Promise<void> {
 	for (const [key, value] of changedFields(note)) row[COLUMNS[key]] = value;
 	row.created_at = note.createdAt;
 	row.updated_at = note.updatedAt;
+	row.edited_at = note.editedAt;
 	row.deleted_at = note.deletedAt;
 	const columns = Object.keys(row);
 	const placeholders = columns.map((_, i) => `$${i + 1}`);

@@ -67,9 +67,12 @@ function readNote(raw: unknown): Note | null {
 		[n.x, n.y, n.width, n.height, n.scale, n.homeX, n.homeY, n.deletedAt].every(numberOrNull) &&
 		stringOrNull(n.homeMonitor) &&
 		isNumber(n.createdAt) &&
-		isNumber(n.updatedAt);
+		isNumber(n.updatedAt) &&
+		// 1.1's fields; a 1.0 backup has neither.
+		(n.editedAt === undefined || isNumber(n.editedAt)) &&
+		(n.hideCompleted === undefined || typeof n.hideCompleted === 'boolean');
 	if (!valid) return null;
-	const note = n as Note;
+	const note = n as Partial<Note> & Omit<Note, 'editedAt' | 'hideCompleted'>;
 	return {
 		id: note.id,
 		kind: note.kind,
@@ -85,8 +88,10 @@ function readNote(raw: unknown): Note | null {
 		homeX: note.homeX,
 		homeY: note.homeY,
 		homeMonitor: note.homeMonitor,
+		hideCompleted: note.hideCompleted ?? false,
 		createdAt: note.createdAt,
 		updatedAt: note.updatedAt,
+		editedAt: note.editedAt ?? note.updatedAt,
 		deletedAt: note.deletedAt
 	};
 }
@@ -112,7 +117,11 @@ export function parseBackup(text: string): { notes: Note[]; skipped: number } {
 /** What a restore would do: the notes to write, and how many of each kind. */
 export type Merge = { write: Note[]; added: number; updated: number; unchanged: number };
 
-/** Newer wins by updatedAt; a tie keeps the app's copy. Notes only in the app are untouched. */
+/**
+ * The more recently edited copy wins: a note you changed beats one that was
+ * only moved or hidden since. Equal edits fall back to any change (updatedAt);
+ * a full tie keeps the app's copy. Notes only in the app are untouched.
+ */
 export function mergeBackup(current: Note[], incoming: Note[]): Merge {
 	const mine = new Map(current.map((note) => [note.id, note]));
 	const merge: Merge = { write: [], added: 0, updated: 0, unchanged: 0 };
@@ -121,7 +130,10 @@ export function mergeBackup(current: Note[], incoming: Note[]): Merge {
 		if (!have) {
 			merge.write.push(note);
 			merge.added += 1;
-		} else if (note.updatedAt > have.updatedAt) {
+		} else if (
+			note.editedAt > have.editedAt ||
+			(note.editedAt === have.editedAt && note.updatedAt > have.updatedAt)
+		) {
 			merge.write.push(note);
 			merge.updated += 1;
 		} else {
