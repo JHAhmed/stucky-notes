@@ -28,6 +28,14 @@ export function shortcutGroups(hotkey: string[]): ShortcutGroup[] {
 			label: 'In a note',
 			shortcuts: [
 				{ action: 'New line', combos: [['Enter']] },
+				{ action: 'Undo', detail: 'Typing, lines, ticks and more', combos: [['Ctrl', 'Z']] },
+				{
+					action: 'Redo',
+					combos: [
+						['Ctrl', 'Y'],
+						['Ctrl', 'Shift', 'Z']
+					]
+				},
 				{
 					action: 'Join with the line above',
 					detail: 'At the start of a line',
