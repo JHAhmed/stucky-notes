@@ -24,4 +24,6 @@ The tag must match `package.json`, or the workflow stops.
 
 Download `Stucky Notes_x.y.z_x64-setup.exe` from the release. Until the app is code-signed, Windows SmartScreen warns about it: choose **More info → Run anyway**.
 
-A dev build (`bun tauri dev`) and an installed copy share the same notes database and the same single-instance lock. Quit the installed copy (tray → Quit) before running the dev build.
+A dev build (`bun tauri dev`) and an installed copy share the same data folder and the same single-instance lock. Quit the installed copy (tray → Quit) before running the dev build. Since 1.1 the dev build keeps its notes in `notes-dev.db`, so a new migration never reaches the real `notes.db` before its release.
+
+A release with a new migration can't be undone by reinstalling the older version: the older app refuses a database with a migration it doesn't know. Say so in that release's notes.
