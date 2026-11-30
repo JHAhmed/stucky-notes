@@ -101,7 +101,7 @@
 					<span class={['flex-1 truncate type-body', !note.visible && 'opacity-45']}>
 						{note.content || 'Empty note'}
 					</span>
-					<span class="type-caption text-ink-subtle tabular-nums">{time(note.updatedAt)}</span>
+					<span class="type-caption text-ink-subtle tabular-nums">{time(note.editedAt)}</span>
 					{#if note.visible}
 						<IconButton
 							label="Open window"

@@ -17,8 +17,10 @@ const note = (changes: Partial<Note> = {}): Note => ({
 	homeX: null,
 	homeY: null,
 	homeMonitor: null,
+	hideCompleted: false,
 	createdAt: 0,
 	updatedAt: 0,
+	editedAt: 0,
 	deletedAt: null,
 	...changes
 });

@@ -43,7 +43,7 @@
 	// DESIGN.md: hidden notes stay listed at 45% on the text and swatch.
 	const faded = $derived(!note.visible && !inTrash && 'opacity-45');
 	const time = $derived(
-		formatTime(inTrash ? (note.deletedAt ?? note.updatedAt) : note.updatedAt, now)
+		formatTime(inTrash ? (note.deletedAt ?? note.editedAt) : note.editedAt, now)
 	);
 </script>
 
