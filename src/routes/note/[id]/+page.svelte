@@ -276,14 +276,23 @@
 		if (snapshot.caret) editor?.placeCaret(snapshot.caret);
 	}
 
-	// Ctrl+Z outside the text (the header, after a kind switch). The text
-	// handles its own and marks the event, so it isn't done twice.
+	// The note's own keys, anywhere in it. Ctrl+Z here is for outside the text
+	// (the header, after a kind switch): the text handles its own and marks the
+	// event, so it isn't done twice.
 	function onkeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || !event.ctrlKey || event.altKey) return;
-		if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
-		event.preventDefault();
-		if (event.code === 'KeyY' || event.shiftKey) editor?.redo();
-		else editor?.undo();
+		if (!event.ctrlKey || event.altKey) return;
+		if (event.code === 'KeyW' && !event.shiftKey) {
+			// Ctrl+W hides the note, like ×.
+			event.preventDefault();
+			void hide();
+		} else if (event.code === 'KeyP' && event.shiftKey) {
+			event.preventDefault();
+			void togglePin();
+		} else if ((event.code === 'KeyZ' || event.code === 'KeyY') && !event.defaultPrevented) {
+			event.preventDefault();
+			if (event.code === 'KeyY' || event.shiftKey) editor?.redo();
+			else editor?.undo();
+		}
 	}
 
 	async function pickColor(color: NoteColor) {

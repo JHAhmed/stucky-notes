@@ -23,6 +23,8 @@
 		/** A double-click: the note's window, forward. */
 		onshow: () => void;
 		onvisible: () => void;
+		/** Between on top and on the desktop. */
+		onlayer: () => void;
 		ontrash: () => void;
 		onrestore: () => void;
 		ondelete: () => void;
@@ -37,6 +39,7 @@
 		onselect,
 		onshow,
 		onvisible,
+		onlayer,
 		ontrash,
 		onrestore,
 		ondelete
@@ -78,17 +81,6 @@
 			class={['min-w-0 flex-1 truncate type-body', line ? 'text-ink' : 'text-ink-subtle', faded]}>
 			{line || 'Empty note'}
 		</span>
-		<span
-			class="flex shrink-0 items-center gap-1 type-caption text-ink-subtle"
-			title={compact ? (note.layer === 'top' ? 'On top' : 'On desktop') : undefined}>
-			{#if note.layer === 'top'}
-				<PinFillIcon class="size-3.5 text-accent-ink" />
-				{#if !compact}On top{/if}
-			{:else}
-				<StackIcon class="size-3.5" />
-				{#if !compact}On desktop{/if}
-			{/if}
-		</span>
 		{#if !compact}
 			<span class="w-18 shrink-0 text-right type-caption text-ink-subtle tabular-nums">{time}</span>
 		{/if}
@@ -103,6 +95,16 @@
 	{:else}
 		<IconButton label={note.visible ? 'Hide' : 'Show'} onclick={onvisible}>
 			{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
+		</IconButton>
+		<!-- Like the eye: the icon is where the note is, the name what a click does. -->
+		<IconButton
+			label={note.layer === 'top' ? 'Put on the desktop' : 'Keep on top'}
+			onclick={onlayer}>
+			{#if note.layer === 'top'}
+				<PinFillIcon class="size-4 text-accent-ink" />
+			{:else}
+				<StackIcon class="size-4" />
+			{/if}
 		</IconButton>
 		<IconButton label="Move to Trash" onclick={ontrash}><TrashIcon class="size-4" /></IconButton>
 	{/if}
