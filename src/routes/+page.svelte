@@ -155,10 +155,23 @@
 		view = next;
 	}
 
-	// The tray's Settings item asks Rust for a view; Rust holds it until we take it.
+	// The tray's Settings item asks Rust for a view; Rust holds it until we take
+	// it. A note's "Show in Dashboard" asks for "note:<id>": Notes, with that
+	// note open in the pane.
 	async function takeView() {
 		const wanted = await invoke<string | null>('take_view');
 		if (wanted === 'notes' || wanted === 'trash' || wanted === 'settings') showView(wanted);
+		if (wanted?.startsWith('note:')) {
+			showView('notes');
+			show = 'all';
+			query = '';
+			await load();
+			selectedId = wanted.slice('note:'.length);
+			await tick();
+			document
+				.querySelector('li > button[aria-pressed="true"]')
+				?.scrollIntoView({ block: 'nearest' });
+		}
 	}
 
 	async function changeSetting<K extends EditableSetting>(key: K, value: Settings[K]) {
@@ -232,6 +245,12 @@
 		if (!selected) return;
 		selected.color = color;
 		await persist(selected.id, { color });
+	}
+
+	async function setHideCompleted(hideCompleted: boolean) {
+		if (!selected) return;
+		selected.hideCompleted = hideCompleted;
+		await persist(selected.id, { hideCompleted });
 	}
 
 	// Show opens the note's window and brings it forward; Hide closes it.
@@ -470,6 +489,7 @@
 					onrestore={(snapshot: Snapshot) => void restoreStep(snapshot)}
 					ontogglekind={() => void toggleKind()}
 					onpickcolor={(color: NoteColor) => void pickColor(color)}
+					onhidecompleted={(hide: boolean) => void setHideCompleted(hide)}
 					onclose={closePane} />
 			{/if}
 		{/if}

@@ -97,6 +97,19 @@ export function toggleRow(rows: Row[], i: number): Row[] {
 	return next;
 }
 
+/**
+ * The rows a checklist leaves out while it hides ticked items: ticked
+ * sub-tasks, and ticked tasks whose sub-tasks are all ticked too. A ticked
+ * task with an unticked sub-task stays, or the open sub-task would go with it.
+ */
+export function completedRows(rows: Row[]): boolean[] {
+	return rows.map((row, i) => {
+		if (!row.done) return false;
+		if (row.indent === 1) return true;
+		return childIndexes(rows, i).every((j) => rows[j].done);
+	});
+}
+
 /** "n of m sub-tasks ticked" for a parent row, or null for any other row. */
 export function progress(rows: Row[], i: number): { done: number; total: number } | null {
 	if (rows[i].indent === 1) return null;
@@ -234,13 +247,16 @@ export function cutRow(rows: Row[], i: number, offset: number): Edit {
 	};
 }
 
-/** Joins row i onto the end of the row above (Backspace at the start of a row). */
-export function mergeWithPrevious(rows: Row[], i: number): Edit | null {
-	if (i === 0) return null;
-	const previous = rows[i - 1];
-	const merged = { ...previous, text: previous.text + rows[i].text };
+/**
+ * Joins row i onto the end of an earlier row (Backspace at the start of a
+ * row): the one above, or `into` when the rows between are hidden.
+ */
+export function mergeWithPrevious(rows: Row[], i: number, into = i - 1): Edit | null {
+	if (into < 0 || into >= i) return null;
+	const target = rows[into];
+	const merged = { ...target, text: target.text + rows[i].text };
 	return {
-		rows: [...rows.slice(0, i - 1), merged, ...rows.slice(i + 1)],
-		focus: { id: previous.id, offset: previous.text.length }
+		rows: rows.flatMap((row, j) => (j === into ? [merged] : j === i ? [] : [row])),
+		focus: { id: target.id, offset: target.text.length }
 	};
 }

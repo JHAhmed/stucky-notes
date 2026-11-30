@@ -96,6 +96,7 @@ pub fn run() {
       app_windows::take_view,
       app_windows::show_welcome,
       app_windows::open_dashboard,
+      app_windows::show_in_dashboard,
       files::export_markdown,
       files::save_backup,
       files::open_backup,

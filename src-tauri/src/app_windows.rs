@@ -98,6 +98,13 @@ pub fn open_dashboard(app: AppHandle) {
   open_main(&app, None);
 }
 
+/// A note's "Show in Dashboard": the Dashboard on Notes, with that note open
+/// in the pane.
+#[tauri::command]
+pub fn show_in_dashboard(app: AppHandle, id: String) {
+  open_main(&app, Some(&format!("note:{id}")));
+}
+
 /// The dev storage page's "Show welcome again".
 #[tauri::command]
 pub fn show_welcome(app: AppHandle) {
