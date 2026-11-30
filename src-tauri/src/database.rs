@@ -5,8 +5,7 @@
 //! WAL grows large or the last connection closes cleanly. A small database
 //! rarely grows the WAL that far, and a killed process or the updater's
 //! process::exit never closes cleanly, so a note's changes could stay in
-//! notes.db-wal for days. If that file is lost, so are they: that's how the
-//! owner's notes went missing on 2026-11-30 (the 1.1 chunk 6 plan).
+//! notes.db-wal for days, and would be lost with that file.
 //!
 //! So the app checkpoints at launch, every few minutes, and before it quits
 //! or restarts to update. A lost WAL then costs a few minutes at most.
