@@ -162,7 +162,7 @@
 					class="w-44 rounded-md p-3.5 type-note-body text-note-ink shadow-note"
 					style:background="var(--paper-{paper})">
 					<p class="capitalize">{paper}</p>
-					<p class="opacity-60">Secondary text at 60%</p>
+					<p class="opacity-72">Secondary text at 72%</p>
 				</div>
 			{/each}
 		</div>
