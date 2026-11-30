@@ -128,10 +128,13 @@ describe('makeBackup and parseBackup', () => {
 				{ ...good, id: 'd', updatedAt: null },
 				{ ...good, id: 'e', editedAt: 'today' },
 				{ ...good, id: 'f', hideCompleted: 1 },
+				// Ids that can't name a window (C-12).
+				{ ...good, id: '' },
+				{ ...good, id: 'has space.v2' },
 				'nonsense'
 			]
 		});
-		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 7 });
+		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 9 });
 	});
 });
 

@@ -60,6 +60,54 @@ pub fn register_saved(app: &AppHandle) {
   })));
 }
 
+/// The saved keys you've already been told are taken, so the next launch
+/// doesn't tell you again.
+const WARNED: &str = "hotkeyWarned";
+
+/// At launch, once the windows are up: if another app holds the hotkey, open
+/// the Dashboard on Settings, where the shortcut row says so. Otherwise the
+/// only sign is that line in Settings, which a new user never opens (D-21,
+/// Q-23). Once for each set of keys: choosing new keys, or the other app
+/// letting go, resets it.
+pub fn warn_if_taken(app: &AppHandle) {
+  let Some(status) = app
+    .try_state::<Hotkey>()
+    .and_then(|state| state.0.lock().ok().map(|status| status.clone()))
+  else {
+    return;
+  };
+  let warned =
+    crate::settings::get(app, WARNED).and_then(|value| value.as_str().map(str::to_owned));
+  let result = if status.registered {
+    if warned.is_none() {
+      return;
+    }
+    remember_warning(app, None)
+  } else {
+    if warned.as_deref() == Some(status.accelerator.as_str()) {
+      return;
+    }
+    crate::app_windows::open_main(app, Some("settings"));
+    remember_warning(app, Some(&status.accelerator))
+  };
+  if let Err(error) = result {
+    log::warn!("Couldn't save the hotkey warning: {error}");
+  }
+}
+
+fn remember_warning(app: &AppHandle, accelerator: Option<&str>) -> Result<(), String> {
+  let store = app
+    .store(crate::settings::FILE)
+    .map_err(|e| e.to_string())?;
+  match accelerator {
+    Some(accelerator) => store.set(WARNED, accelerator),
+    None => {
+      store.delete(WARNED);
+    }
+  }
+  store.save().map_err(|e| e.to_string())
+}
+
 /// The hotkey for someone who hasn't picked one: the default, unless it types
 /// a letter on their keyboard. Then the first fallback that doesn't, saved so
 /// every window shows it and it stays put if they add a keyboard later.

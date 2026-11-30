@@ -3,6 +3,7 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod database;
 mod files;
 mod hotkey;
 mod logs;
@@ -38,7 +39,7 @@ fn migrations() -> Vec<Migration> {
 // A dev run (`bun tauri dev`) keeps its own database next to the real one:
 // a branch's new migration mustn't upgrade notes.db, or the installed app
 // refuses it at startup. src/lib/db.ts picks the same name.
-const DATABASE: &str = if tauri::is_dev() {
+pub(crate) const DATABASE: &str = if tauri::is_dev() {
   "sqlite:notes-dev.db"
 } else {
   "sqlite:notes.db"
@@ -120,6 +121,10 @@ pub fn run() {
       if !settings::welcomed(app.handle()) {
         app_windows::open_welcome(app.handle());
       }
+      // Another app holds the new-note keys: say so, in Settings.
+      hotkey::warn_if_taken(app.handle());
+      // Keep notes.db itself current (src/database.rs).
+      database::watch(app.handle());
       monitors::watch(app.handle().clone());
       // Desktop notes stay visible through Win+D.
       #[cfg(windows)]

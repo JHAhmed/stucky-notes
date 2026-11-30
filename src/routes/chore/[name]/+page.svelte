@@ -3,7 +3,7 @@
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { db } from '#lib/db.ts';
 	import { listNotes, showAllNotes } from '#lib/notes.ts';
-	import { openNoteWindow } from '#lib/note-window.ts';
+	import { openNoteWindows } from '#lib/note-window.ts';
 	import { announceChange } from '#lib/sync.ts';
 	import type { PageProps } from './$types';
 
@@ -19,9 +19,8 @@
 				await announceChange('all');
 			}
 			// restore and show-all both end by opening every visible note.
-			for (const note of await listNotes(db)) {
-				if (note.visible) await openNoteWindow(note.id);
-			}
+			const notes = await listNotes(db);
+			await openNoteWindows(notes.filter((note) => note.visible).map((note) => note.id));
 		} finally {
 			await getCurrentWindow().destroy();
 		}

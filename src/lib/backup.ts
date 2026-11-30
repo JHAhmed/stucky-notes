@@ -51,6 +51,9 @@ const numberOrNull = (value: unknown) => value === null || isNumber(value);
 const stringOrNull = (value: unknown) => value === null || typeof value === 'string';
 const isOneOf = <T>(value: unknown, options: readonly T[]) => options.includes(value as T);
 
+// A note id becomes part of its window's name, which allows only these.
+const NOTE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 // Field by field, since the file may have been edited by hand or come from
 // somewhere else. Extra fields are dropped.
 function readNote(raw: unknown): Note | null {
@@ -58,7 +61,7 @@ function readNote(raw: unknown): Note | null {
 	const n = raw as Fields;
 	const valid =
 		typeof n.id === 'string' &&
-		n.id !== '' &&
+		NOTE_ID.test(n.id) &&
 		isOneOf(n.kind, NOTE_KINDS) &&
 		typeof n.content === 'string' &&
 		isOneOf(n.color, NOTE_COLORS) &&

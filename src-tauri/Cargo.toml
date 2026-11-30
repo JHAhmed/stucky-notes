@@ -27,6 +27,8 @@ log = "0.4"
 tauri = { version = "~2.12.7", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 tauri-plugin-sql = { version = "2.6", features = ["sqlite"] }
+# Only to checkpoint the plugin's own pool (src/database.rs); same version as the plugin's.
+sqlx = { version = "0.8", default-features = false, features = ["sqlite"] }
 tauri-plugin-opener = "2.7"
 tauri-plugin-global-shortcut = "2.4"
 tauri-plugin-single-instance = "2.5"

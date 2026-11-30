@@ -201,6 +201,9 @@ pub fn install(app: &AppHandle, restart: bool) {
   if let Some(tray) = &tray {
     let _ = tray.set_visible(false);
   }
+  // process::exit also skips the database's clean close, so write the WAL
+  // into notes.db now (src/database.rs).
+  crate::database::checkpoint(app);
   let Err(error) = update.install(&bytes) else {
     return;
   };

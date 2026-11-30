@@ -11,6 +11,12 @@ describe('sampleNoteContent', () => {
 		expect(sampleNoteContent(['Ctrl', 'Shift', 'J'])).toContain('Ctrl+Shift+J');
 	});
 
+	it('sends you to Settings when another app holds the keys', () => {
+		const taken = parseRows(sampleNoteContent([]), 'checklist');
+		expect(taken[0].text).toBe('Pick a new-note shortcut in Settings');
+		expect(taken).toHaveLength(6);
+	});
+
 	it('is a checklist with nothing ticked and one sub-task', () => {
 		expect(rows.length).toBeGreaterThan(4);
 		expect(rows.every((row) => !row.done)).toBe(true);

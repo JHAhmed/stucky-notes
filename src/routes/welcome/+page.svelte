@@ -4,7 +4,7 @@
 	import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
 	import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
 	import { db } from '#lib/db.ts';
-	import { keysOf } from '#lib/hotkey.ts';
+	import { hotkeyWorks, keysOf } from '#lib/hotkey.ts';
 	import { openNoteWindow, toScreen } from '#lib/note-window.ts';
 	import { createNote, type NoteChanges } from '#lib/notes.ts';
 	import { besideRect } from '#lib/placement.ts';
@@ -19,6 +19,7 @@
 	const appWindow = getCurrentWindow();
 
 	let keys: string[] = $state([]);
+	let taken = $state(false);
 	let startWithWindows: boolean | null = $state(null);
 	let sampleId: string | null = null;
 	let getStarted: HTMLButtonElement | undefined = $state();
@@ -39,7 +40,7 @@
 	async function addSampleNote(settings: Settings) {
 		const note = await createNote(db, {
 			kind: 'checklist',
-			content: sampleNoteContent(keysOf(settings.hotkey)),
+			content: sampleNoteContent(keys),
 			color: settings.defaultColor,
 			layer: settings.defaultLayer,
 			...(await placement())
@@ -71,7 +72,9 @@
 
 	async function welcome() {
 		const settings = await loadSettings();
-		keys = keysOf(settings.hotkey);
+		// No keys while another app holds them: Rust opens Settings for that.
+		keys = (await hotkeyWorks()) ? keysOf(settings.hotkey) : [];
+		taken = keys.length === 0;
 		// Already welcomed: the page reloaded, so don't add a second note.
 		if (settings.welcomed) return;
 		try {
@@ -98,8 +101,12 @@
 
 	<div class="space-y-3 type-body text-ink-muted">
 		<p class="flex min-h-5 items-center justify-center gap-1.5">
-			Make a note anywhere with
-			{#if keys.length > 0}<Kbd {keys} />{/if}
+			{#if taken}
+				Another app is using the new-note keys. Pick others in Settings.
+			{:else}
+				Make a note anywhere with
+				{#if keys.length > 0}<Kbd {keys} />{/if}
+			{/if}
 		</p>
 		<!-- Not the tray icon: Windows 11 hides a new app's icon in the overflow. -->
 		<p>

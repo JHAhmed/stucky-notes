@@ -95,6 +95,7 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
       let app = app.clone();
       std::thread::spawn(move || {
         notes::save_all(&app);
+        crate::database::checkpoint(&app);
         updates::install(&app, false);
         app.exit(0);
       });

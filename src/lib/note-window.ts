@@ -63,6 +63,24 @@ export function openNoteWindow(id: string, focus = false): Promise<void> {
 	return invoke('open_note', { id, focus });
 }
 
+/**
+ * Opens each note's window in turn. One that fails is logged and skipped, so
+ * a single broken note can't keep the rest closed. Returns how many failed.
+ */
+export async function openNoteWindows(ids: string[]): Promise<number> {
+	let failed = 0;
+	for (const id of ids) {
+		try {
+			await openNoteWindow(id);
+		} catch (error) {
+			failed += 1;
+			const message = `Couldn't open note ${id}: ${String(error)}`;
+			await invoke('report_error', { message }).catch(() => {});
+		}
+	}
+	return failed;
+}
+
 export function closeNoteWindow(id: string): Promise<void> {
 	return invoke('close_note', { id });
 }

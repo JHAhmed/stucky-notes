@@ -28,7 +28,7 @@
 		type NoteColor
 	} from '#lib/notes.ts';
 	import { closeNoteWindow, debounce, openNoteWindow, otherLayer } from '#lib/note-window.ts';
-	import { keysOf } from '#lib/hotkey.ts';
+	import { hotkeyWorks, keysOf } from '#lib/hotkey.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import {
 		DEFAULT_SETTINGS,
@@ -58,6 +58,13 @@
 	const appWindow = getCurrentWindow();
 	let view: View = $state('notes');
 	let settings: Settings = $state({ ...DEFAULT_SETTINGS });
+	// Whether Windows let the app have the new-note keys. Asked again whenever
+	// they change, since Settings saves new keys only once they work.
+	let hotkeyTaken = $state(false);
+	$effect(() => {
+		void settings.hotkey;
+		void hotkeyWorks().then((works) => (hotkeyTaken = !works));
+	});
 	let update: UpdateStatus = $state({ state: 'unknown' });
 	// Your own choice, remembered on this PC.
 	let collapsedByYou = $state(readCollapsed());
@@ -432,6 +439,7 @@
 		noteCount={notes.length}
 		trashCount={trash.length}
 		hotkey={settings.hotkey}
+		hotkeyWorks={!hotkeyTaken}
 		{update}
 		onview={showView}
 		ontoggle={toggleSidebar}
@@ -517,6 +525,8 @@
 							No notes match "{query.trim()}".
 						{:else if view === 'trash'}
 							Notes you move to the Trash appear here.
+						{:else if notes.length === 0 && hotkeyTaken}
+							Click New note to make your first note.
 						{:else if notes.length === 0}
 							Press <Kbd keys={keysOf(settings.hotkey)} /> to make your first note.
 						{:else if color}

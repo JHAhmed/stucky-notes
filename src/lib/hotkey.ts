@@ -1,6 +1,8 @@
 // The new-note hotkey as the page sees it. Rust registers and saves it
 // (src-tauri/src/hotkey.rs); these helpers record and display it.
 
+import { invoke } from '@tauri-apps/api/core';
+
 type KeyPress = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>;
 
 // KeyboardEvent.code values that Rust's shortcut parser knows.
@@ -65,6 +67,13 @@ const SYMBOLS: Record<string, string> = {
 };
 
 /** ['Ctrl', 'Alt', 'N'] for the Kbd component. */
+/** False while another app holds the new-note keys (Rust couldn't register
+ *  them), so the page doesn't tell you to press keys that do nothing. */
+export async function hotkeyWorks(): Promise<boolean> {
+	const status = await invoke<{ registered: boolean }>('hotkey_status');
+	return status.registered;
+}
+
 export function keysOf(accelerator: string): string[] {
 	return accelerator.split('+').map((part) => SYMBOLS[part] ?? part.replace(/^(Key|Digit)/, ''));
 }
