@@ -9,7 +9,10 @@
 	// The note editor on its own, in a browser, without the database or Tauri:
 	// for trying keys like undo. Nothing here is saved.
 	let kind: NoteKind = $state('checklist');
-	let content = $state('- [ ] Milk\n  - [ ] Oat\n- [x] Bread\n- [ ] Eggs');
+	let content = $state(
+		'- [ ] Milk\n  - [ ] Oat\n  - [x] Whole\n- [x] Bread\n  - [x] Rye\n- [ ] Eggs\n- [x] Jam'
+	);
+	let hideCompleted = $state(true);
 	let revision = $state(0);
 	let lastSwitch: KindSwitch | null = null;
 	let editor: EditorHandle | undefined = $state();
@@ -66,12 +69,17 @@
 				{content}
 				onchange={(next: string) => (content = next)}
 				{history}
-				onrestore={(snapshot: Snapshot) => void restore(snapshot)} />
+				onrestore={(snapshot: Snapshot) => void restore(snapshot)}
+				{hideCompleted}
+				onshowcompleted={() => (hideCompleted = false)} />
 		{/key}
 	</div>
 	<div class="flex flex-col gap-3 type-caption">
 		<button type="button" class="underline" onclick={toggleKind}>
 			Switch to {kind === 'text' ? 'checklist' : 'text'}
+		</button>
+		<button type="button" class="underline" onclick={() => (hideCompleted = !hideCompleted)}>
+			{hideCompleted ? 'Show' : 'Hide'} completed
 		</button>
 		<button type="button" class="underline" onclick={changeElsewhere}>
 			Change it from elsewhere

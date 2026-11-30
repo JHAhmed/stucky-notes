@@ -5,6 +5,7 @@
 	import type { Note, NoteColor } from '../notes';
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
+	import NoteMenu from './NoteMenu.svelte';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import MultiplyIcon from '~icons/mage/multiply';
 	import NoteTextIcon from '~icons/mage/note-text';
@@ -19,6 +20,8 @@
 		onrestore: (snapshot: Snapshot) => void;
 		ontogglekind: () => void;
 		onpickcolor: (color: NoteColor) => void;
+		/** Hide or show a checklist's ticked items: the note's own setting. */
+		onhidecompleted: (hide: boolean) => void;
 		onclose: () => void;
 	};
 
@@ -30,6 +33,7 @@
 		onrestore,
 		ontogglekind,
 		onpickcolor,
+		onhidecompleted,
 		onclose
 	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
@@ -79,9 +83,18 @@
 				<ColorPicker value={note.color} onpick={onpickcolor} />
 			{/if}
 		</div>
-		<NoteHeaderButton label="Close" onclick={onclose}>
-			<MultiplyIcon class="size-3.5" />
-		</NoteHeaderButton>
+		<div class="flex gap-1">
+			{#if !readonly && note.kind === 'checklist'}
+				<NoteMenu
+					completed={{
+						hidden: note.hideCompleted,
+						ontoggle: () => onhidecompleted(!note.hideCompleted)
+					}} />
+			{/if}
+			<NoteHeaderButton label="Close" onclick={onclose}>
+				<MultiplyIcon class="size-3.5" />
+			</NoteHeaderButton>
+		</div>
 	</header>
 	<!-- A press on the paper is the mouse-only way to reach a row the keyboard
 	     reaches with the arrows. -->
@@ -100,7 +113,9 @@
 				{readonly}
 				onchange={oncontent}
 				history={readonly ? undefined : historyFor(note.id)}
-				{onrestore} />
+				{onrestore}
+				hideCompleted={note.hideCompleted}
+				onshowcompleted={() => onhidecompleted(false)} />
 		{/key}
 	</div>
 </aside>

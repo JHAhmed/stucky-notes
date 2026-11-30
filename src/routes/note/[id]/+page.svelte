@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { invoke } from '@tauri-apps/api/core';
 	import { listen } from '@tauri-apps/api/event';
 	import {
 		availableMonitors,
@@ -22,6 +23,7 @@
 	} from '#lib/notes.ts';
 	import {
 		debounce,
+		openNoteWindow,
 		otherLayer,
 		savedPlacement,
 		setNoteLayer,
@@ -320,6 +322,49 @@
 		await appWindow.destroy();
 	}
 
+	async function setHideCompleted(hideCompleted: boolean) {
+		if (!note) return;
+		note.hideCompleted = hideCompleted;
+		await persist({ hideCompleted });
+	}
+
+	// A copy a little below and to the right, in its own window, with focus.
+	async function duplicate() {
+		if (!note) return;
+		saveContent.flush();
+		const position = await appWindow.outerPosition();
+		const size = await appWindow.innerSize();
+		const scale = await appWindow.scaleFactor();
+		const step = Math.round(24 * scale);
+		const x = position.x + step;
+		const y = position.y + step;
+		const copy = await createNote(db, {
+			kind: note.kind,
+			content: note.content,
+			color: note.color,
+			layer: note.layer,
+			hideCompleted: note.hideCompleted,
+			x,
+			y,
+			width: size.width,
+			height: size.height,
+			scale,
+			homeX: x,
+			homeY: y
+		});
+		await announceChange(copy.id);
+		await openNoteWindow(copy.id, true);
+	}
+
+	// The Dashboard, with this note open in its pane. Save first, so it
+	// shows what you just typed.
+	async function showInDashboard() {
+		if (!note) return;
+		saveContent.cancel();
+		await persist({ content: note.content });
+		await invoke('show_in_dashboard', { id: note.id });
+	}
+
 	// Escape in the text: to the header's first button. Escape there: back.
 	function toHeader() {
 		const selection = getSelection();
@@ -398,7 +443,16 @@
 							<PinIcon class="size-3.5" />
 						{/if}
 					</NoteHeaderButton>
-					<NoteMenu ontrash={() => void moveToTrash()} />
+					<NoteMenu
+						completed={note.kind === 'checklist'
+							? {
+									hidden: note.hideCompleted,
+									ontoggle: () => void setHideCompleted(!note?.hideCompleted)
+								}
+							: undefined}
+						onduplicate={() => void duplicate()}
+						ondashboard={() => void showInDashboard()}
+						ontrash={() => void moveToTrash()} />
 					<NoteHeaderButton label="Hide" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />
 					</NoteHeaderButton>
@@ -418,7 +472,9 @@
 						onchange={contentChanged}
 						onescape={toHeader}
 						{history}
-						onrestore={(snapshot: Snapshot) => void restore(snapshot)} />
+						onrestore={(snapshot: Snapshot) => void restore(snapshot)}
+						hideCompleted={note.hideCompleted}
+						onshowcompleted={() => void setHideCompleted(false)} />
 				{/key}
 			</div>
 		</article>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	completedRows,
 	convertContent,
 	cutRow,
 	indentRow,
@@ -216,6 +217,30 @@ describe('removeRow and mergeWithPrevious', () => {
 		expect(shape(edit?.rows ?? []).map((row) => row.text)).toEqual(['MilkBread']);
 		expect(edit?.focus).toEqual({ id: rows[0].id, offset: 4 });
 		expect(mergeWithPrevious(rows, 0)).toBeNull();
+	});
+
+	it('joins past hidden rows onto an earlier one', () => {
+		const rows = parseRows('- [ ] Milk\n  - [x] Oat\n- [ ] Bread', 'checklist');
+		const edit = mergeWithPrevious(rows, 2, 0);
+		expect(shape(edit?.rows ?? []).map((row) => row.text)).toEqual(['MilkBread', 'Oat']);
+		expect(edit?.focus).toEqual({ id: rows[0].id, offset: 4 });
+	});
+});
+
+describe('completedRows', () => {
+	const hidden = (content: string) => completedRows(parseRows(content, 'checklist'));
+
+	it('hides ticked tasks and ticked sub-tasks', () => {
+		const content = '- [x] Milk\n- [ ] Bread\n  - [x] Rye\n  - [ ] White';
+		expect(hidden(content)).toEqual([true, false, true, false]);
+	});
+
+	it('keeps a ticked task while one of its sub-tasks is open', () => {
+		expect(hidden('- [x] Bread\n  - [x] Rye\n  - [ ] White')).toEqual([false, true, false]);
+	});
+
+	it('hides a ticked task with all its sub-tasks ticked', () => {
+		expect(hidden('- [x] Bread\n  - [x] Rye\n- [ ] Eggs')).toEqual([true, true, false]);
 	});
 });
 

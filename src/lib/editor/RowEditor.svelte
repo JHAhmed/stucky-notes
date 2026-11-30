@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import CheckIcon from '~icons/mage/check';
 	import { findLinks, linkAt, type Link } from '../links';
@@ -7,11 +8,13 @@
 	import type { Caret } from './handle';
 	import type { Change, NoteHistory, Snapshot } from './history';
 	import {
+		completedRows,
 		cutRow,
 		indentRow,
 		insertText,
 		mergeWithPrevious,
 		moveRow,
+		newRow,
 		outdentRow,
 		parseRows,
 		progress,
@@ -34,9 +37,23 @@
 		history?: NoteHistory;
 		/** Undo or redo picked a step: load it, as if the note had been reloaded. */
 		onrestore?: (snapshot: Snapshot) => void;
+		/** The note's setting: a checklist leaves out its ticked items. */
+		hideCompleted?: boolean;
+		/** The "3 completed" line was clicked. */
+		onshowcompleted?: () => void;
 	};
 
-	let { kind, content, readonly = false, onchange, onescape, history, onrestore }: Props = $props();
+	let {
+		kind,
+		content,
+		readonly = false,
+		onchange,
+		onescape,
+		history,
+		onrestore,
+		hideCompleted = false,
+		onshowcompleted
+	}: Props = $props();
 
 	// The editor owns its rows from here on. The parent remounts it to load
 	// other content, so reading the props once (untracked) is intended.
@@ -56,6 +73,155 @@
 	const checklist = $derived(kind === 'checklist');
 	const readonlyRow = 'min-w-0 flex-1 wrap-break-word whitespace-pre-wrap';
 	let list: HTMLElement | undefined = $state();
+
+	// Hiding ticked items is for a checklist you can edit; the Trash shows all.
+	const hiding = $derived(checklist && hideCompleted && !readonly);
+	// How long a just-ticked item stays before it hides. It fades for the
+	// last part (the row's delay-700 duration-300).
+	const LINGER = 1000;
+	// Rows ticked a moment ago, by id, with the timer that hides them.
+	const lingering = new SvelteMap<number, ReturnType<typeof setTimeout>>();
+	const completed = $derived(completedRows(rows));
+	// Hidden rows stay in the DOM, so a row's index is still its span's index.
+	const hidden = $derived(rows.map((row, i) => hiding && completed[i] && !lingering.has(row.id)));
+	const hiddenCount = $derived(hidden.filter(Boolean).length);
+	const shownCount = $derived(rows.length - hiddenCount);
+
+	// Rows completed when the editor opens, or when hiding is switched on, hide
+	// at once. Ones that become completed while you work (a tick) linger first.
+	let wasCompleted = untrack(() => completedIds(initial));
+	$effect(() => {
+		const now = completedIds(rows);
+		untrack(() => {
+			for (const id of now) if (!wasCompleted.has(id)) linger(id);
+		});
+		wasCompleted = now;
+	});
+
+	function completedIds(list: Row[]): Set<number> {
+		const done = completedRows(list);
+		return new Set(list.filter((_, i) => done[i]).map((row) => row.id));
+	}
+
+	function linger(id: number) {
+		clearTimeout(lingering.get(id));
+		const timer = setTimeout(() => {
+			lingering.delete(id);
+			void leaveHidden();
+		}, LINGER);
+		lingering.set(id, timer);
+	}
+
+	// Stop the timers when the editor unmounts.
+	$effect(() => () => {
+		for (const timer of lingering.values()) clearTimeout(timer);
+	});
+
+	/** The nearest row you can see, looking `prefer` way first. -1 if none. */
+	function nearestShown(i: number, prefer: -1 | 1): number {
+		for (const direction of [prefer, -prefer]) {
+			for (let j = i; j >= 0 && j < rows.length; j += direction) if (!hidden[j]) return j;
+		}
+		return -1;
+	}
+
+	/** The next row you can see after i, going `direction` way. -1 if none. */
+	function nextShown(i: number, direction: -1 | 1): number {
+		for (let j = i + direction; j >= 0 && j < rows.length; j += direction) {
+			if (!hidden[j]) return j;
+		}
+		return -1;
+	}
+
+	// A row with the caret just hid: take the caret to the next one you can see.
+	async function leaveHidden() {
+		await tick();
+		const span = document.activeElement;
+		if (!(span instanceof HTMLElement) || !list?.contains(span) || !span.dataset.rowId) return;
+		const i = rows.findIndex((row) => row.id === Number(span.dataset.rowId));
+		if (i === -1 || !hidden[i]) return;
+		// The start of the next line, or the end of the one above.
+		const j = nearestShown(i, 1);
+		if (j === -1) focusShown(i, 1, 0);
+		else focusRow(rows[j].id, j > i ? 0 : rows[j].text.length);
+	}
+
+	/** Puts the caret in the row nearest i that you can see. */
+	function focusShown(i: number, prefer: -1 | 1, offset: number) {
+		const j = nearestShown(i, prefer);
+		if (j === -1) {
+			list?.querySelector<HTMLElement>('[data-add-task]')?.focus();
+			return;
+		}
+		// Coming back up, land at the end of the line, as Backspace would.
+		const at = prefer === -1 && j < i ? rows[j].text.length : offset;
+		focusRow(rows[j].id, at);
+	}
+
+	function focusRow(id: number, offset: number) {
+		const span = list?.querySelector<HTMLElement>(`[data-row-id="${id}"]`);
+		if (!span) return;
+		span.focus();
+		const node = span.firstChild ?? span;
+		getSelection()?.collapse(node, Math.min(offset, node.textContent?.length ?? 0));
+	}
+
+	/** With every item hidden, the "Add a task" line makes a new one. */
+	function addTask() {
+		const row = newRow();
+		pending = { caret: null, type: 'edit', row: rows.length };
+		void apply({ rows: [...rows, row], focus: { id: row.id, offset: 0 } });
+	}
+
+	/**
+	 * Enter (or a paste of several lines) in row i. New lines go after any
+	 * hidden sub-tasks below it, so they stay with their task.
+	 */
+	function split(i: number, start: number, end: number, text: string): Edit {
+		const edit = insertText(rows, i, start, end, text);
+		// Only hidden sub-tasks: past a hidden task, the new line would become
+		// that task's sub-task.
+		let skip = 0;
+		const skippable = (j: number) => j < rows.length && hidden[j] && rows[j].indent === 1;
+		while (skippable(i + 1 + skip)) skip++;
+		const added = edit.rows.length - rows.length;
+		if (skip === 0 || added <= 0) return edit;
+		if (text === '\n' && start === 0 && end === 0) {
+			// Enter at the start of a line: a blank line above, the caret stays.
+			const blank = newRow('', rows[i].indent);
+			return {
+				rows: [...rows.slice(0, i), blank, ...rows.slice(i)],
+				focus: { id: rows[i].id, offset: 0 }
+			};
+		}
+		const next = edit.rows;
+		const fresh = next.slice(i + 1, i + 1 + added);
+		const skipped = next.slice(i + 1 + added, i + 1 + added + skip);
+		return {
+			...edit,
+			rows: [...next.slice(0, i + 1), ...skipped, ...fresh, ...next.slice(i + 1 + added + skip)]
+		};
+	}
+
+	/** Alt+Up/Down: moves row i until it passes a row you can see. */
+	function moveShown(i: number, direction: -1 | 1, offset: number): Edit | null {
+		const id = rows[i].id;
+		const order = (list: Row[]) => {
+			const done = completedRows(list);
+			const shown = list.filter((row, j) => !(hiding && done[j] && !lingering.has(row.id)));
+			return shown.map((row) => row.id).join();
+		};
+		const before = order(rows);
+		let current = rows;
+		for (let n = 0; n < rows.length; n++) {
+			const at = current.findIndex((row) => row.id === id);
+			const edit = moveRow(current, at, direction, offset);
+			if (!edit) return null;
+			if (order(edit.rows) !== before) return edit;
+			current = edit.rows;
+		}
+		return null;
+	}
 
 	// After every change: repaint the link underlines and report new content.
 	$effect(() => {
@@ -117,17 +283,17 @@
 		];
 	}
 
-	/** Applies a structural edit, then puts the caret where it says. */
-	async function apply(edit: Edit | null) {
+	/**
+	 * Applies a structural edit, then puts the caret where it says. If that row
+	 * is hidden, the caret goes to the nearest one you can see, `prefer` way.
+	 */
+	async function apply(edit: Edit | null, prefer: -1 | 1 = 1) {
 		if (!edit) return;
 		rows = edit.rows;
 		await tick();
-		const span = list?.querySelector<HTMLElement>(`[data-row-id="${edit.focus.id}"]`);
-		if (!span) return;
-		span.focus();
-		const node = span.firstChild ?? span;
-		const offset = Math.min(edit.focus.offset, node.textContent?.length ?? 0);
-		getSelection()?.collapse(node, offset);
+		const i = rows.findIndex((row) => row.id === edit.focus.id);
+		if (i !== -1 && hidden[i]) focusShown(i, prefer, edit.focus.offset);
+		else focusRow(edit.focus.id, edit.focus.offset);
 	}
 
 	/** Which row has the caret, by position, and where in it. Null without focus. */
@@ -140,12 +306,8 @@
 
 	/** Puts the caret back where caret() said, after the editor was remounted. */
 	export function placeCaret(at: Caret) {
-		const spans = [...(list?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [])];
-		const span = spans[Math.min(at.index, spans.length - 1)];
-		if (!span) return;
-		span.focus();
-		const node = span.firstChild ?? span;
-		getSelection()?.collapse(node, Math.min(at.offset, node.textContent?.length ?? 0));
+		if (rows.length === 0) return;
+		focusShown(Math.min(at.index, rows.length - 1), 1, at.offset);
 	}
 
 	/**
@@ -155,9 +317,15 @@
 	 */
 	export function focusNear(x: number, y: number) {
 		if (readonly || !list) return;
-		const spans = [...list.querySelectorAll<HTMLElement>('[data-row-id]')];
+		const spans = [...list.querySelectorAll<HTMLElement>('[data-row-id]')].filter(
+			(_, i) => !hidden[i]
+		);
 		const last = spans.at(-1);
-		if (!last) return;
+		if (!last) {
+			// Every item is hidden: a new one, as the "Add a task" line does.
+			if (hiding) addTask();
+			return;
+		}
 		const span = spans.find((each) => y <= each.getBoundingClientRect().bottom) ?? last;
 		const rect = span.getBoundingClientRect();
 		span.focus();
@@ -223,7 +391,7 @@
 			event.preventDefault();
 			// Enter on an empty sub-task steps it back out, like most list editors.
 			if (row.text === '' && row.indent === 1) void apply(outdentRow(rows, i, 0));
-			else void apply(insertText(rows, i, start, end, '\n'));
+			else void apply(split(i, start, end, '\n'));
 		} else if (
 			event.code === 'KeyX' &&
 			event.ctrlKey &&
@@ -244,35 +412,37 @@
 			event.preventDefault();
 			void apply(event.shiftKey ? outdentRow(rows, i, start) : indentRow(rows, i, start));
 		} else if (event.key === 'Backspace' && collapsed && start === 0) {
+			// Joins and moves skip hidden rows: they act on the lines you can see.
+			const above = nextShown(i, -1);
 			if (row.text === '') {
 				event.preventDefault();
-				void apply(removeRow(rows, i));
+				void apply(removeRow(rows, i), -1);
 			} else if (row.indent === 1) {
 				event.preventDefault();
 				void apply(outdentRow(rows, i, 0));
-			} else if (i > 0) {
+			} else if (above !== -1) {
 				event.preventDefault();
-				void apply(mergeWithPrevious(rows, i));
+				void apply(mergeWithPrevious(rows, i, above));
 			}
 		} else if (
 			event.key === 'Delete' &&
 			collapsed &&
 			start === row.text.length &&
-			i < rows.length - 1
+			nextShown(i, 1) !== -1
 		) {
 			// The mirror of Backspace: Delete at the end of a line joins the next one.
 			event.preventDefault();
-			void apply(mergeWithPrevious(rows, i + 1));
+			void apply(mergeWithPrevious(rows, nextShown(i, 1), i));
 		} else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
 			// Alt+Up/Down moves the line, like VS Code; Alt+Shift does too, like Office.
 			event.preventDefault();
-			void apply(moveRow(rows, i, event.key === 'ArrowUp' ? -1 : 1, start));
-		} else if (event.key === 'ArrowUp' && i > 0 && onFirstLine(span)) {
+			void apply(moveShown(i, event.key === 'ArrowUp' ? -1 : 1, start));
+		} else if (event.key === 'ArrowUp' && nextShown(i, -1) !== -1 && onFirstLine(span)) {
 			event.preventDefault();
-			void apply({ rows, focus: { id: rows[i - 1].id, offset: start } });
-		} else if (event.key === 'ArrowDown' && i < rows.length - 1 && onLastLine(span)) {
+			void apply({ rows, focus: { id: rows[nextShown(i, -1)].id, offset: start } });
+		} else if (event.key === 'ArrowDown' && nextShown(i, 1) !== -1 && onLastLine(span)) {
 			event.preventDefault();
-			void apply({ rows, focus: { id: rows[i + 1].id, offset: start } });
+			void apply({ rows, focus: { id: rows[nextShown(i, 1)].id, offset: start } });
 		}
 	}
 
@@ -281,7 +451,7 @@
 		const text = event.clipboardData?.getData('text/plain') ?? '';
 		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
 		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
-		void apply(insertText(rows, i, start, end, text));
+		void apply(split(i, start, end, text));
 	}
 
 	// Typing and deleting inside a line, before the browser changes it.
@@ -388,7 +558,14 @@
 <div bind:this={list} class="flex flex-col select-text">
 	{#each rows as row, i (row.id)}
 		{@const count = checklist ? progress(rows, i) : null}
-		<div class={['flex items-start gap-2 py-0.5', row.indent && (checklist ? 'pl-6' : 'pl-4')]}>
+		<div
+			hidden={hidden[i]}
+			class={[
+				'flex items-start gap-2 py-0.5',
+				row.indent && (checklist ? 'pl-6' : 'pl-4'),
+				// Just ticked: it fades out, then hides.
+				hiding && completed[i] && 'opacity-0 transition-opacity delay-700 duration-300 ease-out'
+			]}>
 			{#if checklist}
 				<button
 					type="button"
@@ -417,7 +594,7 @@
 			{:else}
 				<span
 					data-row-id={row.id}
-					data-placeholder={rows.length === 1
+					data-placeholder={shownCount === 1
 						? checklist
 							? 'Add a task'
 							: 'Write something'
@@ -442,6 +619,25 @@
 			{/if}
 		</div>
 	{/each}
+	{#if hiding && shownCount === 0}
+		<!-- Every item is ticked and hidden: somewhere to start the next one. -->
+		<button
+			type="button"
+			data-add-task
+			class="py-0.5 pl-6 text-left opacity-45 outline-none focus-visible:opacity-70"
+			onclick={addTask}>
+			Add a task
+		</button>
+	{/if}
+	{#if hiding && hiddenCount > 0}
+		<button
+			type="button"
+			class="mt-1 self-start rounded-xs type-caption tabular-nums opacity-60 transition-opacity duration-120 ease-out hover:opacity-100 focus-visible:opacity-100"
+			title="Show completed"
+			onclick={() => onshowcompleted?.()}>
+			{hiddenCount} completed
+		</button>
+	{/if}
 </div>
 
 <style>
