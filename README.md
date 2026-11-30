@@ -9,9 +9,10 @@ Website: [stucky.wurks.studio](https://stucky.wurks.studio)
 ## Features
 
 - Text notes and checklists with one level of sub-tasks, clickable links and six paper colours
+- Undo and redo for every edit in a note, and checklists that can hide their ticked items
 - Each note is its own window: pin it on top, or keep it on the desktop, where it stays through Win+D
 - Ctrl+Alt+N opens a new note under the mouse cursor, from any app
-- A Dashboard that lists every note, with search, show and hide, an editor pane and a Trash you can undo from
+- A Dashboard that lists every note, with search, sorting, a colour filter, show and hide, an editor pane and a Trash you can undo from
 - Settings for theme, text size, note opacity, the new-note shortcut, colour and layer, and starting with Windows
 - Markdown export, and JSON backup and restore
 - Keyboard shortcuts throughout, listed in the app (Ctrl+/ in the Dashboard)
@@ -41,7 +42,8 @@ A dev build and an installed copy share the same notes and can't run at the same
 ## Docs
 
 - [DESIGN.md](DESIGN.md): the design system
-- [Phase 1 roadmap](docs/superpowers/plans/2026-11-27-phase-1-roadmap.md): what's built and what's next
+- [Phase 1 roadmap](docs/superpowers/plans/2026-11-27-phase-1-roadmap.md) and [1.1 roadmap](docs/superpowers/plans/2026-11-29-1.1-roadmap.md): what's built
+- [Release notes](docs/release-notes/): from 1.1.0 on
 - [Releasing](docs/releasing.md): cutting a release
 - [Ideas](docs/ideas.md): set aside for later, including sync and other platforms
 
