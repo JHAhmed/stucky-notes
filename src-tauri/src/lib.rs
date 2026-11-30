@@ -35,8 +35,24 @@ fn migrations() -> Vec<Migration> {
   ]
 }
 
+// A dev run (`bun tauri dev`) keeps its own database next to the real one:
+// a branch's new migration mustn't upgrade notes.db, or the installed app
+// refuses it at startup. src/lib/db.ts picks the same name.
+const DATABASE: &str = if tauri::is_dev() {
+  "sqlite:notes-dev.db"
+} else {
+  "sqlite:notes.db"
+};
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  let mut context = tauri::generate_context!();
+  // tauri.conf.json preloads notes.db; point it at this build's database.
+  context
+    .config_mut()
+    .plugins
+    .0
+    .insert("sql".into(), serde_json::json!({ "preload": [DATABASE] }));
   tauri::Builder::default()
     // First, so a second launch stops before anything else starts. The
     // running copy opens its main window instead.
@@ -52,7 +68,7 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(
       tauri_plugin_sql::Builder::new()
-        .add_migrations("sqlite:notes.db", migrations())
+        .add_migrations(DATABASE, migrations())
         .build(),
     )
     .plugin(
@@ -110,7 +126,7 @@ pub fn run() {
       updates::watch(app.handle());
       Ok(())
     })
-    .build(tauri::generate_context!())
+    .build(context)
     .unwrap_or_else(|error| logs::fail_to_start(&error))
     .run(|_app, event| {
       // Closing the last window asks to exit with no code. Stay running in the
