@@ -20,6 +20,8 @@
 		compact: boolean;
 		now: number;
 		onselect: () => void;
+		/** A double-click: the note's window, forward. */
+		onshow: () => void;
 		onvisible: () => void;
 		ontrash: () => void;
 		onrestore: () => void;
@@ -33,6 +35,7 @@
 		compact,
 		now,
 		onselect,
+		onshow,
 		onvisible,
 		ontrash,
 		onrestore,
@@ -56,7 +59,13 @@
 		type="button"
 		aria-pressed={selected}
 		class="flex h-full min-w-0 flex-1 items-center gap-3.5 pr-2 pl-5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
-		onclick={onselect}>
+		onclick={(event) => {
+			// A double-click's second press would close the pane its first opened.
+			if (event.detail < 2) onselect();
+		}}
+		ondblclick={() => {
+			if (!inTrash) onshow();
+		}}>
 		<span
 			class={['size-3 shrink-0 rounded-xs ring-1 ring-(--ring)', faded]}
 			style:background="var(--paper-{note.color})"

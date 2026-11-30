@@ -13,8 +13,14 @@
 	import PlusIcon from '~icons/mage/plus';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import ListMenu from '#lib/ui/ListMenu.svelte';
+	import type { Sort } from '#lib/dashboard.ts';
+	import type { NoteColor } from '#lib/notes.ts';
 
 	const themes: ThemeSetting[] = ['system', 'light', 'dark'];
+	// The Notes list's sort and colour menu, on its own.
+	let sort: Sort = $state('edited');
+	let color: NoteColor | null = $state(null);
 	let theme: ThemeSetting = $state('system');
 
 	const surfaces = ['canvas', 'surface', 'surface-sunken', 'fill', 'backdrop'];
@@ -124,6 +130,19 @@
 				</IconButton>
 			</div>
 		{/each}
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Sort and filter</h2>
+		<!-- Right-aligned, as in the Notes header: the menu opens leftwards. -->
+		<div class="flex items-center justify-end gap-3">
+			<span id="list-state" class="type-caption text-ink-subtle">{sort}, {color ?? 'all'}</span>
+			<ListMenu
+				{sort}
+				{color}
+				onsort={(next: Sort) => (sort = next)}
+				oncolor={(next: NoteColor | null) => (color = next)} />
+		</div>
 	</section>
 
 	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">

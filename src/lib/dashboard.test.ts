@@ -5,7 +5,8 @@ import {
 	firstLine,
 	formatTime,
 	matchesSearch,
-	sidebarCollapsed
+	sidebarCollapsed,
+	sortNotes
 } from './dashboard';
 import type { Note } from './notes';
 
@@ -80,6 +81,38 @@ describe('filterNotes', () => {
 
 	it('applies the search too', () => {
 		expect(filterNotes([shown, hidden], 'all', 'bet')).toEqual([hidden]);
+	});
+
+	it('keeps one colour, or all of them', () => {
+		const sky = note({ id: 'sky', color: 'sky' });
+		expect(filterNotes([shown, sky], 'all', '', 'sky')).toEqual([sky]);
+		expect(filterNotes([shown, sky], 'all', '', null)).toEqual([shown, sky]);
+	});
+});
+
+describe('sortNotes', () => {
+	const ids = (notes: Note[]) => notes.map((n) => n.id);
+	const a = note({ id: 'a', content: 'banana', createdAt: 3, editedAt: 1 });
+	const b = note({ id: 'b', content: 'Apple 10', createdAt: 1, editedAt: 3 });
+	const c = note({ id: 'c', content: 'apple 9', createdAt: 2, editedAt: 2 });
+	const empty = note({ id: 'empty', content: '', createdAt: 0, editedAt: 0 });
+
+	it('puts the last edited first', () => {
+		expect(ids(sortNotes([a, b, c], 'edited'))).toEqual(['b', 'c', 'a']);
+	});
+
+	it('puts the newest first by creation', () => {
+		expect(ids(sortNotes([a, b, c], 'created'))).toEqual(['a', 'c', 'b']);
+	});
+
+	it('sorts A–Z ignoring capitals, numbers as numbers, empty notes last', () => {
+		expect(ids(sortNotes([empty, a, b, c], 'title'))).toEqual(['c', 'b', 'a', 'empty']);
+	});
+
+	it('leaves the list it was given alone', () => {
+		const list = [a, b];
+		sortNotes(list, 'title');
+		expect(ids(list)).toEqual(['a', 'b']);
 	});
 });
 
