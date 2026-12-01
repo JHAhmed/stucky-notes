@@ -126,6 +126,13 @@ describe('updateNote', () => {
 		});
 	});
 
+	it('ignores names every object inherits, such as toString (N-06)', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		const changes = { toString: 'x', constructor: 'y' } as object;
+		await expect(updateNote(db, note.id, changes, 2000)).resolves.toBeUndefined();
+		expect(await getNote(db, note.id)).toMatchObject({ content: 'milk', updatedAt: 1000 });
+	});
+
 	it('moves editedAt when the words or the kind change', async () => {
 		const note = await createNote(db, { content: 'milk' }, 1000);
 		await updateNote(db, note.id, { content: 'oat milk' }, 2000);

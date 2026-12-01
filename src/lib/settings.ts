@@ -14,7 +14,6 @@ export type Settings = {
 	noteFontSize: NoteFontSize;
 	/** Whole percent, 30 to 100. */
 	noteOpacity: number;
-	noteBlur: boolean;
 	defaultColor: NoteColor;
 	defaultLayer: NoteLayer;
 	/** An accelerator such as 'Ctrl+Alt+KeyN'. Only Rust writes it, once Windows accepts it. */
@@ -32,7 +31,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	theme: 'system',
 	noteFontSize: 14,
 	noteOpacity: 100,
-	noteBlur: false,
 	defaultColor: 'yellow',
 	defaultLayer: 'desktop',
 	hotkey: 'Ctrl+Alt+KeyN',
@@ -52,7 +50,6 @@ export function readSettings(raw: Record<string, unknown>): Settings {
 		theme: oneOf(raw.theme, ['system', 'light', 'dark'] as const, d.theme),
 		noteFontSize: oneOf(raw.noteFontSize, [12, 14, 16] as const, d.noteFontSize),
 		noteOpacity: Math.round(Math.min(100, Math.max(30, opacity))),
-		noteBlur: typeof raw.noteBlur === 'boolean' ? raw.noteBlur : d.noteBlur,
 		defaultColor: oneOf(raw.defaultColor, NOTE_COLORS, d.defaultColor),
 		defaultLayer: oneOf(raw.defaultLayer, NOTE_LAYERS, d.defaultLayer),
 		hotkey: typeof raw.hotkey === 'string' && raw.hotkey !== '' ? raw.hotkey : d.hotkey,

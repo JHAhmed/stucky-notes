@@ -126,7 +126,7 @@ function fromRow(row: NoteRow): Note {
 /** The known fields that have a value, ready to bind. SQLite has no booleans, so true/false become 1/0. */
 function changedFields(changes: NoteChanges): [Field, unknown][] {
 	return Object.entries(changes)
-		.filter(([key, value]) => key in COLUMNS && value !== undefined)
+		.filter(([key, value]) => Object.hasOwn(COLUMNS, key) && value !== undefined)
 		.map(([key, value]) => [key as Field, typeof value === 'boolean' ? Number(value) : value]);
 }
 
