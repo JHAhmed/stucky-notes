@@ -406,8 +406,22 @@
 		editor?.focusNear(event.clientX, event.clientY);
 	}
 
+	// A setup that throws (the database is locked, say) would leave a hidden
+	// webview behind: log why, and close the window (C-14).
+	async function failed(error: unknown) {
+		const reason =
+			error instanceof Error
+				? `${error.message}
+${error.stack ?? ''}`
+				: String(error);
+		await invoke('report_error', { message: `Note ${params.id} couldn't open: ${reason}` }).catch(
+			() => {}
+		);
+		await appWindow.destroy();
+	}
+
 	onMount(() => {
-		void setUp();
+		setUp().catch(failed);
 	});
 </script>
 

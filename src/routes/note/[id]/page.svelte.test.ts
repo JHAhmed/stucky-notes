@@ -224,3 +224,18 @@ describe('note page: window size', () => {
 		);
 	});
 });
+
+// C-14: a setup that throws used to leave a hidden webview behind.
+describe('note page: a setup that fails', () => {
+	it('reports the error and closes its window', async () => {
+		fake.invoke.mockResolvedValue(undefined);
+		fake.getNote.mockRejectedValue(new Error('database is locked'));
+		history.replaceState(null, '', location.pathname);
+		await render(NotePage, { params: { id: 'n1' } } as never);
+		await settle();
+		expect(fake.invoke).toHaveBeenCalledWith('report_error', {
+			message: expect.stringContaining('database is locked') as unknown
+		});
+		expect(fake.window.destroy).toHaveBeenCalled();
+	});
+});
