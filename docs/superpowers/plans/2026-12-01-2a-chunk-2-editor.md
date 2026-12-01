@@ -84,11 +84,11 @@
 ## Tasks
 
 - [x] The owner's three decisions above.
-- [ ] Vitest projects and browser mode. A first test that mounts `RowEditor` and types a word.
-- [ ] Tests for today's behaviour (decision 5), all passing.
-- [ ] C-20: failing tests (CRLF, `[X]`, a pasted checklist), then the fix.
-- [ ] C-21: failing tests (a multi-line drop, an image paste), then the fix.
-- [ ] C-19: failing tests (typing two spaces, pasting an indented line), then the fix, and the rule in the content-format ticket.
+- [x] Vitest projects and browser mode. A first test that mounts `RowEditor` and types a word.
+- [x] Tests for today's behaviour (decision 5), all passing.
+- [x] C-20: failing tests (CRLF, `[X]`, a pasted checklist), then the fix.
+- [x] C-21: failing tests (a multi-line drop, an image paste), then the fix.
+- [x] C-19: failing tests (typing two spaces, pasting an indented line), then the fix, and the rule in the content-format ticket.
 - [ ] C-28: row names and the dialog's labels, checked with the accessibility tree in the dev build.
 - [ ] CI installs Chromium; both jobs green.
 - [ ] Checks: `bun run check`, lint, `bun run test`, svelte-autofixer on `RowEditor.svelte` and `Dialog.svelte`. In the dev build: type, paste a checklist copied from a Markdown file, drag a line between rows, undo, in a note window and in the Dashboard.
