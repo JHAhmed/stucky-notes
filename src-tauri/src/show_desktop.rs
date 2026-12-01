@@ -12,13 +12,19 @@ mod detect;
 
 use std::collections::HashSet;
 use std::sync::Mutex;
-use tauri::WebviewWindow;
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::{AppHandle, Listener, Manager, WebviewWindow};
 
-/// Which note windows sit on the desktop, and whether Show Desktop has the
-/// desktop raised right now. set_note_layer keeps the first up to date; the
-/// watcher sets the second.
-#[derive(Default)]
-pub struct ShowDesktop(Mutex<Layers>);
+/// Which note windows sit on the desktop, whether Show Desktop has the
+/// desktop raised right now, and whether the setting is on. set_note_layer
+/// keeps the first up to date, the watcher sets the second, and Settings the
+/// third.
+pub struct ShowDesktop {
+  layers: Mutex<Layers>,
+  /// "Keep notes on screen with Win+D", kept here so the watcher doesn't read
+  /// the settings store on every look (C-24).
+  enabled: AtomicBool,
+}
 
 #[derive(Default)]
 struct Layers {
@@ -26,11 +32,47 @@ struct Layers {
   desktop_notes: HashSet<String>,
 }
 
+/// At launch: the state, starting from the saved setting (on unless turned
+/// off), and following it from then on.
+pub fn manage(app: &AppHandle) {
+  let saved = crate::settings::get(app, "surviveShowDesktop")
+    .and_then(|value| value.as_bool())
+    .unwrap_or(true);
+  app.manage(ShowDesktop::new(saved));
+  // Settings emits this to every target after saving (saveSetting).
+  let handle = app.clone();
+  app.listen_any("settings:changed", move |event| {
+    let Some(on) = detect::survive_setting(event.payload()) else {
+      return;
+    };
+    if handle.state::<ShowDesktop>().set_enabled(on) {
+      log::info!("Show Desktop: {}", if on { "watching" } else { "off" });
+    }
+  });
+}
+
 impl ShowDesktop {
+  pub fn new(enabled: bool) -> Self {
+    Self {
+      layers: Mutex::default(),
+      enabled: AtomicBool::new(enabled),
+    }
+  }
+
+  /// Returns true when that changed it.
+  pub fn set_enabled(&self, on: bool) -> bool {
+    self.enabled.swap(on, Ordering::Relaxed) != on
+  }
+
+  #[cfg(windows)]
+  pub fn is_enabled(&self) -> bool {
+    self.enabled.load(Ordering::Relaxed)
+  }
+
   /// Records a note's layer. Returns true when the desktop is raised, so a
   /// desktop note should go on top of it for now.
   pub fn record_layer(&self, label: &str, on_top: bool) -> bool {
-    let Ok(mut layers) = self.0.lock() else {
+    let Ok(mut layers) = self.layers.lock() else {
       return false;
     };
     if on_top {
@@ -43,19 +85,23 @@ impl ShowDesktop {
 
   /// A note window was destroyed: stop looking for it (N-11).
   pub fn forget(&self, label: &str) {
-    if let Ok(mut layers) = self.0.lock() {
+    if let Ok(mut layers) = self.layers.lock() {
       layers.desktop_notes.remove(label);
     }
   }
 
   pub fn is_raised(&self) -> bool {
-    self.0.lock().map(|layers| layers.raised).unwrap_or(false)
+    self
+      .layers
+      .lock()
+      .map(|layers| layers.raised)
+      .unwrap_or(false)
   }
 
   /// The desktop was raised or lowered: returns the desktop notes to move.
   #[cfg(windows)]
   fn set_raised(&self, raised: bool) -> Vec<String> {
-    let Ok(mut layers) = self.0.lock() else {
+    let Ok(mut layers) = self.layers.lock() else {
       return Vec::new();
     };
     layers.raised = raised;
@@ -66,7 +112,7 @@ impl ShowDesktop {
   #[cfg(windows)]
   fn desktop_notes(&self) -> Vec<String> {
     self
-      .0
+      .layers
       .lock()
       .map(|layers| layers.desktop_notes.iter().cloned().collect())
       .unwrap_or_default()
@@ -203,9 +249,7 @@ mod watcher {
       loop {
         // Settings can turn it off; then it does no Win32 work at all, and
         // the desktop never counts as raised.
-        let enabled = crate::settings::get(&app, "surviveShowDesktop")
-          .and_then(|value| value.as_bool())
-          .unwrap_or(true);
+        let enabled = app.state::<ShowDesktop>().is_enabled();
         unsafe {
           if enabled {
             let _ = SetWindowPos(
@@ -269,8 +313,17 @@ mod tests {
   use super::ShowDesktop;
 
   #[test]
+  fn keeps_the_setting_and_says_when_it_changed() {
+    let state = ShowDesktop::new(false);
+    assert!(!state.is_enabled());
+    assert!(state.set_enabled(true));
+    assert!(!state.set_enabled(true));
+    assert!(state.is_enabled());
+  }
+
+  #[test]
   fn desktop_notes_follow_their_layer() {
-    let state = ShowDesktop::default();
+    let state = ShowDesktop::new(true);
     assert!(!state.record_layer("note-a", false));
     state.record_layer("note-b", false);
     state.record_layer("note-b", true);
@@ -282,7 +335,7 @@ mod tests {
 
   #[test]
   fn a_destroyed_note_is_forgotten() {
-    let state = ShowDesktop::default();
+    let state = ShowDesktop::new(true);
     state.record_layer("note-a", false);
     state.record_layer("note-b", false);
     state.forget("note-a");

@@ -137,7 +137,7 @@ pub fn run() {
     .setup(move |app| {
       logs::start(app.handle())?;
       app.manage(app_windows::PendingView::default());
-      app.manage(show_desktop::ShowDesktop::default());
+      show_desktop::manage(app.handle());
       app.manage(notes::ExitSaves::default());
       app.manage(notes::Opening::default());
       hotkey::register_saved(app.handle());

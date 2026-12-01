@@ -41,6 +41,13 @@ pub fn icon_host<W: Copy>(
   workers.into_iter().find(|&worker| holds_icons(worker))
 }
 
+/// "Keep notes on screen with Win+D" from a `settings:changed` payload
+/// (src/lib/settings.ts), or None when the change is about something else.
+pub fn survive_setting(payload: &str) -> Option<bool> {
+  let changes: serde_json::Value = serde_json::from_str(payload).ok()?;
+  changes.get("surviveShowDesktop")?.as_bool()
+}
+
 // How often to look, in milliseconds: rarely while nothing happens, often
 // while the desktop is raised, and very often just after the foreground
 // changes, since the desktop rises a few milliseconds after it takes focus.
@@ -231,5 +238,19 @@ mod tests {
   fn no_icons_no_host() {
     assert_eq!(icon_host(Some(PROGMAN), [20, 21], |_| false), None);
     assert_eq!(icon_host(None, [20], |_| true), None);
+  }
+
+  #[test]
+  fn reads_the_setting_from_a_settings_change() {
+    assert_eq!(
+      survive_setting(r#"{"surviveShowDesktop":false}"#),
+      Some(false)
+    );
+    let both = r#"{"theme":"dark","surviveShowDesktop":true}"#;
+    assert_eq!(survive_setting(both), Some(true));
+    // Changes to other settings leave it alone.
+    assert_eq!(survive_setting(r#"{"theme":"dark"}"#), None);
+    assert_eq!(survive_setting(r#"{"surviveShowDesktop":"yes"}"#), None);
+    assert_eq!(survive_setting("not json"), None);
   }
 }
