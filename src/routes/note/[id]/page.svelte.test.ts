@@ -239,3 +239,23 @@ describe('note page: a setup that fails', () => {
 		expect(fake.window.destroy).toHaveBeenCalled();
 	});
 });
+
+// C-15: Quit and Restart wait for each window to say its save is done.
+describe('note page: Quit', () => {
+	it('says it saved only once the write has finished', async () => {
+		fake.invoke.mockResolvedValue(undefined);
+		await open(savedNote());
+		let finish = () => {};
+		fake.updateNote.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+		// A move waiting to be saved when Quit comes.
+		fake.window.position = { x: 320, y: 220 };
+		fake.window.size = { width: 276, height: 276 };
+		await fire('window', 'moved');
+		await fire('event', 'app:before-exit', 7);
+		expect(fake.updateNote).toHaveBeenCalled();
+		expect(fake.invoke).not.toHaveBeenCalledWith('exit_saved', { id: 7 });
+		finish();
+		await settle();
+		expect(fake.invoke).toHaveBeenCalledWith('exit_saved', { id: 7 });
+	});
+});

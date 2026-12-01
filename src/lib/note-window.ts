@@ -26,24 +26,29 @@ export function otherLayer(layer: NoteLayer): NoteLayer {
 	return layer === 'top' ? 'desktop' : 'top';
 }
 
-export type Debounced = (() => void) & { flush(): void; cancel(): void; pending(): boolean };
+export type Debounced = (() => void) & {
+	/** Runs a waiting call now. Resolves when it's done, at once if none was waiting. */
+	flush(): Promise<void>;
+	cancel(): void;
+	pending(): boolean;
+};
 
-/** Wraps fn so it runs once, ms after the last call. flush() runs a waiting call now; cancel() drops it; pending() says whether one is waiting. */
-export function debounce(fn: () => void, ms: number): Debounced {
+/** Calls fn once the calls stop for ms. fn may return a promise (a save), which flush hands back. */
+export function debounce(fn: () => void | Promise<void>, ms: number): Debounced {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const run = () => {
 		timer = undefined;
-		fn();
+		return Promise.resolve(fn());
 	};
 	const later = () => {
 		clearTimeout(timer);
-		timer = setTimeout(run, ms);
+		timer = setTimeout(() => void run(), ms);
 	};
 	return Object.assign(later, {
 		flush() {
-			if (timer === undefined) return;
+			if (timer === undefined) return Promise.resolve();
 			clearTimeout(timer);
-			run();
+			return run();
 		},
 		cancel() {
 			clearTimeout(timer);
@@ -55,10 +60,6 @@ export function debounce(fn: () => void, ms: number): Debounced {
 	});
 }
 
-// The Rust commands in src-tauri/src/notes.rs. invoke() calls a Rust command
-// by name; Tauri turns the argument object into the command's parameters.
-
-/** focus: bring the note forward (an explicit Open), not just show it. */
 export function openNoteWindow(id: string, focus = false): Promise<void> {
 	return invoke('open_note', { id, focus });
 }

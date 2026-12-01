@@ -89,6 +89,7 @@ pub fn run() {
       notes::open_note,
       notes::create_note,
       notes::close_note,
+      notes::exit_saved,
       notes::set_note_layer,
       notes::set_note_raised,
       settings::set_theme,
@@ -111,6 +112,7 @@ pub fn run() {
       logs::start(app.handle())?;
       app.manage(app_windows::PendingView::default());
       app.manage(show_desktop::ShowDesktop::default());
+      app.manage(notes::ExitSaves::default());
       hotkey::register_saved(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());

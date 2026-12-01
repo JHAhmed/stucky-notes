@@ -1,6 +1,9 @@
 use crate::show_desktop::{self, ShowDesktop};
+use std::collections::HashSet;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 use tauri::{
-  AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+  AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 // A note window is the note plus a transparent margin that holds its shadow
@@ -178,11 +181,106 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
   result.map_err(|e| e.to_string())
 }
 
-/// Asks every note to save now, then gives them a moment to finish. Quit and
-/// Restart to update both end the app straight after.
-pub fn save_all(app: &AppHandle) {
-  if let Err(error) = app.emit("app:before-exit", ()) {
-    log::warn!("Couldn't ask the notes to save: {error}");
+/// Which windows still owe an answer to Quit's "save now" (C-15).
+#[derive(Default)]
+pub struct ExitSaves {
+  waiting: Mutex<(u64, HashSet<String>)>,
+  answered: Condvar,
+}
+
+impl ExitSaves {
+  /// A new request, waiting on these windows. Returns its id.
+  fn start(&self, labels: HashSet<String>) -> u64 {
+    let mut waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    waiting.0 += 1;
+    waiting.1 = labels;
+    waiting.0
   }
-  std::thread::sleep(std::time::Duration::from_millis(500));
+
+  /// A window finished saving for request `id`. Old requests are ignored.
+  fn saved(&self, id: u64, label: &str) {
+    let mut waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    if waiting.0 == id {
+      waiting.1.remove(label);
+      self.answered.notify_all();
+    }
+  }
+
+  /// Waits until every window has answered, or `timeout` passes. Returns the
+  /// ones that didn't answer.
+  fn wait(&self, timeout: Duration) -> Vec<String> {
+    let waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    let (waiting, _) = self
+      .answered
+      .wait_timeout_while(waiting, timeout, |waiting| !waiting.1.is_empty())
+      .unwrap_or_else(|e| e.into_inner());
+    waiting.1.iter().cloned().collect()
+  }
+}
+
+/// A window's answer to `app:before-exit`: its saves are written.
+#[tauri::command]
+pub fn exit_saved(window: tauri::Window, saves: State<ExitSaves>, id: u64) {
+  saves.saved(id, window.label());
+}
+
+/// Asks the Dashboard and every note to save now, and waits until each says
+/// it has, for up to 2 s. Quit and Restart to update both end the app
+/// straight after. Runs on its own thread: the answers come in on the main one.
+pub fn save_all(app: &AppHandle) {
+  let labels: HashSet<String> = app
+    .webview_windows()
+    .into_keys()
+    .filter(|label| label == "main" || label.starts_with("note-"))
+    .collect();
+  let saves = app.state::<ExitSaves>();
+  let id = saves.start(labels);
+  if let Err(error) = app.emit("app:before-exit", id) {
+    log::warn!("Couldn't ask the windows to save: {error}");
+    return;
+  }
+  let late = saves.wait(Duration::from_secs(2));
+  if !late.is_empty() {
+    log::warn!("Quitting without an answer from {}", late.join(", "));
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn labels(names: &[&str]) -> HashSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+  }
+
+  #[test]
+  fn exit_saves_end_when_every_window_answers() {
+    let saves = std::sync::Arc::new(ExitSaves::default());
+    let id = saves.start(labels(&["main", "note-a"]));
+    let answering = saves.clone();
+    std::thread::spawn(move || {
+      answering.saved(id, "main");
+      answering.saved(id, "note-a");
+    });
+    let started = std::time::Instant::now();
+    assert!(saves.wait(Duration::from_secs(5)).is_empty());
+    assert!(started.elapsed() < Duration::from_secs(1));
+  }
+
+  #[test]
+  fn exit_saves_give_up_on_a_window_that_never_answers() {
+    let saves = ExitSaves::default();
+    let id = saves.start(labels(&["main", "note-a"]));
+    saves.saved(id, "main");
+    assert_eq!(saves.wait(Duration::from_millis(50)), vec!["note-a"]);
+  }
+
+  #[test]
+  fn exit_saves_ignore_an_answer_to_an_old_request() {
+    let saves = ExitSaves::default();
+    let old = saves.start(labels(&["note-a"]));
+    saves.start(labels(&["note-a"]));
+    saves.saved(old, "note-a");
+    assert_eq!(saves.wait(Duration::from_millis(10)), vec!["note-a"]);
+  }
 }
