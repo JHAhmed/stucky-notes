@@ -1,44 +1,64 @@
 name: Release
 
-# Runs when a version tag is pushed: git tag v0.1.1 && git push origin v0.1.1
+# Runs when a version tag is pushed: git tag v1.2.0 && git push origin v1.2.0
 on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: read
+
 jobs:
+  # Fails fast, before the long checks, if the tag and the versions differ.
+  tag:
+    name: Tag matches the versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the tag with package.json and Cargo.toml
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          npm_version=$(jq -r .version package.json)
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          [ "$TAG" = "v$npm_version" ] || { echo "::error::Tag $TAG doesn't match package.json version $npm_version"; exit 1; }
+          [ "$TAG" = "v$cargo_version" ] || { echo "::error::Tag $TAG doesn't match src-tauri/Cargo.toml version $cargo_version"; exit 1; }
+
+  # The same checks as every push (ci.yml), without the signing key.
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  # Only builds and signs. The checks above have passed by now.
   release:
+    needs: [tag, checks]
     runs-on: windows-latest
+    timeout-minutes: 45
     permissions:
       # Lets GITHUB_TOKEN create the release and upload its files.
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Installs the Rust in src-tauri/rust-toolchain.toml.
+      - name: Install Rust
+        working-directory: src-tauri
+        run: rustup toolchain install
 
       # Caches compiled crates between runs; a cold build takes ~10 minutes.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
       - run: bun install --frozen-lockfile
 
-      - name: Check the tag matches package.json
-        shell: pwsh
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:TAG -ne "v$version") {
-            throw "Tag $env:TAG doesn't match package.json version $version"
-          }
-
-      - run: bun run check
-      - run: bun run test
-
-      - uses: tauri-apps/tauri-action@v1
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
