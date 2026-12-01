@@ -12,9 +12,10 @@ import {
 	showAllNotes,
 	trashNote,
 	updateNote,
-	upsertNote,
+	restoreNotes,
 	type Db,
-	type NoteColor
+	type NoteColor,
+	type NoteKind
 } from './notes';
 
 const migrations = new URL('../../src-tauri/migrations/', import.meta.url);
@@ -242,33 +243,71 @@ describe('showAllNotes', () => {
 	});
 });
 
-describe('upsertNote', () => {
+describe('restoreNotes', () => {
 	it('adds a note it doesn’t have, keeping every field', async () => {
 		const original = await createNote(db, { content: 'Hi', color: 'mint', x: 10 }, 1000);
 		const fresh = createTestDb();
-		await upsertNote(fresh, { ...original, updatedAt: 4000 });
+		await restoreNotes(fresh, [{ ...original, updatedAt: 4000 }]);
 		expect(await getNote(fresh, original.id)).toEqual({ ...original, updatedAt: 4000 });
 	});
 
 	it('overwrites every field of a note it has, times included', async () => {
-		const note = await createNote(db, { content: 'Old' }, 1000);
+		const note = await createNote(db, { content: 'Old', scale: 1.5 }, 1000);
 		const newer = {
 			...note,
 			content: 'New',
 			layer: 'top' as const,
 			visible: false,
+			hideCompleted: false,
+			editedAt: 3000,
 			updatedAt: 3000
 		};
-		await upsertNote(db, newer);
+		await restoreNotes(db, [newer]);
 		expect(await getNote(db, note.id)).toEqual(newer);
 	});
 
 	it('carries the Trash state across, both ways', async () => {
 		const note = await createNote(db, {}, 1000);
-		await upsertNote(db, { ...note, deletedAt: 2000, updatedAt: 2000 });
+		await restoreNotes(db, [{ ...note, deletedAt: 2000, updatedAt: 2000 }]);
 		expect(await listTrash(db)).toHaveLength(1);
-		await upsertNote(db, { ...note, deletedAt: null, updatedAt: 3000 });
+		await restoreNotes(db, [{ ...note, deletedAt: null, updatedAt: 3000 }]);
 		expect(await listTrash(db)).toHaveLength(0);
 		expect(await listNotes(db)).toHaveLength(1);
+	});
+
+	// C-27: the backup was chosen, then you edited the note before confirming.
+	it('never replaces a note edited after the backup’s copy', async () => {
+		const note = await createNote(db, { content: 'Theirs' }, 1000);
+		await updateNote(db, note.id, { content: 'Mine' }, 5000);
+		await restoreNotes(db, [
+			{ ...note, content: 'Theirs, moved', editedAt: 3000, updatedAt: 6000 }
+		]);
+		expect(await getNote(db, note.id)).toMatchObject({ content: 'Mine', editedAt: 5000 });
+	});
+
+	it('breaks a tie on edits by any later change, and keeps its own copy on a full tie', async () => {
+		const note = await createNote(db, { content: 'Here' }, 1000);
+		await restoreNotes(db, [{ ...note, content: 'Same time', updatedAt: 1000 }]);
+		expect((await getNote(db, note.id))?.content).toBe('Here');
+		await restoreNotes(db, [{ ...note, visible: false, updatedAt: 2000 }]);
+		expect((await getNote(db, note.id))?.visible).toBe(false);
+	});
+
+	it('writes nothing at all when one note can’t be written', async () => {
+		const kept = await createNote(db, { content: 'Kept' }, 1000);
+		const fresh = await createNote(createTestDb(), { content: 'New' }, 1000);
+		const bad = { ...fresh, id: 'bad', kind: 'poem' as NoteKind };
+		const replace = { ...kept, content: 'Replaced', editedAt: 2000, updatedAt: 2000 };
+		await expect(restoreNotes(db, [fresh, replace, bad])).rejects.toThrow();
+		expect(await listNotes(db)).toEqual([kept]);
+	});
+
+	it('takes a backup of any size in one go', async () => {
+		const source = createTestDb();
+		const notes = await Promise.all(
+			Array.from({ length: 3000 }, (_, i) => createNote(source, { content: `#${i}` }, i))
+		);
+		await restoreNotes(db, notes);
+		expect(await listNotes(db)).toHaveLength(3000);
 	});
 });
