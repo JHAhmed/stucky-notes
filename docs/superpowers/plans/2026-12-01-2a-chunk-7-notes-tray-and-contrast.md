@@ -60,7 +60,8 @@
 
 Mine, small enough to state rather than ask. Say if you want any of them different.
 
-- **Header labels:** "Change colour", "More actions", "Hide note". The pin says what a click does, like the Dashboard's layer button: "Keep on top" when the note is on the desktop, "Put on the desktop" when it's on top. `aria-pressed` goes: a button whose name changes with its state shouldn't also be a toggle. One function names it for both places, so they can't drift.
+- **Colour moves into the menu (the owner's call, 2026-12-01).** The header keeps the kind toggle, the pin, "More actions" and "Hide note"; the colour button goes. "More actions" opens with the six swatches in a row at its top under a "Colour" label, then a hairline, then its items. Picking a swatch closes the menu. The Dashboard pane keeps its own colour button; only the note window's header changes.
+- **Header labels:** "More actions" and "Hide note". The pin says what a click does, like the Dashboard's layer button: "Keep on top" when the note is on the desktop, "Put on the desktop" when it's on top. `aria-pressed` goes: a button whose name changes with its state shouldn't also be a toggle. One function names it for both places, so they can't drift.
 - **Tray:** "Open Dashboard" and "Quit Stucky Notes". "Settings" stays; it's a place you open, and "Open Settings" under "Open Dashboard" reads as a stutter.
 - **Focus ring in the header:** `NoteHeaderButton` draws its ring inside itself (`focus-visible:-outline-offset-2`). The 2px ring then sits on the 20px button's edge.
 - **The switch:** 150ms, per DESIGN.md. Under reduced motion, neither the track nor the thumb animates.
@@ -86,6 +87,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 ## Architecture
 
 - `src/lib/notes.ts`: `layerAction(layer: NoteLayer): string`, "Put on the desktop" for `'top'` and "Keep on top" for `'desktop'`. Used by `NoteRow.svelte` and the note page.
+- `src/lib/ui/NoteMenu.svelte`: a new optional prop `color?: { value: NoteColor; onpick: (color: NoteColor) => void }`. When given, the menu opens with `Swatches` under a "Colour" label and a hairline. `ColorPicker.svelte` stays for the Dashboard pane.
 - `src/lib/ui/ResizeGrip.svelte`: new. Props `{ onresize: () => void; class?: string }`. Calls `onresize` on a primary-button `pointerdown` and prevents its default.
 - `src/routes/note/[id]/+page.svelte`: the header labels, the grip (positioned in the `article`, which becomes `relative`), and `forced-colors:border forced-colors:border-[CanvasText]` on the paper. It owns the Tauri call: `onresize={() => void appWindow.startResizeDragging('SouthEast')}`.
 - `src-tauri/capabilities/notes.json`: `core:window:allow-start-resize-dragging`. `capabilities.test.ts` learns `startResizeDragging`.
@@ -98,8 +100,8 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 - [ ] **Labels (D-34, D-43).** Failing tests first:
   - In `notes.test.ts`: `layerAction('top')` is "Put on the desktop", `layerAction('desktop')` is "Keep on top".
-  - New `ColorPicker.svelte.test.ts` and `NoteMenu.svelte.test.ts`: the header button's accessible name is "Change colour" / "More actions".
-  - Then the components, the note page (the pin uses `layerAction`, `aria-pressed` goes, "Hide note"), `NoteRow.svelte` uses `layerAction`, the tray strings, and DESIGN.md's Header section. `cargo test` and clippy for the tray.
+  - New `NoteMenu.svelte.test.ts`: the button's name is "More actions". With a `color` prop, the open menu shows the six swatches with the current one pressed; clicking another calls `onpick` with it and closes the menu. Without the prop, no swatches.
+  - Then the components, the note page (the colour button goes and the menu gets `color`, the pin uses `layerAction`, `aria-pressed` goes, "Hide note"), `NoteRow.svelte` uses `layerAction`, the tray strings, DESIGN.md's Header section, and a row in audit/DECISIONS.md for the colour move. `cargo test` and clippy for the tray.
 - [ ] **Focus ring, motion and drift (D-47, D-48, D-49 build side).** Failing Chromium tests first, each importing `src/routes/layout.css`:
   - New `NoteHeaderButton.svelte.test.ts`: after a keyboard focus (`userEvent.tab()`), the button's `outline-offset` is `-2px`.
   - New `Switch.svelte.test.ts`: the thumb's `transition-duration` is `0.15s`; with `prefers-reduced-motion: reduce` emulated, the thumb's and the track's are `0s`. Reset the emulation in `afterEach` (`features: []`).
