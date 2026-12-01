@@ -687,8 +687,8 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Header
 
-- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the colour button (`color-swatch`), the layer pin, the `dots-horizontal` menu (Move to Trash) and hide (`multiply`). 2px padding at both ends.
-- **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
+- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the layer pin, the `dots-horizontal` "More actions" menu and "Hide note" (`multiply`). The note's colour is in the menu, not on the header (the owner's call, 2A chunk 7). 2px padding at both ends.
+- **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. Its label and tooltip say what a click does, as on the Dashboard: "Keep on top" or "Put on the desktop". On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
 - **`note-header-button`**: 20px square, 14px icon, note ink at 65% opacity at rest; on hover 100%, on a chip of 8% note ink (12% pressed). Buttons sit 4px apart, so their centres are 24px apart, which meets WCAG 2.5.8 by spacing.
 - **Move to Trash** closes the window at once. The Trash is the undo: the note can be restored from the Dashboard.
 - The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
@@ -709,7 +709,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Customisation
 
-- **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
+- **Colour picker**: six 20px swatches in one row. In a note it opens the "More actions" menu, under a `{typography.label}` "Colour" and above a hairline; picking one closes the menu. In the Dashboard pane it's a `popover` from the pane's own colour button. The swatches are `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
 - **Layer mode**: the header pin toggles it; the default for new notes is set in Settings, with the default colour.
 - **Kind**: the header toggle switches between Text and Checklist.
 - **Text size**: one setting for all notes (see Body).

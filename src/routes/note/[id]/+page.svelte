@@ -15,6 +15,7 @@
 	import {
 		createNote,
 		getNote,
+		layerAction,
 		trashNote,
 		updateNote,
 		type Note,
@@ -38,7 +39,6 @@
 	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
-	import ColorPicker from '#lib/ui/ColorPicker.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
@@ -475,18 +475,17 @@ ${error.stack ?? ''}`
 					</NoteHeaderButton>
 				</div>
 				<div class={['flex gap-1', fade]}>
-					<ColorPicker value={note.color} onpick={(color: NoteColor) => void pickColor(color)} />
-					<NoteHeaderButton
-						label="Keep on top"
-						aria-pressed={note.layer === 'top'}
-						onclick={() => void togglePin()}>
+					<!-- Says what a click does, like the Dashboard's layer button (D-34). -->
+					<NoteHeaderButton label={layerAction(note.layer)} onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
 							<PinFillIcon class="size-3.5" />
 						{:else}
 							<PinIcon class="size-3.5" />
 						{/if}
 					</NoteHeaderButton>
+					<!-- Colour lives in the menu; the header has no colour button. -->
 					<NoteMenu
+						color={{ value: note.color, onpick: (color: NoteColor) => void pickColor(color) }}
 						completed={note.kind === 'checklist'
 							? {
 									hidden: note.hideCompleted,
@@ -496,7 +495,7 @@ ${error.stack ?? ''}`
 						onduplicate={() => void duplicate()}
 						ondashboard={() => void showInDashboard()}
 						ontrash={() => void moveToTrash()} />
-					<NoteHeaderButton label="Hide" onclick={() => void hide()}>
+					<NoteHeaderButton label="Hide note" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />
 					</NoteHeaderButton>
 				</div>

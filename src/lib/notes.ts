@@ -14,6 +14,11 @@ export const NOTE_COLORS: readonly NoteColor[] = [
 ];
 export const NOTE_LAYERS: readonly NoteLayer[] = ['desktop', 'top'];
 
+/** The layer button's name: what a click does, not where the note is (D-34). */
+export function layerAction(layer: NoteLayer): string {
+	return layer === 'top' ? 'Put on the desktop' : 'Keep on top';
+}
+
 export type Note = {
 	id: string;
 	kind: NoteKind;

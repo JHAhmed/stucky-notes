@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { describeTime, firstLine, formatTime } from '../dashboard';
-	import type { Note } from '../notes';
+	import { layerAction, type Note } from '../notes';
 	import IconButton from './IconButton.svelte';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import EyeIcon from '~icons/mage/eye';
@@ -117,9 +117,7 @@
 			{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 		</IconButton>
 		<!-- Like the eye: the icon is where the note is, the name what a click does. -->
-		<IconButton
-			label={note.layer === 'top' ? 'Put on the desktop' : 'Keep on top'}
-			onclick={onlayer}>
+		<IconButton label={layerAction(note.layer)} onclick={onlayer}>
 			{#if note.layer === 'top'}
 				<PinFillIcon class="size-4 text-accent-ink" />
 			{:else}

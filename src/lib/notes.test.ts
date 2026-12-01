@@ -6,6 +6,7 @@ import {
 	deleteForever,
 	emptyTrash,
 	getNote,
+	layerAction,
 	listNotes,
 	listTrash,
 	restoreNote,
@@ -309,5 +310,16 @@ describe('restoreNotes', () => {
 		);
 		await restoreNotes(db, notes);
 		expect(await listNotes(db)).toHaveLength(3000);
+	});
+});
+
+// D-34: the layer button names what a click does, in the note and the Dashboard.
+describe('layerAction', () => {
+	it('offers to keep a note on top when it sits on the desktop', () => {
+		expect(layerAction('desktop')).toBe('Keep on top');
+	});
+
+	it('offers to put a note back on the desktop when it is on top', () => {
+		expect(layerAction('top')).toBe('Put on the desktop');
 	});
 });
