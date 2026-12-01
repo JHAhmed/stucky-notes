@@ -447,9 +447,10 @@ ${error.stack ?? ''}`
 <div class="group h-screen p-2">
 	{#if note}
 		<!-- Settings' note opacity fades the whole note; it turns solid while the
-		     pointer is over it or it has focus (!important beats the inline style). -->
+		     pointer is over it or it has focus (!important beats the inline style).
+		     Contrast themes drop the shadow, so the paper gets an edge (D-20). -->
 		<article
-			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100!"
+			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
 			<!-- "deep": a press anywhere in the header drags the window; the

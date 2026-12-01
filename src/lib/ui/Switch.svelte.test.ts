@@ -2,16 +2,13 @@
 // Windows asks for less motion.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp, page } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../routes/layout.css';
+import { emulate, forcedColors, system } from './media.testing';
 import Switch from './Switch.svelte';
 
 const props = { checked: false, label: 'Start with Windows', onchange: () => {} };
-
-async function emulate(features: { name: string; value: string }[]) {
-	await cdp().send('Emulation.setEmulatedMedia', { features });
-}
 
 function parts() {
 	const track = page.getByRole('switch', { name: 'Start with Windows' }).element() as HTMLElement;
@@ -35,5 +32,26 @@ describe('Switch motion', () => {
 		const { track, thumb } = parts();
 		expect(getComputedStyle(thumb).transitionProperty).toBe('none');
 		expect(getComputedStyle(track).transitionProperty).toContain('background-color');
+	});
+});
+
+// D-20: Contrast themes drop the gradient and the shadows, so the switch draws
+// its own edge and fill in system colours.
+describe('Switch in a Contrast theme', () => {
+	it('has a CanvasText edge, and a thumb that keeps its colour', async () => {
+		await forcedColors();
+		await render(Switch, props);
+		const { track, thumb } = parts();
+		expect(getComputedStyle(track).borderTopColor).toBe(system('CanvasText'));
+		expect(getComputedStyle(thumb).forcedColorAdjust).toBe('none');
+		expect(getComputedStyle(thumb).backgroundColor).toBe(system('ButtonText'));
+	});
+
+	it('fills with Highlight when on', async () => {
+		await forcedColors();
+		await render(Switch, { ...props, checked: true });
+		const { track, thumb } = parts();
+		expect(getComputedStyle(track).backgroundColor).toBe(system('Highlight'));
+		expect(getComputedStyle(thumb).backgroundColor).toBe(system('HighlightText'));
 	});
 });
