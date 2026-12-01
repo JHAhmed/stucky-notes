@@ -127,24 +127,24 @@ Mine, small enough to state rather than ask:
 
 ## Tasks
 
-- [ ] **Times (D-27).** Failing tests first, in `dashboard.test.ts`, with fixed `now` values and both `en-GB` and `en-US`:
+- [x] **Times (D-27).** Failing tests first, in `dashboard.test.ts`, with fixed `now` values and both `en-GB` and `en-US`:
   - "Just now" at 0 and 59 s. "1 min ago" and "59 min ago".
   - Earlier today: "09:05" in en-GB, "9:05 AM" in en-US.
   - "Yesterday" across midnight. "12 Nov" this year, "12 Nov 2025" before.
   - `describeTime('Deleted', …)` reads "Deleted 29 Nov 2026, 07:29" in en-GB.
   - Then the functions, the row's tooltip and description, and the 60 s timer. In the dev build: a note edited now shows "Just now", then "1 min ago" a minute later without a reload.
-- [ ] **Rows and search (D-35, D-46, the Escape part of D-39).** Failing Chromium tests first, in `SearchInput.svelte.test.ts`:
+- [x] **Rows and search (D-35, D-46, the Escape part of D-39).** Failing Chromium tests first, in `SearchInput.svelte.test.ts`:
   - Escape with text clears it, and a keydown listener on `window` doesn't see it.
   - Escape when it's empty reaches `window`.
   - "Clear search" appears only with text, and clicking it empties the field and leaves focus in it.
   - Then the component changes, and the row classes. In the dev build, with the pane open: hover another row, and only the selected one has the bar. Measure `ink-subtle` against the hover colour in both themes.
-- [ ] **Segmented, Settings and the slider (D-33, D-31, D-32, D-41).** Failing Chromium tests first, in `Segmented.svelte.test.ts`:
+- [x] **Segmented, Settings and the slider (D-33, D-31, D-32, D-41).** Failing Chromium tests first, in `Segmented.svelte.test.ts`:
   - One tab stop, on the checked option.
   - Right selects and focuses the next option and wraps at the end. Left does the reverse. Home and End jump.
   - With `dir="rtl"`, Right goes to the previous option.
   - In `Slider.svelte.test.ts`, the input is at least 20px tall.
   - Then the components, the Settings column, the Layer switch, and DESIGN.md. In the dev build: Tab through Settings (one stop per control), arrow through Theme, and the Notes and Settings titles line up. A click 8px above the slider's track moves it.
-- [ ] **Focus after actions, and the Trash pane (D-39, D-42).** Failing tests first:
+- [x] **Focus after actions, and the Trash pane (D-39, D-42).** Failing tests first:
   - `focusAfterRemoval`, in `dashboard.test.ts`: the next id, the previous one when the last goes, null when it was the only one, and null for an id that isn't in the list.
   - In `NotePane`'s new `NotePane.svelte.test.ts`: read-only shows the Trash line, the deletion date and Restore, and Restore calls `onuntrash`. An editable pane shows none of it.
   - Then the page wiring. In the dev build, using only the keyboard:
@@ -152,11 +152,36 @@ Mine, small enough to state rather than ask:
     - Trash a row from its button: focus moves to the next row.
     - Delete forever in the Trash: focus moves to the next row.
     - Restore from the Trash pane: the note goes back, and focus lands on the next Trash row.
-- [ ] **Backup messages (D-40).** Failing tests first:
+- [x] **Backup messages (D-40).** Failing tests first:
   - In `files.rs`, `plain()` for each `ErrorKind` in the table, for both saving and opening, and Windows error 32 as "in use".
   - In `backup.test.ts`, `restoreSummary` for added only, updated only, both, and with skipped and unopened. Also the two new parse errors.
   - Then the commands use `plain()`, and `BackupSettings.svelte` uses `restoreSummary` and the new copy. In the dev build: restore the chunk 5 test backup (it reads "Updated 1 note."), and back up into a folder Windows won't let you write to (`C:\Windows`), which gives the plain sentence.
-- [ ] **Checks.**
+- [x] **Checks.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`, and svelte-autofixer on every changed component.
   - The Dashboard and Settings in light and dark, at full width and narrow (compact rows), with screenshots.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-01)
+
+- **Checks:** `bun run check`, lint, `bun run test` (273 tests), `cargo fmt --check`, `cargo clippy --all-targets -D warnings` and `cargo test` all pass. svelte-autofixer finds no issues in the changed components. Its suggestions are left alone: `bind:this` in SearchInput (the page focuses the input) and Segmented (it reads the group's direction), and the page's existing `hotkeyTaken` effect.
+- **`ink-subtle` on the row colours** (the time column):
+
+  | Theme | Surface | Hover (`fill/60`) | Selected (`fill`) |
+  | ----- | ------- | ----------------- | ----------------- |
+  | Light | 5.73    | 5.20              | 4.86              |
+  | Dark  | 4.98    | 4.79              | 4.66              |
+
+- **Found in the dev build, fixed here:**
+  - The Dashboard rows had no focus ring. Tailwind v4's `outline-none` sets the style to none, so `focus-visible:outline-2` drew nothing until `focus-visible:outline-solid` was added. This was already the case before this chunk. Rows now show the marigold ring.
+  - The Settings title sat 8px left of the Notes title and 9px higher. It now has the Notes header's box, 64px tall and 20px in, so the two titles land on the same spot.
+- **Dev build, dark and light, full width and narrow:**
+  - Times read "41 min ago" and moved to "42 min ago" without a reload. Older rows show the clock time ("7:25 pm") and "Yesterday".
+  - With the pane open, only the selected row has the bar. Hover is lighter than selected in both themes. It's faint, most of all in light theme (`#ececef` at 60% over white); worth a look by eye.
+  - Search shows one ×, ours, and no browser one. With the pane open, Escape in search clears the text and leaves the pane open. With the pane open the field folds to an icon and Ctrl+F opens it.
+  - Settings: one Tab stop per control. Left from Dark picks and focuses Light; the next Tab goes to the checked "Small". "Keep new notes on top" is a switch.
+  - A click just above the slider's track moves it (90% to 55%).
+  - Focus: Escape on the pane goes back to the row. Moving a row to the Trash puts focus on the next row, and Delete forever does the same in the Trash. Restoring from the Trash pane brings the note back and opens its window, which takes the focus, so the Dashboard's own focus move can't be seen there.
+  - The Trash pane strip reads "In the Trash. Restore it to edit." with the deletion time and a Restore button that works.
+  - Restoring from a file that isn't a backup (`package.json`) shows "That file isn't a Stucky Notes backup."
+  - Backing up into `C:\Windows` never reaches the app. Windows' own save picker refuses the folder first and offers your user folder. The Rust tests cover `plain()`'s sentences.
+  - Not redone here: restoring the chunk 5 backup to read "Updated 1 note." `restoreSummary`'s tests cover the wording.
