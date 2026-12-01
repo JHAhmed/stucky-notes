@@ -12,17 +12,23 @@ export function newRow(text = '', indent: Indent = 0, done = false): Row {
 }
 
 // "- [ ] task" or "- [x] task", with two leading spaces for a sub-task.
-const TASK = /^( {2})?- \[( |x)\] ?(.*)$/;
+// Reads "[X]" as ticked too (other tools write it); writes "[x]".
+const TASK = /^( {2})?- \[([ xX])\] ?(.*)$/;
+
+/** Windows (\r\n) and old Mac (\r) line endings become \n. */
+const lf = (text: string) => text.replace(/\r\n?/g, '\n');
 
 /** Splits stored content into rows. There is always at least one row. */
 export function parseRows(content: string, kind: NoteKind): Row[] {
-	return content.split('\n').map((line) => {
-		if (kind === 'checklist') {
-			const task = TASK.exec(line);
-			if (task) return newRow(task[3], task[1] ? 1 : 0, task[2] === 'x');
-		}
-		return line.startsWith('  ') ? newRow(line.slice(2), 1) : newRow(line);
-	});
+	return lf(content)
+		.split('\n')
+		.map((line) => {
+			if (kind === 'checklist') {
+				const task = TASK.exec(line);
+				if (task) return newRow(task[3], task[1] ? 1 : 0, task[2] !== ' ');
+			}
+			return line.startsWith('  ') ? newRow(line.slice(2), 1) : newRow(line);
+		});
 }
 
 export function serializeRows(rows: Row[], kind: NoteKind): string {
@@ -154,6 +160,37 @@ export function insertText(rows: Row[], i: number, start: number, end: number, t
 		rows: [...rows.slice(0, i), first, ...middle, last, ...rows.slice(i + 1)],
 		focus: { id: last.id, offset: lastLine.length }
 	};
+}
+
+/**
+ * A paste into row i. In a checklist, pasted "- [ ]" / "- [x]" lines become
+ * items with their ticks and sub-tasks, instead of text inside a new box.
+ * Anything else goes in as it is.
+ */
+export function pasteText(
+	rows: Row[],
+	i: number,
+	start: number,
+	end: number,
+	text: string,
+	kind: NoteKind
+): Edit {
+	const lines = lf(text).split('\n');
+	if (kind !== 'checklist' || !lines.some((line) => TASK.test(line))) {
+		return insertText(rows, i, start, end, text);
+	}
+	const pasted = parseRows(text, 'checklist');
+	const row = rows[i];
+	const edit = insertText(rows, i, start, end, pasted.map((item) => item.text).join('\n'));
+	// The paste fills rows i to i + pasted.length - 1. The first joins the row
+	// you pasted into, which keeps its own tick unless it was empty.
+	const filled = edit.rows.map((each, j) => {
+		const item = pasted[j - i];
+		if (!item) return each;
+		if (j === i) return row.text === '' ? { ...each, done: item.done } : each;
+		return { ...each, done: item.done, indent: Math.max(row.indent, item.indent) as Indent };
+	});
+	return { ...edit, rows: filled };
 }
 
 /** Makes row i a sub-task of the row above. */

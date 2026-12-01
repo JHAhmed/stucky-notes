@@ -185,6 +185,19 @@ describe('RowEditor: clipboard', () => {
 	});
 });
 
+// C-20: a list copied from a Markdown file, or from another note.
+describe('RowEditor: pasting a checklist', () => {
+	it('makes items from pasted checklist markup', async () => {
+		const editor = await mount('- [ ] ', { kind: 'checklist' });
+		await navigator.clipboard.writeText('- [ ] Milk\n- [x] Eggs\n  - [ ] Free range');
+		await editor.caretAt(0, 0);
+		await userEvent.paste();
+		await settle();
+		expect(editor.content()).toBe('- [ ] Milk\n- [x] Eggs\n  - [ ] Free range');
+		expect(editor.caret()).toEqual({ row: 2, offset: 'Free range'.length });
+	});
+});
+
 describe('RowEditor: undo', () => {
 	it('undoes typing with Ctrl+Z, and redoes it with Ctrl+Y', async () => {
 		const history = new NoteHistory();

@@ -11,12 +11,12 @@
 		completedRows,
 		cutRow,
 		indentRow,
-		insertText,
 		mergeWithPrevious,
 		moveRow,
 		newRow,
 		outdentRow,
 		parseRows,
+		pasteText,
 		progress,
 		removeRow,
 		serializeRows,
@@ -175,10 +175,11 @@
 
 	/**
 	 * Enter (or a paste of several lines) in row i. New lines go after any
-	 * hidden sub-tasks below it, so they stay with their task.
+	 * hidden sub-tasks below it, so they stay with their task. A pasted
+	 * checklist becomes items (pasteText).
 	 */
 	function split(i: number, start: number, end: number, text: string): Edit {
-		const edit = insertText(rows, i, start, end, text);
+		const edit = pasteText(rows, i, start, end, text, kind);
 		// Only hidden sub-tasks: past a hidden task, the new line would become
 		// that task's sub-task.
 		let skip = 0;

@@ -10,6 +10,7 @@ import {
 	newRow,
 	outdentRow,
 	parseRows,
+	pasteText,
 	progress,
 	removeRow,
 	serializeRows,
@@ -81,6 +82,66 @@ describe('parseRows and serializeRows', () => {
 	it('gives every row its own id', () => {
 		const [a, b] = parseRows('a\nb', 'text');
 		expect(a.id).not.toBe(b.id);
+	});
+
+	// C-20: a backup edited on Windows, or a list written by another tool.
+	it('reads Windows line endings', () => {
+		expect(shape(parseRows('- [ ] Milk\r\n- [x] Eggs', 'checklist'))).toEqual([
+			{ text: 'Milk', done: false, indent: 0 },
+			{ text: 'Eggs', done: true, indent: 0 }
+		]);
+		expect(parseRows('one\r\ntwo\rthree', 'text').map((row) => row.text)).toEqual([
+			'one',
+			'two',
+			'three'
+		]);
+	});
+
+	it('reads a capital X as ticked, and writes it back as x', () => {
+		const rows = parseRows('- [X] Milk\n  - [X] Oat', 'checklist');
+		expect(shape(rows)).toEqual([
+			{ text: 'Milk', done: true, indent: 0 },
+			{ text: 'Oat', done: true, indent: 1 }
+		]);
+		expect(serializeRows(rows, 'checklist')).toBe('- [x] Milk\n  - [x] Oat');
+	});
+});
+
+// C-20: pasting a Markdown checklist into a checklist makes rows, not "- [ ] - [ ] Milk".
+describe('pasteText', () => {
+	it('turns a pasted checklist into items, with ticks and sub-tasks', () => {
+		const edit = pasteText(
+			[newRow('')],
+			0,
+			0,
+			0,
+			'- [ ] Milk\r\n- [x] Eggs\n  - [ ] Free range',
+			'checklist'
+		);
+		expect(serializeRows(edit.rows, 'checklist')).toBe(
+			'- [ ] Milk\n- [x] Eggs\n  - [ ] Free range'
+		);
+		expect(edit.focus).toEqual({ id: edit.rows[2].id, offset: 'Free range'.length });
+	});
+
+	it('drops the markup from one pasted item inside a line', () => {
+		const edit = pasteText([newRow('Buy ')], 0, 4, 4, '- [ ] milk', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [ ] Buy milk');
+	});
+
+	it('keeps the tick of an item pasted into an empty row', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, '- [x] Done already', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [x] Done already');
+	});
+
+	it('pastes into a text note as it is', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, '- [ ] Milk\n- [x] Eggs', 'text');
+		expect(serializeRows(edit.rows, 'text')).toBe('- [ ] Milk\n- [x] Eggs');
+	});
+
+	it('pastes plain lines into a checklist as plain items', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, 'Milk\nEggs', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [ ] Milk\n- [ ] Eggs');
 	});
 });
 
