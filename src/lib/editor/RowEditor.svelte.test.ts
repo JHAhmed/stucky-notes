@@ -240,39 +240,8 @@ async function png(): Promise<Blob> {
 	return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob!), 'image/png'));
 }
 
-// C-21: what the browser would otherwise insert by itself.
-describe('RowEditor: drops and other pastes', () => {
-	it('splits dropped lines into rows', async () => {
-		const editor = await mount('A\nB');
-		// Something to drag that carries two lines, like text from another app.
-		const source = document.createElement('div');
-		source.draggable = true;
-		source.textContent = 'drag me';
-		source.addEventListener('dragstart', (event) =>
-			event.dataTransfer?.setData('text/plain', 'x\ny')
-		);
-		document.body.append(source);
-
-		await userEvent.dragAndDrop(source, editor.rows()[1]);
-		await settle();
-		source.remove();
-
-		// It lands before or after the B, wherever the pointer is.
-		expect(editor.rows()).toHaveLength(3);
-		expect(editor.content()).toMatch(/^A\n(Bx\ny|x\nyB)$/);
-	});
-
-	it('moves text dragged from one row to another', async () => {
-		const editor = await mount('Milk\nEggs');
-		// Select all of "Milk", then drag the selection onto the second row.
-		await editor.caretAt(0, 0);
-		getSelection()?.extend(editor.rows()[0].firstChild!, 4);
-		await userEvent.dragAndDrop(editor.rows()[0], editor.rows()[1]);
-		await settle();
-		expect(editor.rows()).toHaveLength(2);
-		expect(editor.content()).toMatch(/^\n(MilkEggs|EgMilkgs|EggsMilk|EMilkggs|EggMilks)$/);
-	});
-
+// C-21: an image on the clipboard isn't text to paste.
+describe('RowEditor: pasting an image', () => {
 	it('leaves the selection alone when the clipboard has no text', async () => {
 		const editor = await mount('ABC');
 		await navigator.clipboard.write([new ClipboardItem({ 'image/png': await png() })]);

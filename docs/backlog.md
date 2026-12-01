@@ -112,30 +112,30 @@ Audit items marked "Soon after 1.0" or "Later" that no release took and no decis
 
 Low findings and nits from [audit/02](../audit/02-code-and-bugs.md). C-12, C-16 and C-23 shipped.
 
-| #    | Item                                                                       | Notes                                                                                                              | Decision |
-| ---- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- |
-| C-13 | Two quick `open_note` calls race                                           | The second fails with "already exists" and the list goes stale. Checked.                                           | Phase 2  |
-| C-14 | A note page whose setup throws stays as a hidden webview                   | `setUp()` has no catch. Rare. Checked.                                                                             | Phase 2  |
-| C-15 | Quit and Restart wait a fixed 500 ms                                       | The Dashboard now saves on `app:before-exit`. Still a blind wait, and the update path skips exit cleanup. Checked. | Phase 2  |
-| C-17 | Autostart can say "on" and point at an old exe                             | Refresh the path at launch; give dev builds their own entry name. Checked.                                         | Phase 2  |
-| C-18 | No IME guard on Enter and Backspace                                        | Japanese, Chinese and Korean input. Matters more with Mac users. Checked.                                          | Roadmap  |
-| C-19 | Two leading spaces become an indent on reload                              | In text notes. Fix or document. Checked.                                                                           | Phase 2  |
-| C-20 | CRLF and `- [X]` aren't parsed                                             | Pasting a Markdown checklist doubles the boxes. Checked.                                                           | Phase 2  |
-| C-21 | Drag-and-drop text bypasses the rows; an image paste deletes the selection | Checked.                                                                                                           | Phase 2  |
-| C-24 | The Win+D watcher reads the settings store every tick                      | And walks the z-order with no cap, even when the setting is off. Any change is a Win+D change. Checked.            | Phase 2  |
-| C-25 | Notes that never get focus stay at normal memory priority                  | Suspected in the audit. Checked that only focus changes flip it.                                                   | Phase 2  |
-| C-26 | Release workflow hardening                                                 | Actions pinned by tag next to the signing key, no `cargo test` / `clippy` / lint in CI. Checked. See P-14.         | Phase 2  |
-| C-27 | Restore uses a merge computed before the confirm                           | Row by row, no transaction; open windows don't move. Checked.                                                      | Phase 2  |
-| C-28 | Accessibility basics                                                       | Rows are unnamed textboxes; Dialog has no `aria-labelledby`; Segmented as D-33. Checked.                           | Phase 2  |
-| N-01 | `noteBlur` setting nobody reads                                            | Left from the blur spike. Checked.                                                                                 | Phase 2  |
-| N-05 | Migrations listed by hand in `lib.rs`                                      | A test comparing it with the folder. Checked (no Rust test in `lib.rs`).                                           | Phase 2  |
-| N-06 | `key in COLUMNS` accepts prototype keys                                    | `Object.hasOwn`. Checked.                                                                                          | Phase 2  |
-| N-07 | No publisher or copyright in the bundle                                    | And no third-party licence notice for the fonts. Checked.                                                          | Phase 2  |
-| N-08 | File dialogs have no parent window                                         | They can open behind the Dashboard. Checked.                                                                       | Phase 2  |
-| N-09 | Saving a backup writes in place                                            | A crash mid-write corrupts the old file. Write a temp file, then rename. Checked.                                  | Roadmap  |
-| N-10 | Arrow keys between rows                                                    | Up/Down keep the character offset, not the x position; Left/Right don't cross rows. Not re-checked.                | Roadmap  |
-| N-11 | `desktop_notes` isn't pruned when a window is destroyed                    | Harmless. Checked.                                                                                                 | Phase 2  |
-| N-12 | The hotkey recorder can't record the current hotkey                        | Not re-checked.                                                                                                    | Phase 2  |
+| #    | Item                                                                       | Notes                                                                                                                       | Decision |
+| ---- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- |
+| C-13 | Two quick `open_note` calls race                                           | The second fails with "already exists" and the list goes stale. Checked.                                                    | Phase 2  |
+| C-14 | A note page whose setup throws stays as a hidden webview                   | `setUp()` has no catch. Rare. Checked.                                                                                      | Phase 2  |
+| C-15 | Quit and Restart wait a fixed 500 ms                                       | The Dashboard now saves on `app:before-exit`. Still a blind wait, and the update path skips exit cleanup. Checked.          | Phase 2  |
+| C-17 | Autostart can say "on" and point at an old exe                             | Refresh the path at launch; give dev builds their own entry name. Checked.                                                  | Phase 2  |
+| C-18 | No IME guard on Enter and Backspace                                        | Japanese, Chinese and Korean input. Matters more with Mac users. Checked.                                                   | Roadmap  |
+| C-19 | Two leading spaces become an indent on reload                              | In text notes. Fix or document. Checked.                                                                                    | Phase 2  |
+| C-20 | CRLF and `- [X]` aren't parsed                                             | Pasting a Markdown checklist doubles the boxes. Checked.                                                                    | Phase 2  |
+| C-21 | Drag-and-drop text bypasses the rows; an image paste deletes the selection | Image paste fixed in 2A chunk 2. The drop half is discarded ([decisions](../audit/DECISIONS.md)): drops never reach a note. | Phase 2  |
+| C-24 | The Win+D watcher reads the settings store every tick                      | And walks the z-order with no cap, even when the setting is off. Any change is a Win+D change. Checked.                     | Phase 2  |
+| C-25 | Notes that never get focus stay at normal memory priority                  | Suspected in the audit. Checked that only focus changes flip it.                                                            | Phase 2  |
+| C-26 | Release workflow hardening                                                 | Actions pinned by tag next to the signing key, no `cargo test` / `clippy` / lint in CI. Checked. See P-14.                  | Phase 2  |
+| C-27 | Restore uses a merge computed before the confirm                           | Row by row, no transaction; open windows don't move. Checked.                                                               | Phase 2  |
+| C-28 | Accessibility basics                                                       | Rows are unnamed textboxes; Dialog has no `aria-labelledby`; Segmented as D-33. Checked.                                    | Phase 2  |
+| N-01 | `noteBlur` setting nobody reads                                            | Left from the blur spike. Checked.                                                                                          | Phase 2  |
+| N-05 | Migrations listed by hand in `lib.rs`                                      | A test comparing it with the folder. Checked (no Rust test in `lib.rs`).                                                    | Phase 2  |
+| N-06 | `key in COLUMNS` accepts prototype keys                                    | `Object.hasOwn`. Checked.                                                                                                   | Phase 2  |
+| N-07 | No publisher or copyright in the bundle                                    | And no third-party licence notice for the fonts. Checked.                                                                   | Phase 2  |
+| N-08 | File dialogs have no parent window                                         | They can open behind the Dashboard. Checked.                                                                                | Phase 2  |
+| N-09 | Saving a backup writes in place                                            | A crash mid-write corrupts the old file. Write a temp file, then rename. Checked.                                           | Roadmap  |
+| N-10 | Arrow keys between rows                                                    | Up/Down keep the character offset, not the x position; Left/Right don't cross rows. Not re-checked.                         | Roadmap  |
+| N-11 | `desktop_notes` isn't pruned when a window is destroyed                    | Harmless. Checked.                                                                                                          | Phase 2  |
+| N-12 | The hotkey recorder can't record the current hotkey                        | Not re-checked.                                                                                                             | Phase 2  |
 
 ## 8. Fell through: design spec
 
