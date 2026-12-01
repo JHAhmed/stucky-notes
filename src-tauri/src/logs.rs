@@ -60,7 +60,12 @@ pub fn fail_to_start(error: &tauri::Error) -> ! {
     use windows::core::HSTRING;
     let text = HSTRING::from(format!("Stucky Notes couldn't start.\n\n{error}"));
     unsafe {
-      MessageBoxW(None, &text, &HSTRING::from("Stucky Notes"), MB_OK | MB_ICONERROR);
+      MessageBoxW(
+        None,
+        &text,
+        &HSTRING::from("Stucky Notes"),
+        MB_OK | MB_ICONERROR,
+      );
     }
   }
   std::process::exit(1);

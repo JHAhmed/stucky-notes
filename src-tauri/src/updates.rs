@@ -130,7 +130,14 @@ async fn check(app: &AppHandle, asked: bool) {
       log::warn!("Couldn't check for updates: {error}");
       // A waiting update is still good, so its status stays.
       if waiting.is_none() {
-        set_status(app, if asked { Status::Failed } else { Status::Unknown });
+        set_status(
+          app,
+          if asked {
+            Status::Failed
+          } else {
+            Status::Unknown
+          },
+        );
       }
     }
   }
