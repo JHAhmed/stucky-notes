@@ -100,6 +100,16 @@ export function describeTime(verb: 'Edited' | 'Deleted', ms: number, locale?: st
 	return `${verb} ${when}`;
 }
 
+/**
+ * Where focus goes when a row leaves the list (D-39): the next row, or the
+ * previous one if it was last. Null when nothing is left, or it wasn't listed.
+ */
+export function focusAfterRemoval(ids: string[], removed: string): string | null {
+	const at = ids.indexOf(removed);
+	if (at === -1) return null;
+	return ids[at + 1] ?? ids[at - 1] ?? null;
+}
+
 /** Collapsed if you collapsed it, or while the pane needs the room. */
 export function sidebarCollapsed(byYou: boolean, paneOpen: boolean, width: number): boolean {
 	return byYou || (paneOpen && width < PANE_ROOM);

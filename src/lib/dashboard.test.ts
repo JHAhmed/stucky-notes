@@ -4,6 +4,7 @@ import {
 	filterNotes,
 	firstLine,
 	describeTime,
+	focusAfterRemoval,
 	formatTime,
 	matchesSearch,
 	sidebarCollapsed,
@@ -182,5 +183,21 @@ describe('compactRows', () => {
 		expect(compactRows(860, false)).toBe(false);
 		expect(compactRows(1179, true)).toBe(true);
 		expect(compactRows(1180, true)).toBe(false);
+	});
+});
+
+describe('focusAfterRemoval', () => {
+	it('moves to the next row', () => {
+		expect(focusAfterRemoval(['a', 'b', 'c'], 'b')).toBe('c');
+		expect(focusAfterRemoval(['a', 'b', 'c'], 'a')).toBe('b');
+	});
+
+	it('moves back when the last row goes', () => {
+		expect(focusAfterRemoval(['a', 'b', 'c'], 'c')).toBe('b');
+	});
+
+	it('has nowhere to go when the only row goes, or the row isn’t listed', () => {
+		expect(focusAfterRemoval(['a'], 'a')).toBeNull();
+		expect(focusAfterRemoval(['a', 'b'], 'z')).toBeNull();
 	});
 });

@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { describeTime } from '../dashboard';
 	import RowEditor from '../editor/RowEditor.svelte';
 	import type { Caret, EditorHandle } from '../editor/handle';
 	import { historyFor, type Snapshot } from '../editor/history';
 	import type { Note, NoteColor } from '../notes';
+	import Button from './Button.svelte';
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import NoteMenu from './NoteMenu.svelte';
@@ -26,6 +28,8 @@
 		/** The note's window, forward (shown first if it was hidden). */
 		onfront: () => void;
 		onclose: () => void;
+		/** Read-only (the Trash): Restore, from the pane's own line. */
+		onuntrash?: () => void;
 	};
 
 	let {
@@ -38,7 +42,8 @@
 		onpickcolor,
 		onhidecompleted,
 		onfront,
-		onclose
+		onclose,
+		onuntrash
 	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
 
@@ -105,6 +110,19 @@
 			</NoteHeaderButton>
 		</div>
 	</header>
+	{#if readonly}
+		<!-- Why typing does nothing here, and the way out (D-42). -->
+		<div
+			class="flex shrink-0 items-center justify-between gap-3 border-b border-note-ink/10 px-3.5 py-2.5">
+			<div class="min-w-0 type-caption">
+				<p class="font-medium">In the Trash. Restore it to edit.</p>
+				{#if note.deletedAt !== null}
+					<p>{describeTime('Deleted', note.deletedAt)}</p>
+				{/if}
+			</div>
+			{#if onuntrash}<Button onclick={onuntrash}>Restore</Button>{/if}
+		</div>
+	{/if}
 	<!-- A press on the paper is the mouse-only way to reach a row the keyboard
 	     reaches with the arrows. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->

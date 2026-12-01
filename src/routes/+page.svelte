@@ -8,6 +8,7 @@
 	import {
 		compactRows,
 		filterNotes,
+		focusAfterRemoval,
 		isSort,
 		sidebarCollapsed,
 		sortNotes,
@@ -185,6 +186,22 @@
 		selectedId = null;
 	}
 
+	// D-39: focus never drops to the top of the page. After the list changes,
+	// it goes to a row (found by its data-note-id), or to search if none is left.
+	async function focusRow(id: string | null) {
+		await tick();
+		const row = id && document.querySelector(`li[data-note-id="${CSS.escape(id)}"] > button`);
+		if (row instanceof HTMLElement) row.focus();
+		else search?.focus();
+	}
+
+	// The pane's × or Escape: back to the row that was open.
+	function closePaneToRow() {
+		const id = selectedId;
+		closePane();
+		void focusRow(id);
+	}
+
 	function showView(next: View) {
 		closePane();
 		trashed = null;
@@ -318,6 +335,10 @@
 	}
 
 	async function moveToTrash(note: Note) {
+		const next = focusAfterRemoval(
+			rows.map((row) => row.id),
+			note.id
+		);
 		const wasSelected = note.id === selectedId;
 		if (wasSelected) closePane();
 		await closeNoteWindow(note.id);
@@ -325,6 +346,7 @@
 		await announceChange(note.id);
 		await load();
 		trashed = { note, wasSelected, key: (trashed?.key ?? 0) + 1 };
+		await focusRow(next);
 	}
 
 	// Undo: the note comes back as it was, and so does its pane.
@@ -334,6 +356,17 @@
 		if (!target) return;
 		await restore(target.note);
 		if (target.wasSelected) selectedId = target.note.id;
+	}
+
+	// The Trash's Restore (its row or its pane): the note leaves the list.
+	async function restoreFromTrash(note: Note) {
+		const next = focusAfterRemoval(
+			rows.map((row) => row.id),
+			note.id
+		);
+		if (note.id === selectedId) closePane();
+		await restore(note);
+		await focusRow(next);
 	}
 
 	async function restore(note: Note) {
@@ -352,7 +385,12 @@
 		// Cleared first, so the dialog's close doesn't count as a cancel.
 		confirming = null;
 		if (!target) return;
+		let next: string | null = null;
 		if (target.kind === 'one') {
+			next = focusAfterRemoval(
+				rows.map((row) => row.id),
+				target.note.id
+			);
 			if (target.note.id === selectedId) closePane();
 			await deleteForever(db, target.note.id);
 		} else {
@@ -361,6 +399,7 @@
 		}
 		await announceChange('all');
 		await load();
+		await focusRow(next);
 	}
 
 	function isTextField(target: EventTarget | null): boolean {
@@ -391,7 +430,7 @@
 			shortcutsOpen = true;
 		} else if (event.key === 'Escape' && selectedId && !confirming && !shortcutsOpen) {
 			// With a dialog open, Escape only closes the dialog.
-			closePane();
+			closePaneToRow();
 		}
 	}
 
@@ -532,7 +571,7 @@
 								onvisible={() => void toggleVisible(note)}
 								onlayer={() => void toggleLayer(note)}
 								ontrash={() => void moveToTrash(note)}
-								onrestore={() => void restore(note)}
+								onrestore={() => void restoreFromTrash(note)}
 								ondelete={() => (confirming = { kind: 'one', note })} />
 						{/each}
 					</ul>
@@ -577,7 +616,10 @@
 					onfront={() => {
 						if (selected) void bringToFront(selected);
 					}}
-					onclose={closePane} />
+					onclose={closePaneToRow}
+					onuntrash={() => {
+						if (selected) void restoreFromTrash(selected);
+					}} />
 			{/if}
 		{/if}
 	</main>

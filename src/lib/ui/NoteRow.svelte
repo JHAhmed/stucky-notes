@@ -56,7 +56,9 @@
 	const id = $props.id();
 </script>
 
+<!-- data-note-id: the Dashboard finds the row again to put focus on it. -->
 <li
+	data-note-id={note.id}
 	class={[
 		'relative flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
 		// D-35: hover is lighter than selected, and selected has a bar at its
