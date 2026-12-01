@@ -1,0 +1,7 @@
+# The Rust that builds Stucky Notes, here and in CI. rustup installs it on
+# first use. Bump it on purpose, in a commit of its own, after `cargo test`
+# and clippy pass on the new version.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
