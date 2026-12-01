@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../lib/styles/tokens.css';
+@import '../lib/styles/fonts.css';
 
 /* Like a native app, the interface itself can't be selected. Only the note
    editor (RowEditor sets select-text) and text fields can. */

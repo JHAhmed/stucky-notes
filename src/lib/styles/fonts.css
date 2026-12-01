@@ -1,0 +1,41 @@
+/* Google Sans Flex sits high in its line box: its ascent is 96.6% of the
+   size and its descent 28.6%, and Chromium rounds both to whole pixels, so
+   capitals in body text drew 1.4px above an icon centred beside them. These
+   faces redeclare the Latin subsets from @fontsource-variable/google-sans-flex
+   (same files, same unicode ranges) with the metrics shifted 2.4% of the
+   size downward. The total stays 125%, so line heights don't change. Text
+   centres on icons without a margin nudge.
+
+   Declared after the package's own faces (layout.css is imported after it),
+   so for these characters the browser tries these first. The other scripts
+   keep the package's faces. Measured, 2026-12-01: body caps 1.4px high
+   before, 0.4px after; title 1.6 to 0.6; button 1.0 to 0. */
+
+@font-face {
+	font-family: 'Google Sans Flex Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 1 1000;
+	ascent-override: 99%;
+	descent-override: 26%;
+	src: url('@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-ext-wght-normal.woff2')
+		format('woff2-variations');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+		U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Google Sans Flex Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 1 1000;
+	ascent-override: 99%;
+	descent-override: 26%;
+	src: url('@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2')
+		format('woff2-variations');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

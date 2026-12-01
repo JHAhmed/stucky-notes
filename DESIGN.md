@@ -456,6 +456,8 @@ All three are on Google Fonts under open licences. **The app bundles them**: shi
 
 Parkinsans has a slightly playful character. It earns its place in large headlines and inside notes, where personality is welcome. It stays out of the Dashboard and Settings, where people scan lists and labels.
 
+**Google Sans Flex's vertical metrics are overridden** (`src/lib/styles/fonts.css`): ascent 99% and descent 26%, in place of the font's own 96.6% and 28.6%. As shipped, its capitals drew about 1.4px above an icon centred beside them in body text. The override moves the text down without changing line heights, so text and icons line up with `items-center` alone. Don't nudge a label with a top margin to meet its icon; if something still looks off, measure it and fix the metrics.
+
 ### Hierarchy
 
 | Token                      | Family           | Size   | Weight | Line height | Tracking | Use                                                   |

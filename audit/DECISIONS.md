@@ -29,7 +29,7 @@ The audit files themselves (01 to 04) are a snapshot from before 1.0 and aren't 
 
 ## Owner hand edits
 
-Before 1.0 the owner tuned these files by hand: `SettingsRow` (18 px icon, nudged text), `SearchInput`, `NotePane`, `NoteHeaderButton`, `ShortcutsDialog`, `Sidebar` and the note page. Where they differ from DESIGN.md, the build is what was intended. Bring DESIGN.md in line with the build (D-49), not the other way round.
+Before 1.0 the owner tuned these files by hand: `SettingsRow` (18 px icon, nudged text), `SearchInput`, `NotePane`, `NoteHeaderButton`, `ShortcutsDialog`, `Sidebar` and the note page. Where they differ from DESIGN.md, the build is what was intended. Bring DESIGN.md in line with the build (D-49), not the other way round. The text nudges (top margins in `SettingsRow`, `NavItem`, `NoteRow` and `SearchInput`) were replaced on 2026-12-01, at the owner's request, by one override of Google Sans Flex's metrics in `src/lib/styles/fonts.css`. See DESIGN.md, Typography.
 
 ## Done since the audit
 

@@ -49,7 +49,7 @@
 		</span>
 	{:else}
 		<!-- DESIGN.md: only MageIcons, so not the browser's own × (D-46). -->
-		<IconButton label="Clear search" class="-mr-1.5 size-6 shrink-0" onclick={clear}>
+		<IconButton label="Clear search" class="-mr-1.5 h-6 w-6 shrink-0" onclick={clear}>
 			<MultiplyIcon class="size-3.5" />
 		</IconButton>
 	{/if}
