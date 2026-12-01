@@ -32,12 +32,57 @@ pub async fn open_note(app: AppHandle, id: String, focus: bool) -> Result<(), St
     }
     return Ok(());
   }
+  // Two quick opens of one note (C-13): the second used to fail with
+  // "already exists". The window being built shows itself once it's set up.
+  let Some(_claim) = Opening::claim(&app, &label(&id)) else {
+    return Ok(());
+  };
   let path = if focus {
     format!("note/{id}?focus")
   } else {
     format!("note/{id}")
   };
   build_note_window(&app, &id, path).map_err(|e| e.to_string())
+}
+
+/// The note windows being built right now, by label.
+#[derive(Default)]
+pub struct Opening(Mutex<HashSet<String>>);
+
+impl Opening {
+  /// Marks the label as being built until the claim is dropped, or None if
+  /// it already is.
+  fn claim<'a>(app: &'a AppHandle, label: &str) -> Option<Claim<'a>> {
+    let opening = app.state::<Opening>().inner();
+    opening
+      .start(label)
+      .then(|| Claim(opening, label.to_owned()))
+  }
+
+  fn start(&self, label: &str) -> bool {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .insert(label.to_owned())
+  }
+
+  fn finish(&self, label: &str) {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .remove(label);
+  }
+}
+
+/// Releases its label when dropped, whether the build worked or not.
+struct Claim<'a>(&'a Opening, String);
+
+impl Drop for Claim<'_> {
+  fn drop(&mut self) {
+    self.0.finish(&self.1);
+  }
 }
 
 /// Opens a window for a brand-new note. The page sees "?new", saves the note
@@ -251,6 +296,16 @@ mod tests {
 
   fn labels(names: &[&str]) -> HashSet<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
+  }
+
+  #[test]
+  fn a_note_being_built_cant_be_built_again_until_it_is_done() {
+    let opening = Opening::default();
+    assert!(opening.start("note-a"));
+    assert!(!opening.start("note-a"));
+    assert!(opening.start("note-b"));
+    opening.finish("note-a");
+    assert!(opening.start("note-a"));
   }
 
   #[test]

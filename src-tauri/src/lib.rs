@@ -113,6 +113,7 @@ pub fn run() {
       app.manage(app_windows::PendingView::default());
       app.manage(show_desktop::ShowDesktop::default());
       app.manage(notes::ExitSaves::default());
+      app.manage(notes::Opening::default());
       hotkey::register_saved(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
