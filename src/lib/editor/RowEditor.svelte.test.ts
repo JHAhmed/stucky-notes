@@ -198,6 +198,58 @@ describe('RowEditor: pasting a checklist', () => {
 	});
 });
 
+/** A 1×1 PNG, for pasting something that isn't text. */
+async function png(): Promise<Blob> {
+	const canvas = document.createElement('canvas');
+	canvas.width = canvas.height = 1;
+	return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob!), 'image/png'));
+}
+
+// C-21: what the browser would otherwise insert by itself.
+describe('RowEditor: drops and other pastes', () => {
+	it('splits dropped lines into rows', async () => {
+		const editor = await mount('A\nB');
+		// Something to drag that carries two lines, like text from another app.
+		const source = document.createElement('div');
+		source.draggable = true;
+		source.textContent = 'drag me';
+		source.addEventListener('dragstart', (event) =>
+			event.dataTransfer?.setData('text/plain', 'x\ny')
+		);
+		document.body.append(source);
+
+		await userEvent.dragAndDrop(source, editor.rows()[1]);
+		await settle();
+		source.remove();
+
+		// It lands before or after the B, wherever the pointer is.
+		expect(editor.rows()).toHaveLength(3);
+		expect(editor.content()).toMatch(/^A\n(Bx\ny|x\nyB)$/);
+	});
+
+	it('moves text dragged from one row to another', async () => {
+		const editor = await mount('Milk\nEggs');
+		// Select all of "Milk", then drag the selection onto the second row.
+		await editor.caretAt(0, 0);
+		getSelection()?.extend(editor.rows()[0].firstChild!, 4);
+		await userEvent.dragAndDrop(editor.rows()[0], editor.rows()[1]);
+		await settle();
+		expect(editor.rows()).toHaveLength(2);
+		expect(editor.content()).toMatch(/^\n(MilkEggs|EgMilkgs|EggsMilk|EMilkggs|EggMilks)$/);
+	});
+
+	it('leaves the selection alone when the clipboard has no text', async () => {
+		const editor = await mount('ABC');
+		await navigator.clipboard.write([new ClipboardItem({ 'image/png': await png() })]);
+		await editor.caretAt(0, 1);
+		getSelection()?.extend(editor.rows()[0].firstChild!, 2);
+		await userEvent.paste();
+		await settle();
+		expect(editor.content()).toBe('ABC');
+		expect(editor.rows()[0].textContent).toBe('ABC');
+	});
+});
+
 describe('RowEditor: undo', () => {
 	it('undoes typing with Ctrl+Z, and redoes it with Ctrl+Y', async () => {
 		const history = new NoteHistory();

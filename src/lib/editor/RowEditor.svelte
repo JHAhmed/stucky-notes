@@ -271,7 +271,11 @@
 	function selectionIn(span: HTMLElement): [number, number] {
 		const selection = getSelection();
 		if (!selection?.rangeCount) return [0, 0];
-		const range = selection.getRangeAt(0);
+		return rangeIn(span, selection.getRangeAt(0));
+	}
+
+	/** Character offsets of a range (a selection, or where a drop lands) inside a row's span. */
+	function rangeIn(span: HTMLElement, range: AbstractRange): [number, number] {
 		const measure = (node: Node, offset: number) => {
 			const before = document.createRange();
 			before.selectNodeContents(span);
@@ -457,6 +461,8 @@
 	function onpaste(event: ClipboardEvent, i: number) {
 		event.preventDefault();
 		const text = event.clipboardData?.getData('text/plain') ?? '';
+		// An image or a file: nothing to paste, so the selection stays.
+		if (!text) return;
 		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
 		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
 		void apply(split(i, start, end, text));
@@ -464,7 +470,23 @@
 
 	// Typing and deleting inside a line, before the browser changes it.
 	function onbeforeinput(event: InputEvent, i: number) {
-		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
+		const span = event.currentTarget as HTMLElement;
+		if (event.inputType === 'insertFromDrop') {
+			// Dropped text goes through the rows, like a paste: left to the browser,
+			// its line breaks would stay inside this one row until a reload.
+			// (Text dragged from another row has already left it by now.)
+			// In a plaintext-only span Chromium puts the text in `data`, not
+			// `dataTransfer`, and has already moved the selection to the drop point.
+			event.preventDefault();
+			const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+			if (!text) return;
+			const target = event.getTargetRanges()[0];
+			const [start, end] = target ? rangeIn(span, target) : selectionIn(span);
+			pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
+			void apply(split(i, start, end, text));
+			return;
+		}
+		const [start, end] = selectionIn(span);
 		if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
 			// The browser's own undo (a menu, not the keys, which keydown takes).
 			event.preventDefault();
