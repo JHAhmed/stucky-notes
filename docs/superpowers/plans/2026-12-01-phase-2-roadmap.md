@@ -35,7 +35,8 @@ Phase 2 is built in five stages, lettered so they don't read as version numbers.
 
 Same as 1.1:
 
-- One chunk per branch, merged into `main` after review. Chunks are named by stage: "2A chunk 3".
+- Each release has its own branch (`1.2`, then `1.3` and `1.4`), cut from `main`. One chunk per branch, cut from the release branch and merged back into it locally once its CI run is green. Chunks are named by stage: "2A chunk 3".
+- Pull requests are only for releases: one per release takes its branch into `main`, where the tag goes. `main` always matches the latest release, so a 1.x.y fix branches from `main` (decided 2026-12-01).
 - Pure logic gets Vitest tests. From 2A chunk 2 on, the editor and the note page get DOM tests too.
 - Window behaviour gets a manual run in `bun tauri dev`.
 - ⚠ marks chunks that touch note windows, layers, focus or window size. Run the Win+D checklist after them (steps 1 and 5–8 of [audit 03's list](../../../audit/03-qol-polish-and-roadmap.md#wind-regression-checklist), and the Win+D-twice sequence).
