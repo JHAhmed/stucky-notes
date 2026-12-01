@@ -90,10 +90,18 @@ fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<(
 
     // Low memory while unfocused, normal while you're using the note.
     let watched = window.clone();
-    window.on_window_event(move |event| {
-      if let WindowEvent::Focused(focused) = event {
-        crate::win32::set_low_memory(&watched, !focused);
+    // Notes can't be minimised, but three dev notes were once saved at a
+    // minimised window's size (C-29). Say so if one ever is, once per window.
+    let told = std::sync::atomic::AtomicBool::new(false);
+    window.on_window_event(move |event| match event {
+      WindowEvent::Focused(focused) => crate::win32::set_low_memory(&watched, !focused),
+      WindowEvent::Resized(_)
+        if watched.is_minimized().unwrap_or(false)
+          && !told.swap(true, std::sync::atomic::Ordering::Relaxed) =>
+      {
+        log::warn!("{} was minimised", watched.label());
       }
+      _ => {}
     });
   }
 

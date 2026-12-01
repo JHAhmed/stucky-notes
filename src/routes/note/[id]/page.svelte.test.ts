@@ -191,3 +191,36 @@ describe('note page: opening', () => {
 		expect(fake.setNoteLayer).not.toHaveBeenCalled();
 	});
 });
+
+/** Fires a window event the page listens to, then lets it finish. */
+async function fire(store: 'window' | 'event', name: string, payload: unknown = null) {
+	const handlers = (store === 'window' ? fake.windowHandlers : fake.eventHandlers)[name] ?? [];
+	for (const handler of handlers) handler({ payload });
+	await settle();
+}
+
+// C-29: a minimised window is 160×28 at (-32000, -32000). Saved, it came back
+// as a sliver of a note.
+describe('note page: window size', () => {
+	it('saves nothing while the window is minimised', async () => {
+		await open(savedNote());
+		Object.assign(fake.window, {
+			minimized: true,
+			position: { x: -32000, y: -32000 },
+			size: { width: 160, height: 28 }
+		});
+		await fire('window', 'resized');
+		await new Promise((resolve) => setTimeout(resolve, 450));
+		expect(fake.updateNote).not.toHaveBeenCalled();
+	});
+
+	it('opens a note saved at a minimised size at the new-note size, and saves it', async () => {
+		await open(savedNote({ x: 1333, y: 439, width: 160, height: 28 }));
+		expect(fake.window.setSize).toHaveBeenCalledWith(276, 276);
+		expect(fake.updateNote).toHaveBeenCalledWith(
+			{},
+			'n1',
+			expect.objectContaining({ width: 276, height: 276 })
+		);
+	});
+});

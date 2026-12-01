@@ -30,7 +30,7 @@
 		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
-	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
+	import { newNoteRect, placeNote, usableSize, type Rect } from '#lib/placement.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
@@ -89,6 +89,8 @@
 
 	async function saveRect() {
 		if (!note) return;
+		// Minimised, the window is 160×28 at (-32000, -32000): not a size to keep (C-29).
+		if (await appWindow.isMinimized()) return;
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
@@ -105,8 +107,9 @@
 	// Home if it's reachable, else where it was, else rescued onto a screen.
 	async function targetRect(): Promise<Rect | null> {
 		if (!note) return null;
-		const current = savedPlacement(note);
-		if (!current) return null;
+		const saved = savedPlacement(note);
+		if (!saved) return null;
+		const current = usableSize(saved, note.scale ?? 1);
 		const home =
 			note.homeX !== null && note.homeY !== null ? { x: note.homeX, y: note.homeY } : null;
 		const screens = (await availableMonitors()).map(toScreen);
