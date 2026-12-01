@@ -8,6 +8,8 @@
 // helper, it has been raised. Desktop notes then go on top until it drops
 // back. The notes stay our own windows; nothing is moved into Explorer's.
 
+mod detect;
+
 use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::WebviewWindow;
@@ -94,7 +96,7 @@ pub use watcher::watch;
 
 #[cfg(windows)]
 mod watcher {
-  use super::{ShowDesktop, place};
+  use super::{ShowDesktop, detect, place};
   use std::sync::atomic::{AtomicBool, Ordering};
   use std::thread;
   use tauri::{AppHandle, Manager, WebviewWindow};
@@ -133,36 +135,24 @@ mod watcher {
     FOREGROUND_CHANGED.store(true, Ordering::Relaxed);
   }
 
-  /// The top-level window that holds the desktop icons: Progman on Windows
-  /// 11 24H2 and later, a WorkerW before that.
+  /// The top-level window that holds the desktop icons (see detect::icon_host).
   fn icon_host() -> Option<HWND> {
-    let defview = w!("SHELLDLL_DefView");
-    unsafe {
-      let progman = FindWindowW(w!("Progman"), PCWSTR::null()).ok()?;
-      if FindWindowExW(Some(progman), None, defview, PCWSTR::null()).is_ok() {
-        return Some(progman);
-      }
-      let mut after = None;
-      loop {
-        let worker = FindWindowExW(None, after, w!("WorkerW"), PCWSTR::null()).ok()?;
-        if FindWindowExW(Some(worker), None, defview, PCWSTR::null()).is_ok() {
-          return Some(worker);
-        }
-        after = Some(worker);
-      }
-    }
+    let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }.ok();
+    let worker_after = |after: Option<HWND>| {
+      unsafe { FindWindowExW(None, after, w!("WorkerW"), PCWSTR::null()) }.ok()
+    };
+    let workers = std::iter::successors(worker_after(None), |&worker| worker_after(Some(worker)));
+    let holds_icons = |window: HWND| unsafe {
+      FindWindowExW(Some(window), None, w!("SHELLDLL_DefView"), PCWSTR::null()).is_ok()
+    };
+    detect::icon_host(progman, workers, holds_icons)
   }
 
-  /// True when `lower` comes after `upper` in the stack (is behind it).
+  /// True when `lower` is behind `upper` in the stack (see detect::is_behind).
   fn is_behind(lower: HWND, upper: HWND) -> bool {
-    let mut next = unsafe { GetWindow(upper, GW_HWNDNEXT) }.ok();
-    while let Some(window) = next {
-      if window == lower {
-        return true;
-      }
-      next = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
-    }
-    false
+    detect::is_behind(lower, upper, |window| {
+      unsafe { GetWindow(window, GW_HWNDNEXT) }.ok()
+    })
   }
 
   /// Whether Windows has the window on top right now, whatever Tauri remembers.
