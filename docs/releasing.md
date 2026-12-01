@@ -13,12 +13,24 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 
 ## Cutting a release
 
-1. On `main`, set `version` in `package.json` (for example `0.1.1`) and commit.
-2. `git tag v0.1.1` and `git push origin main v0.1.1`.
-3. The Release workflow tests, builds and signs, then creates a **draft** release.
-4. On GitHub, check the draft (installer, `latest.json`), write the notes and click **Publish**. Installed copies find it within 6 hours, or at their next launch.
+1. On `main`, set the version in **both** `package.json` and `src-tauri/Cargo.toml` (for example `1.2.0`). Run `cargo check` in `src-tauri` so `Cargo.lock` picks it up, and commit all three.
+2. Check the CI run for that commit is green.
+3. `git tag v1.2.0` and `git push origin main v1.2.0`.
+4. The Release workflow checks the tag, runs the same checks as CI, then builds and signs, and creates a **draft** release.
+5. On GitHub, check the draft (installer, `latest.json`), write the notes and click **Publish**. Installed copies find it within 6 hours, or at their next launch.
 
-The tag must match `package.json`, or the workflow stops.
+The tag must match both versions, or the workflow stops.
+
+## What CI checks
+
+`.github/workflows/ci.yml` runs on every push and pull request, and again inside the Release workflow, before the job that holds the signing key:
+
+- **Windows:** `bun run lint`, `bun run check`, `bun run build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `bun run test`, and that `static/licenses/third-party.txt` is current.
+- **macOS:** compile only (`cargo check --all-targets` and `cargo test`). Nothing runs the app on a Mac yet.
+
+Rust comes from `src-tauri/rust-toolchain.toml`. The actions are pinned to commits; Dependabot opens a pull request each month to bump them.
+
+After changing an npm or Cargo dependency, run `bun run build && bun run licences` and commit `static/licenses/third-party.txt`, or CI fails.
 
 ## Installing
 

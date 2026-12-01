@@ -1,0 +1,100 @@
+name: CI
+
+# Every push and pull request is checked the way a release is.
+# release.yml runs this too (workflow_call) before it builds and signs.
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+# A new push to the same branch cancels the run before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Actions are pinned to a commit, with the version in a comment.
+# Dependabot opens a pull request each month to bump them.
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      # Installs the Rust in src-tauri/rust-toolchain.toml.
+      - name: Install Rust
+        working-directory: src-tauri
+        run: rustup toolchain install
+
+      # Caches compiled crates between runs; a cold build takes ~10 minutes.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run check
+
+      # Tauri's build script needs build/ to exist.
+      - run: bun run build
+
+      - name: cargo fmt
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      # After the Rust build: the capabilities test reads the permission
+      # lists it writes (src-tauri/gen/schemas).
+      - run: bun run test
+
+      - name: Third-party licences are up to date
+        run: |
+          bun run licences
+          git diff --exit-code static/licenses || (echo "::error::static/licenses/third-party.txt is out of date. Run 'bun run build && bun run licences' and commit it." && exit 1)
+        shell: bash
+
+  # Compile only: nothing here runs the app on a Mac. That's Phase 2C.
+  macos:
+    name: macOS (compile)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install Rust
+        working-directory: src-tauri
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+
+      - name: cargo check
+        working-directory: src-tauri
+        run: cargo check --all-targets --locked
+
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --locked

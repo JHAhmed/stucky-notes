@@ -145,3 +145,43 @@ pub fn run() {
       }
     });
 }
+
+#[cfg(test)]
+mod tests {
+  use super::migrations;
+
+  // A migration file that isn't in migrations() would pass every other test
+  // (they apply the whole folder) and never run in the app. Keep the two in
+  // step: same files, same order, same SQL.
+  #[test]
+  fn every_migration_file_is_listed() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/migrations");
+    let mut files: Vec<_> = std::fs::read_dir(folder)
+      .unwrap()
+      .map(|entry| entry.unwrap().path())
+      .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
+      .collect();
+    files.sort();
+
+    let listed = migrations();
+    assert_eq!(
+      files.len(),
+      listed.len(),
+      "migrations() and {folder} differ"
+    );
+    for (n, (path, migration)) in files.iter().zip(&listed).enumerate() {
+      let name = path.file_name().unwrap().to_string_lossy();
+      assert_eq!(migration.version, n as i64 + 1, "{name} is out of order");
+      assert!(
+        name.starts_with(&format!("{:04}_", migration.version)),
+        "{name} doesn't match version {}",
+        migration.version
+      );
+      assert_eq!(
+        migration.sql,
+        std::fs::read_to_string(path).unwrap(),
+        "{name} isn't the SQL migrations() includes"
+      );
+    }
+  }
+}

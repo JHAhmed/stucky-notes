@@ -1,0 +1,11 @@
+# Bumps the actions pinned in .github/workflows, once a month.
+# Nothing else: npm and Cargo dependencies are bumped by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
