@@ -13,11 +13,15 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 
 ## Cutting a release
 
-1. On `main`, set the version in **both** `package.json` and `src-tauri/Cargo.toml` (for example `1.2.0`). Run `cargo check` in `src-tauri` so `Cargo.lock` picks it up, and commit all three.
-2. Check the CI run for that commit is green.
-3. `git tag v1.2.0` and `git push origin main v1.2.0`.
+Each release is built up on its own branch (`1.2`), with chunks merged into it. `main` stays at the latest release until the next one.
+
+1. On the release branch, set the version in **both** `package.json` and `src-tauri/Cargo.toml` (for example `1.2.0`). Run `cargo check` in `src-tauri` so `Cargo.lock` picks it up, and commit all three.
+2. Open a pull request from the release branch into `main`. Its CI run must be green; then merge it.
+3. On the updated `main`: `git tag v1.2.0` and `git push origin v1.2.0`.
 4. The Release workflow checks the tag, runs the same checks as CI, then builds and signs, and creates a **draft** release.
 5. On GitHub, check the draft (installer, `latest.json`), write the notes and click **Publish**. Installed copies find it within 6 hours, or at their next launch.
+
+A patch release (1.2.1) works the same way, from a branch cut from `main`.
 
 The tag must match both versions, or the workflow stops.
 

@@ -58,6 +58,10 @@ jobs:
         working-directory: src-tauri
         run: cargo test --locked
 
+      # The editor and dialog tests (*.svelte.test.ts) run in Chromium.
+      - name: Install Chromium for the browser tests
+        run: bunx playwright install chromium
+
       # After the Rust build: the capabilities test reads the permission
       # lists it writes (src-tauri/gen/schemas).
       - run: bun run test

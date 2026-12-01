@@ -10,13 +10,14 @@
 	import {
 		completedRows,
 		cutRow,
+		indentLeadingSpaces,
 		indentRow,
-		insertText,
 		mergeWithPrevious,
 		moveRow,
 		newRow,
 		outdentRow,
 		parseRows,
+		pasteText,
 		progress,
 		removeRow,
 		serializeRows,
@@ -175,10 +176,11 @@
 
 	/**
 	 * Enter (or a paste of several lines) in row i. New lines go after any
-	 * hidden sub-tasks below it, so they stay with their task.
+	 * hidden sub-tasks below it, so they stay with their task. A pasted
+	 * checklist becomes items (pasteText).
 	 */
 	function split(i: number, start: number, end: number, text: string): Edit {
-		const edit = insertText(rows, i, start, end, text);
+		const edit = pasteText(rows, i, start, end, text, kind);
 		// Only hidden sub-tasks: past a hidden task, the new line would become
 		// that task's sub-task.
 		let skip = 0;
@@ -289,6 +291,7 @@
 	 */
 	async function apply(edit: Edit | null, prefer: -1 | 1 = 1) {
 		if (!edit) return;
+		edit = indentLeadingSpaces(edit, kind);
 		rows = edit.rows;
 		await tick();
 		const i = rows.findIndex((row) => row.id === edit.focus.id);
@@ -456,6 +459,8 @@
 	function onpaste(event: ClipboardEvent, i: number) {
 		event.preventDefault();
 		const text = event.clipboardData?.getData('text/plain') ?? '';
+		// An image or a file: nothing to paste, so the selection stays.
+		if (!text) return;
 		const [start, end] = selectionIn(event.currentTarget as HTMLElement);
 		pending = { caret: { index: i, offset: start }, type: 'edit', row: i };
 		void apply(split(i, start, end, text));
@@ -477,6 +482,18 @@
 		const type = start !== end ? 'edit' : typed ? 'insert' : deleted ? 'delete' : 'edit';
 		const boundary = type === 'insert' && /\s/.test(event.data ?? '');
 		pending = { caret: { index: i, offset: start }, type, row: i, boundary };
+	}
+
+	// Typing or deleting left two spaces at the start of a top-level line in
+	// a text note: indent it now, as a reload would (C-19).
+	function oninput(event: Event, i: number) {
+		if (kind !== 'text' || rows[i].indent !== 0) return;
+		const span = event.currentTarget as HTMLElement;
+		const text = span.textContent ?? '';
+		if (!text.startsWith('  ')) return;
+		const [offset] = selectionIn(span);
+		const typed = rows.map((row, j) => (j === i ? { ...row, text } : row));
+		void apply({ rows: typed, focus: { id: rows[i].id, offset } });
 	}
 
 	function toggle(i: number) {
@@ -608,6 +625,7 @@
 						: undefined}
 					contenteditable="plaintext-only"
 					role="textbox"
+					aria-label={checklist ? 'Task' : 'Line'}
 					tabindex="0"
 					bind:textContent={row.text}
 					class={[
@@ -617,6 +635,7 @@
 					onkeydown={(event) => onkeydown(event, i)}
 					onpaste={(event) => onpaste(event, i)}
 					onbeforeinput={(event) => onbeforeinput(event, i)}
+					oninput={(event) => oninput(event, i)}
 					onmousemove={(event) => onmousemove(event, row)}
 					onmouseleave={() => CSS.highlights.delete('note-link-hover')}
 					onclick={(event) => onclick(event, row)}></span>

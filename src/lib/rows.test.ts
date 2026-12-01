@@ -3,6 +3,7 @@ import {
 	completedRows,
 	convertContent,
 	cutRow,
+	indentLeadingSpaces,
 	indentRow,
 	insertText,
 	mergeWithPrevious,
@@ -10,6 +11,7 @@ import {
 	newRow,
 	outdentRow,
 	parseRows,
+	pasteText,
 	progress,
 	removeRow,
 	serializeRows,
@@ -81,6 +83,95 @@ describe('parseRows and serializeRows', () => {
 	it('gives every row its own id', () => {
 		const [a, b] = parseRows('a\nb', 'text');
 		expect(a.id).not.toBe(b.id);
+	});
+
+	// C-20: a backup edited on Windows, or a list written by another tool.
+	it('reads Windows line endings', () => {
+		expect(shape(parseRows('- [ ] Milk\r\n- [x] Eggs', 'checklist'))).toEqual([
+			{ text: 'Milk', done: false, indent: 0 },
+			{ text: 'Eggs', done: true, indent: 0 }
+		]);
+		expect(parseRows('one\r\ntwo\rthree', 'text').map((row) => row.text)).toEqual([
+			'one',
+			'two',
+			'three'
+		]);
+	});
+
+	it('reads a capital X as ticked, and writes it back as x', () => {
+		const rows = parseRows('- [X] Milk\n  - [X] Oat', 'checklist');
+		expect(shape(rows)).toEqual([
+			{ text: 'Milk', done: true, indent: 0 },
+			{ text: 'Oat', done: true, indent: 1 }
+		]);
+		expect(serializeRows(rows, 'checklist')).toBe('- [x] Milk\n  - [x] Oat');
+	});
+});
+
+// C-19: two leading spaces mean an indent when a text note loads, so the
+// editor indents as you type them, and a reload gives back what you saw.
+describe('indentLeadingSpaces', () => {
+	it('indents a top-level text line that starts with two spaces', () => {
+		const rows = [newRow('Intro'), newRow('  code()')];
+		const edit = indentLeadingSpaces({ rows, focus: { id: rows[1].id, offset: 3 } }, 'text');
+		expect(shape(edit.rows)).toEqual([
+			{ text: 'Intro', done: false, indent: 0 },
+			{ text: 'code()', done: false, indent: 1 }
+		]);
+		expect(edit.focus).toEqual({ id: rows[1].id, offset: 1 });
+		expect(serializeRows(edit.rows, 'text')).toBe('Intro\n  code()');
+	});
+
+	it('keeps the caret at the start when it was inside the spaces', () => {
+		const rows = [newRow('  x')];
+		const edit = indentLeadingSpaces({ rows, focus: { id: rows[0].id, offset: 1 } }, 'text');
+		expect(edit.focus.offset).toBe(0);
+	});
+
+	it('leaves one space, indented lines, and checklists alone', () => {
+		const rows = [newRow(' one'), newRow('  deeper', 1)];
+		const edit = { rows, focus: { id: rows[0].id, offset: 0 } };
+		expect(indentLeadingSpaces(edit, 'text')).toBe(edit);
+		const tasks = { rows: [newRow('  spaced')], focus: edit.focus };
+		expect(indentLeadingSpaces(tasks, 'checklist')).toBe(tasks);
+	});
+});
+
+// C-20: pasting a Markdown checklist into a checklist makes rows, not "- [ ] - [ ] Milk".
+describe('pasteText', () => {
+	it('turns a pasted checklist into items, with ticks and sub-tasks', () => {
+		const edit = pasteText(
+			[newRow('')],
+			0,
+			0,
+			0,
+			'- [ ] Milk\r\n- [x] Eggs\n  - [ ] Free range',
+			'checklist'
+		);
+		expect(serializeRows(edit.rows, 'checklist')).toBe(
+			'- [ ] Milk\n- [x] Eggs\n  - [ ] Free range'
+		);
+		expect(edit.focus).toEqual({ id: edit.rows[2].id, offset: 'Free range'.length });
+	});
+
+	it('drops the markup from one pasted item inside a line', () => {
+		const edit = pasteText([newRow('Buy ')], 0, 4, 4, '- [ ] milk', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [ ] Buy milk');
+	});
+
+	it('keeps the tick of an item pasted into an empty row', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, '- [x] Done already', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [x] Done already');
+	});
+
+	it('pastes into a text note as it is', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, '- [ ] Milk\n- [x] Eggs', 'text');
+		expect(serializeRows(edit.rows, 'text')).toBe('- [ ] Milk\n- [x] Eggs');
+	});
+
+	it('pastes plain lines into a checklist as plain items', () => {
+		const edit = pasteText([newRow('')], 0, 0, 0, 'Milk\nEggs', 'checklist');
+		expect(serializeRows(edit.rows, 'checklist')).toBe('- [ ] Milk\n- [ ] Eggs');
 	});
 });
 
