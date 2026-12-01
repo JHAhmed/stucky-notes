@@ -164,7 +164,11 @@ mod tests {
     files.sort();
 
     let listed = migrations();
-    assert_eq!(files.len(), listed.len(), "migrations() and {folder} differ");
+    assert_eq!(
+      files.len(),
+      listed.len(),
+      "migrations() and {folder} differ"
+    );
     for (n, (path, migration)) in files.iter().zip(&listed).enumerate() {
       let name = path.file_name().unwrap().to_string_lossy();
       assert_eq!(migration.version, n as i64 + 1, "{name} is out of order");
