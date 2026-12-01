@@ -39,6 +39,13 @@ impl ShowDesktop {
     layers.raised
   }
 
+  /// A note window was destroyed: stop looking for it (N-11).
+  pub fn forget(&self, label: &str) {
+    if let Ok(mut layers) = self.0.lock() {
+      layers.desktop_notes.remove(label);
+    }
+  }
+
   pub fn is_raised(&self) -> bool {
     self.0.lock().map(|layers| layers.raised).unwrap_or(false)
   }
@@ -297,5 +304,14 @@ mod tests {
     assert!(state.is_raised());
     // A note set to the desktop while it's raised hears that it should stay up.
     assert!(state.record_layer("note-c", false));
+  }
+
+  #[test]
+  fn a_destroyed_note_is_forgotten() {
+    let state = ShowDesktop::default();
+    state.record_layer("note-a", false);
+    state.record_layer("note-b", false);
+    state.forget("note-a");
+    assert_eq!(state.set_raised(true), vec!["note-b".to_owned()]);
   }
 }

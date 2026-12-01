@@ -42,7 +42,7 @@ pub async fn open_note(app: AppHandle, id: String, focus: bool) -> Result<(), St
   } else {
     format!("note/{id}")
   };
-  build_note_window(&app, &id, path).map_err(|e| e.to_string())
+  build_note_window(&app, &id, path, focus).map_err(|e| e.to_string())
 }
 
 /// The note windows being built right now, by label.
@@ -93,7 +93,7 @@ pub fn new_note(app: &AppHandle) {
   // Building a window waits on the main thread, where the tray and shortcut
   // handlers run, so build it on Tauri's background runtime.
   tauri::async_runtime::spawn(async move {
-    if let Err(error) = build_note_window(&app, &id, format!("note/{id}?new")) {
+    if let Err(error) = build_note_window(&app, &id, format!("note/{id}?new"), true) {
       log::warn!("Couldn't open a new note: {error}");
     }
   });
@@ -105,7 +105,13 @@ pub fn create_note(app: AppHandle) {
   new_note(&app);
 }
 
-fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<()> {
+fn build_note_window(
+  app: &AppHandle,
+  id: &str,
+  path: String,
+  // Only Windows sets the memory level.
+  #[cfg_attr(not(windows), allow(unused_variables))] focus: bool,
+) -> tauri::Result<()> {
   let window = WebviewWindowBuilder::new(app, label(id), WebviewUrl::App(path.into()))
     .title("Note")
     .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
@@ -136,13 +142,19 @@ fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<(
       log::warn!("Couldn't hide a note from Alt+Tab: {error}");
     }
 
-    // Low memory while unfocused, normal while you're using the note.
+    // Low memory while unfocused, normal while you're using the note. A note
+    // that opens without focus never gets a focus event, so start it low (C-25).
+    if !focus {
+      crate::win32::set_low_memory(&window, true);
+    }
     let watched = window.clone();
     // Notes can't be minimised, but three dev notes were once saved at a
     // minimised window's size (C-29). Say so if one ever is, once per window.
     let told = std::sync::atomic::AtomicBool::new(false);
     window.on_window_event(move |event| match event {
       WindowEvent::Focused(focused) => crate::win32::set_low_memory(&watched, !focused),
+      // Closed notes leave the Win+D watcher's list (N-11).
+      WindowEvent::Destroyed => watched.state::<ShowDesktop>().forget(watched.label()),
       WindowEvent::Resized(_)
         if watched.is_minimized().unwrap_or(false)
           && !told.swap(true, std::sync::atomic::Ordering::Relaxed) =>
