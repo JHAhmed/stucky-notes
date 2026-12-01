@@ -72,6 +72,7 @@ Mine, small enough to state rather than ask:
   - A reload with the same rect doesn't move it.
   - A reload while the window's own move is waiting to be saved doesn't move it.
   - Then the change in `reload()`. In the dev build: back up, move an open note, restore the backup, and the note goes back.
+  - **Correction (dev build, 2026-12-01):** "move, then restore" can't put a note back. The move bumps `updated_at`, so the backup's copy is older and newer-wins keeps the move. The dev check used a backup whose copy was newer and at another place instead. It found a gap: a note goes home when it can (`targetRect()`), but `reload()` only compared `x`, `y`, `width` and `height`, so a restore that changed only the home didn't move the window. `homeX` and `homeY` are now compared too, with a page test. With that, the open note moved to its restored place.
 - [ ] **CSP.** No unit test can see a CSP, so this is a build-and-look task:
   - Set the CSP and the style exemption in `tauri.conf.json`.
   - `bun tauri build --no-bundle --config '{"identifier":"studio.wurks.stuckynotes.csp-test","productName":"Stucky Notes CSP test"}'`, then run the exe from `src-tauri/target/release`.
@@ -80,6 +81,6 @@ Mine, small enough to state rather than ask:
   - **Result (2026-12-01):** the layout now logs every `securitypolicyviolation`, since a release build has no devtools. The first test build logged one block: SvelteKit's `_app/version.json` fetch, refused by `connect-src`. With `'self'` added, a second build ran with no violations. It covered the welcome window, the Dashboard, a new note window (typing synced to the list), the note pane, Settings, dark and light themes, the shortcuts dialog and the Save As dialog. The fonts and the inline style attributes (opacity, colours) all rendered.
 - [ ] **Checks and Win+D.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`, and svelte-autofixer on `BackupSettings.svelte` and the note page.
-  - In the dev build: a restore with a note edited while the dialog is open keeps the edit.
+  - In the dev build: a restore with a note edited while the dialog is open keeps the edit. **Passed:** the dialog offered "1 note replaced", the note was edited, and the confirm said "Everything in this backup is already here." with the edit kept.
   - The Win+D checklist above, with the owner.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.

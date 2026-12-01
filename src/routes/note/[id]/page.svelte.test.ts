@@ -281,6 +281,14 @@ describe('note page: a restore', () => {
 		expect(fake.window.setSize).toHaveBeenCalledWith(300, 320);
 	});
 
+	// A note goes home when it can, so a new home alone is a new place.
+	it('moves home when only its home changed', async () => {
+		await open(savedNote());
+		fake.window.setPosition.mockClear();
+		await restoreTo({ homeX: 500, homeY: 400 });
+		expect(fake.window.setPosition).toHaveBeenCalledWith(500, 400);
+	});
+
 	it('stays put when its place didn’t change', async () => {
 		await open(savedNote());
 		fake.window.setPosition.mockClear();
