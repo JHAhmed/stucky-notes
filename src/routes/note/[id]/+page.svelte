@@ -230,7 +230,22 @@
 		}
 		if (fresh.layer !== note?.layer) await setNoteLayer(fresh.layer);
 		const unchanged = note && fresh.content === note.content && fresh.kind === note.kind;
+		// Its home counts too: targetRect() sends a note home when it can.
+		const placed =
+			!note ||
+			(['x', 'y', 'width', 'height', 'homeX', 'homeY'] as const).every(
+				(side) => fresh[side] === note?.[side]
+			);
 		note = fresh;
+		// A restore gave it another place (C-27). A move of yours that hasn't
+		// been saved yet wins, as typing does.
+		if (!placed && !saveGeometry.pending()) {
+			const rect = await targetRect();
+			if (rect) {
+				movedByApp = true;
+				await moveTo(rect);
+			}
+		}
 		if (unchanged) return;
 		// Remounting the editor drops the caret; put it back where it was.
 		const at = editor?.caret() ?? null;

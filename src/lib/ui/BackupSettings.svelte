@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { revealItemInDir } from '@tauri-apps/plugin-opener';
-	import { makeBackup, markdownFiles, mergeBackup, parseBackup, type Merge } from '../backup';
+	import { makeBackup, markdownFiles, mergeBackup, parseBackup } from '../backup';
 	import { db } from '../db';
 	import { openNoteWindows } from '../note-window';
-	import { listNotes, listTrash, upsertNote } from '../notes';
+	import { listNotes, listTrash, restoreNotes, type Note } from '../notes';
 	import { announceChange } from '../sync';
 	import Button from './Button.svelte';
 	import Dialog from './Dialog.svelte';
@@ -24,9 +24,12 @@
 	let outcomes: Partial<Record<Action, Outcome>> = $state({});
 	// One file dialog at a time.
 	let busy = $state(false);
-	// A restore waiting for the dialog's answer.
-	let pending: (Merge & { skipped: number }) | null = $state(null);
+	// A restore waiting for the dialog's answer: the backup's notes, and the
+	// counts the dialog shows. The merge is worked out again on confirm (C-27).
+	type Pending = { notes: Note[]; skipped: number; added: number; updated: number };
+	let pending: Pending | null = $state(null);
 
+	const ALREADY_HERE = 'Everything in this backup is already here.';
 	const plural = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
 	const two = (n: number) => String(n).padStart(2, '0');
 	// "2026-11-28", in your local time.
@@ -77,11 +80,9 @@
 			const text = await invoke<string | null>('open_backup');
 			if (text === null) return null;
 			const { notes, skipped } = parseBackup(text);
-			const merge = mergeBackup(await allNotes(), notes);
-			if (merge.write.length === 0) {
-				return { ok: true, text: 'Everything in this backup is already here.' };
-			}
-			pending = { ...merge, skipped };
+			const { write, added, updated } = mergeBackup(await allNotes(), notes);
+			if (write.length === 0) return { ok: true, text: ALREADY_HERE };
+			pending = { notes, skipped, added, updated };
 			return null;
 		});
 
@@ -96,12 +97,16 @@
 	});
 
 	function restore() {
-		const merge = pending;
+		const chosen = pending;
 		// Cleared first, so the dialog's close doesn't count as a cancel.
 		pending = null;
-		if (!merge) return;
+		if (!chosen) return;
 		void run('restore', async () => {
-			for (const note of merge.write) await upsertNote(db, note);
+			// Against the notes as they are now: you may have edited one while
+			// the dialog was open. restoreNotes checks again as it writes.
+			const merge = mergeBackup(await allNotes(), chosen.notes);
+			if (merge.write.length === 0) return { ok: true, text: ALREADY_HERE };
+			await restoreNotes(db, merge.write);
 			// Every window reloads what it shows.
 			await announceChange('all');
 			onrestored();
@@ -109,7 +114,7 @@
 			const failed = await openNoteWindows(
 				merge.write.filter((note) => note.visible && note.deletedAt === null).map((note) => note.id)
 			);
-			const skipped = merge.skipped > 0 ? `, ${merge.skipped} skipped` : '';
+			const skipped = chosen.skipped > 0 ? `, ${chosen.skipped} skipped` : '';
 			const unopened = failed > 0 ? `. ${plural(failed)} couldn't be opened` : '';
 			return {
 				ok: true,

@@ -126,7 +126,7 @@ function fromRow(row: NoteRow): Note {
 /** The known fields that have a value, ready to bind. SQLite has no booleans, so true/false become 1/0. */
 function changedFields(changes: NoteChanges): [Field, unknown][] {
 	return Object.entries(changes)
-		.filter(([key, value]) => key in COLUMNS && value !== undefined)
+		.filter(([key, value]) => Object.hasOwn(COLUMNS, key) && value !== undefined)
 		.map(([key, value]) => [key as Field, typeof value === 'boolean' ? Number(value) : value]);
 }
 
@@ -234,9 +234,8 @@ export async function emptyTrash(db: Db): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE deleted_at IS NOT NULL');
 }
 
-/** Restore: writes the note exactly as given, times and Trash state included,
- *  adding it or replacing the one with the same id. */
-export async function upsertNote(db: Db, note: Note): Promise<void> {
+/** A note as its database row, times and Trash state included. */
+function toRow(note: Note): Record<string, unknown> {
 	const row: Record<string, unknown> = { id: note.id };
 	for (const column of Object.values(COLUMNS)) row[column] = null;
 	for (const [key, value] of changedFields(note)) row[COLUMNS[key]] = value;
@@ -244,12 +243,32 @@ export async function upsertNote(db: Db, note: Note): Promise<void> {
 	row.updated_at = note.updatedAt;
 	row.edited_at = note.editedAt;
 	row.deleted_at = note.deletedAt;
-	const columns = Object.keys(row);
-	const placeholders = columns.map((_, i) => `$${i + 1}`);
+	return row;
+}
+
+/**
+ * Restore: writes each note exactly as given, adding it or replacing the copy
+ * here, but only where the given copy is newer (backup.ts's mergeBackup rule).
+ * The database checks that itself, so a note edited after the backup was
+ * chosen keeps its edit (C-27).
+ *
+ * One statement, with every note in one JSON parameter: SQLite runs it all or
+ * nothing. A transaction from the page wouldn't hold, since the SQL plugin
+ * runs each execute on any connection in its pool.
+ */
+export async function restoreNotes(db: Db, notes: Note[]): Promise<void> {
+	if (notes.length === 0) return;
+	const rows = notes.map(toRow);
+	const columns = Object.keys(rows[0]);
+	const values = columns.map((c) => `json_extract(value, '$.${c}')`);
 	const updates = columns.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`);
+	// "WHERE true" lets SQLite tell the upsert's ON from a join's.
 	await db.execute(
-		`INSERT INTO notes (${columns.join(', ')}) VALUES (${placeholders.join(', ')})
-		 ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}`,
-		Object.values(row)
+		`INSERT INTO notes (${columns.join(', ')})
+		 SELECT ${values.join(', ')} FROM json_each($1) WHERE true
+		 ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}
+		 WHERE excluded.edited_at > notes.edited_at
+		    OR (excluded.edited_at = notes.edited_at AND excluded.updated_at > notes.updated_at)`,
+		[JSON.stringify(rows)]
 	);
 }

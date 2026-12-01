@@ -59,6 +59,15 @@
 	function onRejection(event: PromiseRejectionEvent) {
 		report(event.reason as unknown);
 	}
+
+	// Anything the Content Security Policy blocks (tauri.conf.json) goes to the
+	// log too, since a release build has no devtools to show it.
+	onMount(() => {
+		const blocked = (event: SecurityPolicyViolationEvent) =>
+			report(`CSP blocked ${event.blockedURI || 'inline code'} (${event.effectiveDirective})`);
+		document.addEventListener('securitypolicyviolation', blocked);
+		return () => document.removeEventListener('securitypolicyviolation', blocked);
+	});
 </script>
 
 <svelte:window
