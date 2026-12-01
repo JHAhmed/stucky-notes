@@ -119,6 +119,8 @@ pub fn run() {
       settings::set_theme,
       hotkey::hotkey_status,
       hotkey::set_hotkey,
+      hotkey::pause_hotkey,
+      hotkey::resume_hotkey,
       app_windows::take_view,
       app_windows::show_welcome,
       app_windows::open_dashboard,

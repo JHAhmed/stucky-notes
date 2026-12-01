@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { invoke } from '@tauri-apps/api/core';
 	import {
 		acceleratorFrom,
 		heldKeys,
@@ -33,7 +35,10 @@
 	const modifiers = new Set<Modifier>();
 	const NONE = { code: '', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
 
+	// While recording, the hotkey is off: registered, Windows would take the
+	// current keys for a new note and they'd never reach the recorder (N-12).
 	function start() {
+		void invoke('pause_hotkey');
 		recording = true;
 		held = [];
 		candidate = null;
@@ -42,9 +47,12 @@
 	}
 
 	function stop() {
+		if (recording) void invoke('resume_hotkey');
 		recording = false;
 		hint = null;
 	}
+
+	onDestroy(stop);
 
 	async function confirm() {
 		if (!candidate || saving) return;
@@ -55,6 +63,8 @@
 			stop();
 		} else {
 			// Windows said no: stay here to try other keys. The row says why.
+			// Refusing put the old hotkey back, so switch it off again.
+			void invoke('pause_hotkey');
 			candidate = null;
 			held = [];
 		}
@@ -99,11 +109,16 @@
 	}
 </script>
 
-<!-- A key let go in another window never reaches us, so forget them all on blur. -->
+<!-- A key let go in another window never reaches us, so forget them all on blur,
+     and stop recording. -->
 <svelte:window
 	onkeydowncapture={onkeydown}
 	onkeyupcapture={onkeyup}
-	onblur={() => modifiers.clear()} />
+	onblur={() => {
+		modifiers.clear();
+		// Away from the window, the recorder can't hear keys: give the hotkey back.
+		stop();
+	}} />
 
 <!-- DESIGN.md hotkey-input. At rest: the keys and Change. Recording: the keys
      you're holding, live; Confirm once they make a hotkey; the red × throws them away. -->

@@ -215,6 +215,28 @@ pub fn set_hotkey(
   Ok(saved)
 }
 
+/// Settings is recording a new hotkey: let the current keys through to it (N-12).
+#[tauri::command]
+pub fn pause_hotkey(app: AppHandle) {
+  if let Err(error) = app.global_shortcut().unregister_all() {
+    log::warn!("Couldn't pause the hotkey: {error}");
+  }
+}
+
+/// Recording is over: the hotkey in use (perhaps a new one) works again.
+#[tauri::command]
+pub fn resume_hotkey(app: AppHandle, state: State<Hotkey>) -> Result<(), String> {
+  let status = state.0.lock().map_err(|e| e.to_string())?;
+  // Cleared first: set_hotkey may have registered the new keys already.
+  let _ = app.global_shortcut().unregister_all();
+  if status.registered
+    && let Err(error) = register(&app, &status.accelerator)
+  {
+    log::warn!("Couldn't resume {}: {error}", status.accelerator);
+  }
+  Ok(())
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
