@@ -3,7 +3,7 @@
 //! where you chose, so a page can't ask Rust to write just anywhere.
 
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -27,6 +27,39 @@ fn safe_name(name: &str) -> bool {
       .any(|c| c.is_control() || r#"<>:"/\|?*"#.contains(c))
 }
 
+/// What a file error interrupted: saving (a backup, an export) or opening.
+#[derive(Clone, Copy)]
+enum Doing {
+  Save,
+  Open,
+}
+
+/// A file error as a sentence with a next step, not Windows' own words
+/// ("Access is denied. (os error 5)"). Only the rare ones keep the OS text (D-40).
+fn plain(error: &io::Error, doing: Doing) -> String {
+  // Another app holds the file: sharing or lock violation. Windows codes only;
+  // elsewhere 32 and 33 mean other things.
+  if cfg!(windows) && matches!(error.raw_os_error(), Some(32 | 33)) {
+    return "Another app has that file open. Close it, then try again.".to_owned();
+  }
+  match (error.kind(), doing) {
+    (ErrorKind::PermissionDenied, Doing::Save) => {
+      "Stucky Notes can't save to that folder. Pick another one.".to_owned()
+    }
+    (ErrorKind::PermissionDenied, Doing::Open) => "Stucky Notes can't open that file.".to_owned(),
+    (ErrorKind::StorageFull, _) => {
+      "The disk is full. Free up some space or pick another drive.".to_owned()
+    }
+    (ErrorKind::NotFound, Doing::Save) => {
+      "That folder isn't there any more. Pick another one.".to_owned()
+    }
+    (ErrorKind::NotFound, Doing::Open) => "That file isn't there any more.".to_owned(),
+    // Not text: read_to_string found bytes that aren't UTF-8.
+    (ErrorKind::InvalidData, Doing::Open) => "That file isn't a Stucky Notes backup.".to_owned(),
+    _ => format!("Something went wrong: {error}"),
+  }
+}
+
 /// "Stucky Notes export 2026-11-28 1432", or "… (2)" if that one exists.
 fn new_folder(parent: &Path, stamp: &str) -> Result<PathBuf, String> {
   let base = format!("Stucky Notes export {stamp}");
@@ -39,8 +72,8 @@ fn new_folder(parent: &Path, stamp: &str) -> Result<PathBuf, String> {
     let folder = parent.join(name);
     match fs::create_dir(&folder) {
       Ok(()) => return Ok(folder),
-      Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-      Err(error) => return Err(error.to_string()),
+      Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+      Err(error) => return Err(plain(&error, Doing::Save)),
     }
   }
   Err("Couldn't make a folder for the export".to_owned())
@@ -81,10 +114,10 @@ pub async fn export_markdown(
       .write(true)
       .create_new(true)
       .open(folder.join(format!("{}.md", file.name)))
-      .map_err(|e| format!("{}: {e}", file.name))?;
+      .map_err(|e| plain(&e, Doing::Save))?;
     out
       .write_all(file.content.as_bytes())
-      .map_err(|e| format!("{}: {e}", file.name))?;
+      .map_err(|e| plain(&e, Doing::Save))?;
   }
   Ok(Some(folder.to_string_lossy().into_owned()))
 }
@@ -116,7 +149,7 @@ pub async fn save_backup(
     return Ok(None);
   };
   let path = picked.into_path().map_err(|e| e.to_string())?;
-  fs::write(&path, contents).map_err(|e| e.to_string())?;
+  fs::write(&path, contents).map_err(|e| plain(&e, Doing::Save))?;
   Ok(Some(path.to_string_lossy().into_owned()))
 }
 
@@ -133,13 +166,15 @@ pub async fn open_backup(app: AppHandle, window: WebviewWindow) -> Result<Option
     return Ok(None);
   };
   let path = picked.into_path().map_err(|e| e.to_string())?;
-  let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+  let size = fs::metadata(&path)
+    .map_err(|e| plain(&e, Doing::Open))?
+    .len();
   if size > MAX_BACKUP_BYTES {
-    return Err("That file is too big to be a backup".to_owned());
+    return Err("That file is too big to be a Stucky Notes backup.".to_owned());
   }
   fs::read_to_string(&path)
     .map(Some)
-    .map_err(|e| e.to_string())
+    .map_err(|e| plain(&e, Doing::Open))
 }
 
 #[cfg(test)]
@@ -152,6 +187,57 @@ mod tests {
     assert!(safe_name("2026-11-28 1432"));
     for bad in ["", "..", "a/b", r"a\b", "C:", "a.", "a ", "a\u{7}b"] {
       assert!(!safe_name(bad), "{bad:?} should be refused");
+    }
+  }
+
+  #[test]
+  fn file_errors_read_as_plain_sentences() {
+    let says = |kind: ErrorKind, doing| plain(&io::Error::from(kind), doing);
+    assert_eq!(
+      says(ErrorKind::PermissionDenied, Doing::Save),
+      "Stucky Notes can't save to that folder. Pick another one."
+    );
+    assert_eq!(
+      says(ErrorKind::PermissionDenied, Doing::Open),
+      "Stucky Notes can't open that file."
+    );
+    for doing in [Doing::Save, Doing::Open] {
+      assert_eq!(
+        says(ErrorKind::StorageFull, doing),
+        "The disk is full. Free up some space or pick another drive."
+      );
+    }
+    assert_eq!(
+      says(ErrorKind::NotFound, Doing::Save),
+      "That folder isn't there any more. Pick another one."
+    );
+    assert_eq!(
+      says(ErrorKind::NotFound, Doing::Open),
+      "That file isn't there any more."
+    );
+    assert_eq!(
+      says(ErrorKind::InvalidData, Doing::Open),
+      "That file isn't a Stucky Notes backup."
+    );
+  }
+
+  #[test]
+  fn other_file_errors_keep_the_os_words() {
+    let error = io::Error::other("the cable fell out");
+    assert_eq!(
+      plain(&error, Doing::Save),
+      "Something went wrong: the cable fell out"
+    );
+  }
+
+  #[cfg(windows)]
+  #[test]
+  fn a_file_another_app_holds_says_so() {
+    for code in [32, 33] {
+      assert_eq!(
+        plain(&io::Error::from_raw_os_error(code), Doing::Save),
+        "Another app has that file open. Close it, then try again."
+      );
     }
   }
 

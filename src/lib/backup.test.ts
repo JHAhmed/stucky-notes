@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { makeBackup, markdownFiles, mergeBackup, parseBackup } from './backup';
+import {
+	makeBackup,
+	markdownFiles,
+	mergeBackup,
+	parseBackup,
+	restorePreview,
+	restoreSummary
+} from './backup';
 import type { Note } from './notes';
 
 function note(changes: Partial<Note>): Note {
@@ -104,14 +111,16 @@ describe('makeBackup and parseBackup', () => {
 	});
 
 	it('refuses a file that isn’t a backup', () => {
-		expect(() => parseBackup('not json')).toThrow('Not a Stucky Notes backup');
-		expect(() => parseBackup('{"notes": []}')).toThrow('Not a Stucky Notes backup');
-		expect(() => parseBackup('[1, 2]')).toThrow('Not a Stucky Notes backup');
+		expect(() => parseBackup('not json')).toThrow("That file isn't a Stucky Notes backup.");
+		expect(() => parseBackup('{"notes": []}')).toThrow("That file isn't a Stucky Notes backup.");
+		expect(() => parseBackup('[1, 2]')).toThrow("That file isn't a Stucky Notes backup.");
 	});
 
 	it('refuses a backup from a newer version', () => {
 		const text = JSON.stringify({ app: 'stucky-notes', format: 2, exportedAt: 0, notes: [] });
-		expect(() => parseBackup(text)).toThrow('Made by a newer version');
+		expect(() => parseBackup(text)).toThrow(
+			'This backup is from a newer Stucky Notes. Update the app, then try again.'
+		);
 	});
 
 	it('skips broken notes and counts them', () => {
@@ -173,5 +182,36 @@ describe('mergeBackup', () => {
 		const tie = { ...mine, content: 'Tie' };
 		expect(mergeBackup([mine], [older])).toEqual({ write: [], added: 0, updated: 0, unchanged: 1 });
 		expect(mergeBackup([mine], [tie])).toEqual({ write: [], added: 0, updated: 0, unchanged: 1 });
+	});
+});
+
+describe('restoreSummary', () => {
+	const none = { added: 0, updated: 0, skipped: 0, unopened: 0 };
+
+	it('leaves out what didn’t happen', () => {
+		expect(restoreSummary({ ...none, added: 3 })).toBe('Added 3 notes.');
+		expect(restoreSummary({ ...none, updated: 1 })).toBe('Updated 1 note.');
+		expect(restoreSummary({ ...none, added: 1, updated: 2 })).toBe('Added 1 note and updated 2.');
+	});
+
+	it('adds what couldn’t be read or opened', () => {
+		expect(restoreSummary({ added: 3, updated: 1, skipped: 1, unopened: 0 })).toBe(
+			"Added 3 notes and updated 1. 1 note couldn't be read."
+		);
+		expect(restoreSummary({ ...none, added: 2, unopened: 2 })).toBe(
+			"Added 2 notes. 2 notes couldn't be opened."
+		);
+	});
+});
+
+describe('restorePreview', () => {
+	it('says what a restore will do, and that nothing goes', () => {
+		expect(restorePreview(3, 0)).toBe('3 notes will be added. Nothing is deleted.');
+		expect(restorePreview(0, 1)).toBe(
+			"1 note you already have will be updated to the backup's newer copy. Nothing is deleted."
+		);
+		expect(restorePreview(1, 2)).toBe(
+			"1 note will be added, and 2 you already have will be updated to the backup's newer copies. Nothing is deleted."
+		);
 	});
 });

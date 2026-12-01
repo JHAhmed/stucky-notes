@@ -1,10 +1,26 @@
 <script lang="ts">
+	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
+	import MultiplyIcon from '~icons/mage/multiply';
 	import SearchIcon from '~icons/mage/search';
 
 	type Props = { value: string; input?: HTMLInputElement };
 
 	let { value = $bindable(), input = $bindable() }: Props = $props();
+
+	// The first Escape only clears the search; the Dashboard's own Escape
+	// (closing the pane) waits for the next one (D-39).
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || value === '') return;
+		event.preventDefault();
+		event.stopPropagation();
+		value = '';
+	}
+
+	function clear() {
+		value = '';
+		input?.focus();
+	}
 </script>
 
 <!-- DESIGN.md search: it gives up width before anything else in the header.
@@ -26,8 +42,22 @@
 		type="search"
 		aria-label="Search notes"
 		placeholder="Search"
+		{onkeydown}
 		class="min-w-0 flex-1 bg-transparent type-body text-ink outline-none placeholder:text-ink-subtle" />
 	{#if value === ''}<span class="shrink-0 @max-[520px]:hidden">
 			<Kbd keys={['Ctrl', 'F']} />
-		</span>{/if}
+		</span>
+	{:else}
+		<!-- DESIGN.md: only MageIcons, so not the browser's own × (D-46). -->
+		<IconButton label="Clear search" class="-mr-1.5 h-6 w-6 shrink-0" onclick={clear}>
+			<MultiplyIcon class="size-3.5" />
+		</IconButton>
+	{/if}
 </label>
+
+<style>
+	input::-webkit-search-cancel-button {
+		appearance: none;
+		display: none;
+	}
+</style>

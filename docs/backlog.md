@@ -4,10 +4,10 @@ Everything still open after 1.1.0, in one place. Gathered on 2026-11-30 from THO
 
 **The owner's pass is done (2026-12-01).** Every row has a decision:
 
-- **Phase 2** (65 rows): goes into the [Phase 2 roadmap](superpowers/plans/2026-12-01-phase-2-roadmap.md), which names each row by ID.
+- **Phase 2** (64 rows): goes into the [Phase 2 roadmap](superpowers/plans/2026-12-01-phase-2-roadmap.md), which names each row by ID.
 - **Phase 3** (5 rows): sign-in, sync, pricing, tombstones and a web editor. Decided after the pass, on 2026-12-01.
 - **Roadmap** (11 rows): worth doing, not in Phase 2 or 3 yet. It stays here until a release takes it.
-- **Discard** (3 rows): Q-22, R-05 and T-01 left this file. They're recorded in [audit/DECISIONS.md](../audit/DECISIONS.md) and [ideas.md](ideas.md#decided-against), so they aren't raised again.
+- **Discard** (4 rows): Q-22, R-05, T-01 and D-31 left this file. They're recorded in [audit/DECISIONS.md](../audit/DECISIONS.md) and [ideas.md](ideas.md#decided-against), so they aren't raised again.
 
 **Phase 2 changed shape in the pass.** Sign-in, sync, pricing and tombstones (P-03 to P-06) are Phase 3, not Phase 2, with a web editor (W-01). Phase 2 is the macOS and Linux ports plus the clean-up, checks and smaller features below. P-15 (locking down the webviews) still comes first, before any sign-in.
 
@@ -86,7 +86,6 @@ Audit items marked "Soon after 1.0" or "Later" that no release took and no decis
 | D-20 | Forced colours (Contrast themes)               | Selection and scrollbars were done in 1.0. Still open: the switch thumb and track merge, swatches all turn one colour, the selected row loses its fill, notes lose their edge. Checked.                                                                                              | Phase 2  |
 | D-27 | The Dashboard's times                          | Forced `en-GB` 24-hour times, no "Edited" label or tooltip, no relative times, nothing in the Trash says when. `now` refreshes only on load (N-04). Checked.                                                                                                                         | Phase 2  |
 | D-30 | Resizing can't be discovered                   | The resize border is in the transparent margin. A grip in the paper's corner. Win+D check. Checked.                                                                                                                                                                                  | Phase 2  |
-| D-31 | Settings jumps sideways from Notes             | The Settings column is centred; the Notes card isn't. Checked.                                                                                                                                                                                                                       | Phase 2  |
 | D-32 | Settings labels                                | The groups now match. Left: "Layer" with On desktop / On top reads like a graphics setting. Not re-checked beyond that.                                                                                                                                                              | Phase 2  |
 | D-33 | Segmented control and arrow keys (with C-28)   | A radio group with no arrow keys or roving tabindex. Checked.                                                                                                                                                                                                                        | Phase 2  |
 | D-34 | Note header labels                             | "More" is vague; the pin's tooltip reads "Keep on top" either way; native tooltips are light in dark mode. Checked.                                                                                                                                                                  | Phase 2  |

@@ -28,7 +28,7 @@
 	{onclick}>
 	<Icon class="size-4 shrink-0" />
 	{#if !collapsed}
-		<span class="mt-0.5 flex-1 text-left">{label}</span>
+		<span class="flex-1 text-left">{label}</span>
 		{#if count !== undefined}
 			<span class="type-caption text-ink-subtle tabular-nums">{count}</span>
 		{/if}
