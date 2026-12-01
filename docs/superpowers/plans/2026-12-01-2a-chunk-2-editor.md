@@ -89,8 +89,10 @@
 - [x] C-20: failing tests (CRLF, `[X]`, a pasted checklist), then the fix.
 - [x] C-21: failing tests (a multi-line drop, an image paste), then the fix.
 - [x] C-19: failing tests (typing two spaces, pasting an indented line), then the fix, and the rule in the content-format ticket.
-- [ ] C-28: row names and the dialog's labels, checked with the accessibility tree in the dev build.
-- [ ] CI installs Chromium; both jobs green.
+- [x] C-28: row names and the dialog's labels, checked with the accessibility tree in the dev build.
+- [x] CI installs Chromium; both jobs green.
 - [ ] Checks: `bun run check`, lint, `bun run test`, svelte-autofixer on `RowEditor.svelte` and `Dialog.svelte`. In the dev build: type, paste a checklist copied from a Markdown file, drag a line between rows, undo, in a note window and in the Dashboard.
+  - Done 2026-12-01: check, lint and 227 tests pass; CI run 46630762349 is green on both jobs and ran the browser tests. In a dev note window, two leading spaces indent the line as you type, undo and redo work, and a Markdown checklist pasted from the Windows clipboard (CRLF, `[X]`, a sub-task) becomes items. UI Automation reads the rows as "Task" and "Line" and the confirm dialog as "Empty the Trash?". Chromium's `aria-describedby` shows up as FullDescription, which the .NET UIA library can't read, so the browser test is what covers the description.
+  - **Open:** dragging text between rows does nothing in the app. `dragDropEnabled` is left at Tauri's default (on), and on Windows that hands every drop to Tauri's native file-drop handler, so the webview never gets one. The C-21 drop fix is right, but it only runs in the browser tests until the windows turn that setting off. That's a note-window change, so Win+D needs re-checking after it.
 
 No note-window, layer or focus code changes here, so no Win+D run.
