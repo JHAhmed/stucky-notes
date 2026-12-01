@@ -172,16 +172,16 @@
 		if (!draft) return;
 		const { id, content } = draft;
 		draft = null;
-		void persist(id, { content });
+		return persist(id, { content });
 	}, 300);
 
 	function select(note: Note) {
-		saveContent.flush();
+		void saveContent.flush();
 		selectedId = selectedId === note.id ? null : note.id;
 	}
 
 	function closePane() {
-		saveContent.flush();
+		void saveContent.flush();
 		selectedId = null;
 	}
 
@@ -408,7 +408,10 @@
 			onSettingsChanged((changes) => Object.assign(settings, changes)),
 			onUpdateStatus((status) => (update = status)),
 			// Quit and Restart to update: save what's typed in the pane first.
-			listen('app:before-exit', () => saveContent.flush()),
+			// Rust waits for every window's answer, up to 2 s (C-15).
+			listen<number>('app:before-exit', ({ payload }) => {
+				void saveContent.flush().finally(() => void invoke('exit_saved', { id: payload }));
+			}),
 			listen('dashboard:view', () => void takeView()),
 			onNoteChanged((id) => {
 				// Another window changed something: refresh the list, and the pane
@@ -419,12 +422,12 @@
 			}),
 			appWindow.onFocusChanged(({ payload }) => {
 				// Never hold unsaved text while another window might edit the note.
-				if (!payload) saveContent.flush();
+				if (!payload) void saveContent.flush();
 			})
 		];
 		return () => {
 			clearTimeout(slowTimer);
-			saveContent.flush();
+			void saveContent.flush();
 			for (const stop of stops) void stop.then((unlisten) => unlisten());
 		};
 	});

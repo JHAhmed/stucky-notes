@@ -13,7 +13,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 /// Where updating stands. Settings → About and the Dashboard sidebar show it,
 /// and hear about every change through the `update:status` event.
-#[derive(Clone, Default, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum Status {
   /// Dev builds never update.
@@ -114,32 +114,28 @@ async fn check(app: &AppHandle, asked: bool) {
   }
   let result = fetch(app, waiting.as_deref()).await;
   updates.checking.store(false, Ordering::SeqCst);
-  match result {
-    Ok(Some(version)) => set_status(
-      app,
-      Status::Ready {
-        version,
-        install_failed: false,
-      },
-    ),
-    // Nothing newer than what's waiting, or than this copy.
-    Ok(None) if waiting.is_some() => {}
-    Ok(None) => set_status(app, Status::UpToDate),
-    Err(error) => {
-      // Offline, or GitHub is down: the next check tries again.
-      log::warn!("Couldn't check for updates: {error}");
-      // A waiting update is still good, so its status stays.
-      if waiting.is_none() {
-        set_status(
-          app,
-          if asked {
-            Status::Failed
-          } else {
-            Status::Unknown
-          },
-        );
-      }
-    }
+  if let Err(error) = &result {
+    // Offline, or GitHub is down: the next check tries again.
+    log::warn!("Couldn't check for updates: {error}");
+  }
+  if let Some(status) = status_after(result.map_err(|_| ()), waiting.is_some(), asked) {
+    set_status(app, status);
+  }
+}
+
+/// What a finished check changes the status to, or None to leave it. A
+/// version already waiting stays waiting unless something newer came.
+fn status_after(found: Result<Option<String>, ()>, waiting: bool, asked: bool) -> Option<Status> {
+  match found {
+    Ok(Some(version)) => Some(Status::Ready {
+      version,
+      install_failed: false,
+    }),
+    Ok(None) | Err(()) if waiting => None,
+    Ok(None) => Some(Status::UpToDate),
+    // Only a check you asked for says it failed.
+    Err(()) if asked => Some(Status::Failed),
+    Err(()) => Some(Status::Unknown),
   }
 }
 
@@ -230,4 +226,42 @@ pub fn install(app: &AppHandle, restart: bool) {
       install_failed: true,
     },
   );
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn ready(version: &str) -> Option<Status> {
+    Some(Status::Ready {
+      version: version.to_owned(),
+      install_failed: false,
+    })
+  }
+
+  #[test]
+  fn a_new_version_is_ready() {
+    assert_eq!(
+      status_after(Ok(Some("1.2.0".into())), false, false),
+      ready("1.2.0")
+    );
+    assert_eq!(
+      status_after(Ok(Some("1.2.1".into())), true, false),
+      ready("1.2.1")
+    );
+  }
+
+  #[test]
+  fn nothing_new_is_up_to_date_unless_one_is_waiting() {
+    assert_eq!(status_after(Ok(None), false, true), Some(Status::UpToDate));
+    assert_eq!(status_after(Ok(None), true, true), None);
+  }
+
+  #[test]
+  fn a_failure_shows_only_when_you_asked() {
+    assert_eq!(status_after(Err(()), false, true), Some(Status::Failed));
+    assert_eq!(status_after(Err(()), false, false), Some(Status::Unknown));
+    // The waiting update is still good.
+    assert_eq!(status_after(Err(()), true, true), None);
+  }
 }

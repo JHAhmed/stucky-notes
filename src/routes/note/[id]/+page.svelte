@@ -30,7 +30,7 @@
 		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
-	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
+	import { newNoteRect, placeNote, usableSize, type Rect } from '#lib/placement.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
@@ -81,14 +81,16 @@
 	}
 
 	const saveContent = debounce(() => {
-		if (note) void persist({ content: note.content });
+		if (note) return persist({ content: note.content });
 	}, 300);
 
 	// Moves and resizes fire many events; save once the window settles.
-	const saveGeometry = debounce(() => void saveRect(), 400);
+	const saveGeometry = debounce(saveRect, 400);
 
 	async function saveRect() {
 		if (!note) return;
+		// Minimised, the window is 160×28 at (-32000, -32000): not a size to keep (C-29).
+		if (await appWindow.isMinimized()) return;
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
@@ -105,8 +107,9 @@
 	// Home if it's reachable, else where it was, else rescued onto a screen.
 	async function targetRect(): Promise<Rect | null> {
 		if (!note) return null;
-		const current = savedPlacement(note);
-		if (!current) return null;
+		const saved = savedPlacement(note);
+		if (!saved) return null;
+		const current = usableSize(saved, note.scale ?? 1);
 		const home =
 			note.homeX !== null && note.homeY !== null ? { x: note.homeX, y: note.homeY } : null;
 		const screens = (await availableMonitors()).map(toScreen);
@@ -179,7 +182,7 @@
 			focused = payload;
 			if (note?.layer === 'desktop') void setNoteRaised(payload);
 			// Never hold unsaved text while another window might edit this note.
-			if (!payload) saveContent.flush();
+			if (!payload) void saveContent.flush();
 		});
 		await onNoteChanged((id) => {
 			// 'all': a restore or Empty Trash touched many notes at once. Reload
@@ -197,9 +200,11 @@
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());
 		// Quit and Restart to update: save now, before the app ends.
-		await listen('app:before-exit', () => {
-			saveContent.flush();
-			saveGeometry.flush();
+		// Rust waits for every window's answer, up to 2 s (C-15).
+		await listen<number>('app:before-exit', ({ payload }) => {
+			void Promise.all([saveContent.flush(), saveGeometry.flush()]).finally(
+				() => void invoke('exit_saved', { id: payload })
+			);
 		});
 
 		if (wantsFocus) await appWindow.setFocus();
@@ -340,7 +345,7 @@
 	// A copy a little below and to the right, in its own window, with focus.
 	async function duplicate() {
 		if (!note) return;
-		saveContent.flush();
+		await saveContent.flush();
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
@@ -403,8 +408,22 @@
 		editor?.focusNear(event.clientX, event.clientY);
 	}
 
+	// A setup that throws (the database is locked, say) would leave a hidden
+	// webview behind: log why, and close the window (C-14).
+	async function failed(error: unknown) {
+		const reason =
+			error instanceof Error
+				? `${error.message}
+${error.stack ?? ''}`
+				: String(error);
+		await invoke('report_error', { message: `Note ${params.id} couldn't open: ${reason}` }).catch(
+			() => {}
+		);
+		await appWindow.destroy();
+	}
+
 	onMount(() => {
-		void setUp();
+		setUp().catch(failed);
 	});
 </script>
 

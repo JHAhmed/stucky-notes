@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Deserialize)]
@@ -55,6 +55,7 @@ fn new_folder(parent: &Path, stamp: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 pub async fn export_markdown(
   app: AppHandle,
+  window: WebviewWindow,
   files: Vec<ExportFile>,
   stamp: String,
 ) -> Result<Option<String>, String> {
@@ -64,7 +65,12 @@ pub async fn export_markdown(
   if let Some(file) = files.iter().find(|file| !safe_name(&file.name)) {
     return Err(format!("Bad file name: {}", file.name));
   }
-  let Some(picked) = app.dialog().file().blocking_pick_folder() else {
+  let Some(picked) = app
+    .dialog()
+    .file()
+    .set_parent(&window)
+    .blocking_pick_folder()
+  else {
     return Ok(None);
   };
   let parent = picked.into_path().map_err(|e| e.to_string())?;
@@ -92,6 +98,7 @@ const MAX_BACKUP_BYTES: u64 = 50 * 1024 * 1024;
 #[tauri::command]
 pub async fn save_backup(
   app: AppHandle,
+  window: WebviewWindow,
   contents: String,
   file_name: String,
 ) -> Result<Option<String>, String> {
@@ -101,6 +108,7 @@ pub async fn save_backup(
   let Some(picked) = app
     .dialog()
     .file()
+    .set_parent(&window)
     .set_file_name(&file_name)
     .add_filter("Stucky Notes backup", &["json"])
     .blocking_save_file()
@@ -114,10 +122,11 @@ pub async fn save_backup(
 
 /// Asks for a backup file and returns its text, or None if you cancelled.
 #[tauri::command]
-pub async fn open_backup(app: AppHandle) -> Result<Option<String>, String> {
+pub async fn open_backup(app: AppHandle, window: WebviewWindow) -> Result<Option<String>, String> {
   let Some(picked) = app
     .dialog()
     .file()
+    .set_parent(&window)
     .add_filter("Stucky Notes backup", &["json"])
     .blocking_pick_file()
   else {

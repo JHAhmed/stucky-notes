@@ -12,6 +12,9 @@ const HEADER = 20;
 const NEW_WINDOW = 260 + 2 * MARGIN;
 // How much of the header must be on a screen for you to grab it.
 const GRAB_WIDTH = 48;
+// The smallest a note window can be (NOTE_MIN_SIZE in notes.rs, plus margins).
+const MIN_WIDTH = 200 + 2 * MARGIN;
+const MIN_HEIGHT = 160 + 2 * MARGIN;
 
 function overlap(a: Rect, b: Rect): Rect | null {
 	const x = Math.max(a.x, b.x);
@@ -75,6 +78,17 @@ export function rescue(rect: Rect, screens: Screen[]): Rect {
 			: best;
 	});
 	return clampInto(rect, target.workArea);
+}
+
+/**
+ * A saved size the note can be used at. A window minimised when its size was
+ * saved comes back as 160×28 (C-29), and setSize doesn't enforce the minimum,
+ * so a note smaller than that gets a new note's size instead.
+ */
+export function usableSize(rect: Rect, scale: number): Rect {
+	if (rect.width >= MIN_WIDTH * scale && rect.height >= MIN_HEIGHT * scale) return rect;
+	const size = Math.round(NEW_WINDOW * scale);
+	return { ...rect, width: size, height: size };
 }
 
 /** Where a note window should be: home if reachable, else where it is now if reachable, else rescued. */

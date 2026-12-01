@@ -1,6 +1,9 @@
 use crate::show_desktop::{self, ShowDesktop};
+use std::collections::HashSet;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 use tauri::{
-  AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+  AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 // A note window is the note plus a transparent margin that holds its shadow
@@ -29,12 +32,57 @@ pub async fn open_note(app: AppHandle, id: String, focus: bool) -> Result<(), St
     }
     return Ok(());
   }
+  // Two quick opens of one note (C-13): the second used to fail with
+  // "already exists". The window being built shows itself once it's set up.
+  let Some(_claim) = Opening::claim(&app, &label(&id)) else {
+    return Ok(());
+  };
   let path = if focus {
     format!("note/{id}?focus")
   } else {
     format!("note/{id}")
   };
-  build_note_window(&app, &id, path).map_err(|e| e.to_string())
+  build_note_window(&app, &id, path, focus).map_err(|e| e.to_string())
+}
+
+/// The note windows being built right now, by label.
+#[derive(Default)]
+pub struct Opening(Mutex<HashSet<String>>);
+
+impl Opening {
+  /// Marks the label as being built until the claim is dropped, or None if
+  /// it already is.
+  fn claim<'a>(app: &'a AppHandle, label: &str) -> Option<Claim<'a>> {
+    let opening = app.state::<Opening>().inner();
+    opening
+      .start(label)
+      .then(|| Claim(opening, label.to_owned()))
+  }
+
+  fn start(&self, label: &str) -> bool {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .insert(label.to_owned())
+  }
+
+  fn finish(&self, label: &str) {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .remove(label);
+  }
+}
+
+/// Releases its label when dropped, whether the build worked or not.
+struct Claim<'a>(&'a Opening, String);
+
+impl Drop for Claim<'_> {
+  fn drop(&mut self) {
+    self.0.finish(&self.1);
+  }
 }
 
 /// Opens a window for a brand-new note. The page sees "?new", saves the note
@@ -45,7 +93,7 @@ pub fn new_note(app: &AppHandle) {
   // Building a window waits on the main thread, where the tray and shortcut
   // handlers run, so build it on Tauri's background runtime.
   tauri::async_runtime::spawn(async move {
-    if let Err(error) = build_note_window(&app, &id, format!("note/{id}?new")) {
+    if let Err(error) = build_note_window(&app, &id, format!("note/{id}?new"), true) {
       log::warn!("Couldn't open a new note: {error}");
     }
   });
@@ -57,7 +105,13 @@ pub fn create_note(app: AppHandle) {
   new_note(&app);
 }
 
-fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<()> {
+fn build_note_window(
+  app: &AppHandle,
+  id: &str,
+  path: String,
+  // Only Windows sets the memory level.
+  #[cfg_attr(not(windows), allow(unused_variables))] focus: bool,
+) -> tauri::Result<()> {
   let window = WebviewWindowBuilder::new(app, label(id), WebviewUrl::App(path.into()))
     .title("Note")
     .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
@@ -88,12 +142,26 @@ fn build_note_window(app: &AppHandle, id: &str, path: String) -> tauri::Result<(
       log::warn!("Couldn't hide a note from Alt+Tab: {error}");
     }
 
-    // Low memory while unfocused, normal while you're using the note.
+    // Low memory while unfocused, normal while you're using the note. A note
+    // that opens without focus never gets a focus event, so start it low (C-25).
+    if !focus {
+      crate::win32::set_low_memory(&window, true);
+    }
     let watched = window.clone();
-    window.on_window_event(move |event| {
-      if let WindowEvent::Focused(focused) = event {
-        crate::win32::set_low_memory(&watched, !focused);
+    // Notes can't be minimised, but three dev notes were once saved at a
+    // minimised window's size (C-29). Say so if one ever is, once per window.
+    let told = std::sync::atomic::AtomicBool::new(false);
+    window.on_window_event(move |event| match event {
+      WindowEvent::Focused(focused) => crate::win32::set_low_memory(&watched, !focused),
+      // Closed notes leave the Win+D watcher's list (N-11).
+      WindowEvent::Destroyed => watched.state::<ShowDesktop>().forget(watched.label()),
+      WindowEvent::Resized(_)
+        if watched.is_minimized().unwrap_or(false)
+          && !told.swap(true, std::sync::atomic::Ordering::Relaxed) =>
+      {
+        log::warn!("{} was minimised", watched.label());
       }
+      _ => {}
     });
   }
 
@@ -170,11 +238,116 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
   result.map_err(|e| e.to_string())
 }
 
-/// Asks every note to save now, then gives them a moment to finish. Quit and
-/// Restart to update both end the app straight after.
-pub fn save_all(app: &AppHandle) {
-  if let Err(error) = app.emit("app:before-exit", ()) {
-    log::warn!("Couldn't ask the notes to save: {error}");
+/// Which windows still owe an answer to Quit's "save now" (C-15).
+#[derive(Default)]
+pub struct ExitSaves {
+  waiting: Mutex<(u64, HashSet<String>)>,
+  answered: Condvar,
+}
+
+impl ExitSaves {
+  /// A new request, waiting on these windows. Returns its id.
+  fn start(&self, labels: HashSet<String>) -> u64 {
+    let mut waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    waiting.0 += 1;
+    waiting.1 = labels;
+    waiting.0
   }
-  std::thread::sleep(std::time::Duration::from_millis(500));
+
+  /// A window finished saving for request `id`. Old requests are ignored.
+  fn saved(&self, id: u64, label: &str) {
+    let mut waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    if waiting.0 == id {
+      waiting.1.remove(label);
+      self.answered.notify_all();
+    }
+  }
+
+  /// Waits until every window has answered, or `timeout` passes. Returns the
+  /// ones that didn't answer.
+  fn wait(&self, timeout: Duration) -> Vec<String> {
+    let waiting = self.waiting.lock().unwrap_or_else(|e| e.into_inner());
+    let (waiting, _) = self
+      .answered
+      .wait_timeout_while(waiting, timeout, |waiting| !waiting.1.is_empty())
+      .unwrap_or_else(|e| e.into_inner());
+    waiting.1.iter().cloned().collect()
+  }
+}
+
+/// A window's answer to `app:before-exit`: its saves are written.
+#[tauri::command]
+pub fn exit_saved(window: tauri::Window, saves: State<ExitSaves>, id: u64) {
+  saves.saved(id, window.label());
+}
+
+/// Asks the Dashboard and every note to save now, and waits until each says
+/// it has, for up to 2 s. Quit and Restart to update both end the app
+/// straight after. Runs on its own thread: the answers come in on the main one.
+pub fn save_all(app: &AppHandle) {
+  let labels: HashSet<String> = app
+    .webview_windows()
+    .into_keys()
+    .filter(|label| label == "main" || label.starts_with("note-"))
+    .collect();
+  let saves = app.state::<ExitSaves>();
+  let id = saves.start(labels);
+  if let Err(error) = app.emit("app:before-exit", id) {
+    log::warn!("Couldn't ask the windows to save: {error}");
+    return;
+  }
+  let late = saves.wait(Duration::from_secs(2));
+  if !late.is_empty() {
+    log::warn!("Quitting without an answer from {}", late.join(", "));
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn labels(names: &[&str]) -> HashSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+  }
+
+  #[test]
+  fn a_note_being_built_cant_be_built_again_until_it_is_done() {
+    let opening = Opening::default();
+    assert!(opening.start("note-a"));
+    assert!(!opening.start("note-a"));
+    assert!(opening.start("note-b"));
+    opening.finish("note-a");
+    assert!(opening.start("note-a"));
+  }
+
+  #[test]
+  fn exit_saves_end_when_every_window_answers() {
+    let saves = std::sync::Arc::new(ExitSaves::default());
+    let id = saves.start(labels(&["main", "note-a"]));
+    let answering = saves.clone();
+    std::thread::spawn(move || {
+      answering.saved(id, "main");
+      answering.saved(id, "note-a");
+    });
+    let started = std::time::Instant::now();
+    assert!(saves.wait(Duration::from_secs(5)).is_empty());
+    assert!(started.elapsed() < Duration::from_secs(1));
+  }
+
+  #[test]
+  fn exit_saves_give_up_on_a_window_that_never_answers() {
+    let saves = ExitSaves::default();
+    let id = saves.start(labels(&["main", "note-a"]));
+    saves.saved(id, "main");
+    assert_eq!(saves.wait(Duration::from_millis(50)), vec!["note-a"]);
+  }
+
+  #[test]
+  fn exit_saves_ignore_an_answer_to_an_old_request() {
+    let saves = ExitSaves::default();
+    let old = saves.start(labels(&["note-a"]));
+    saves.start(labels(&["note-a"]));
+    saves.saved(old, "note-a");
+    assert_eq!(saves.wait(Duration::from_millis(10)), vec!["note-a"]);
+  }
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { besideRect, isReachable, newNoteRect, placeNote, rescue, type Screen } from './placement';
+import {
+	besideRect,
+	isReachable,
+	newNoteRect,
+	placeNote,
+	rescue,
+	usableSize,
+	type Screen
+} from './placement';
 
 // A 1920×1080 primary monitor with a 40px taskbar, and a 2560×1440 monitor
 // to its left (negative x).
@@ -108,5 +116,36 @@ describe('besideRect', () => {
 	it('stays on the screen when neither side has room', () => {
 		const wide = { x: 0, y: 0, width: 1920, height: 480 };
 		expect(besideRect(wide, primary).x).toBe(0);
+	});
+});
+
+// C-29: Windows gives a minimised window a 160×28 frame at (-32000, -32000).
+describe('usableSize', () => {
+	const ghost = { x: -32000, y: -32000, width: 160, height: 28 };
+
+	it('gives a too-small note the size of a new one', () => {
+		expect(usableSize(ghost, 1)).toEqual({ ...ghost, width: 276, height: 276 });
+		expect(usableSize(ghost, 1.5)).toEqual({ ...ghost, width: 414, height: 414 });
+	});
+
+	it('repairs a note that is too small in one direction only', () => {
+		expect(usableSize({ x: 0, y: 0, width: 600, height: 100 }, 1)).toMatchObject({
+			width: 276,
+			height: 276
+		});
+	});
+
+	it('leaves the smallest allowed note, and anything bigger, as it is', () => {
+		const smallest = { x: 10, y: 20, width: 216, height: 176 };
+		expect(usableSize(smallest, 1)).toBe(smallest);
+		const big = { x: 10, y: 20, width: 324, height: 264 };
+		expect(usableSize(big, 1.5)).toBe(big);
+	});
+
+	it('brings a ghost back onto a screen at a usable size', () => {
+		const placed = placeNote(usableSize(ghost, 1), null, [primary]);
+		expect(placed.width).toBe(276);
+		expect(placed.height).toBe(276);
+		expect(isReachable(placed, [primary])).toBe(true);
 	});
 });

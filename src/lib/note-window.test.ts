@@ -78,12 +78,34 @@ describe('debounce', () => {
 		const later = debounce(fn, 400);
 
 		later();
-		later.flush();
+		void later.flush();
 		expect(fn).toHaveBeenCalledOnce();
 		vi.advanceTimersByTime(400);
 		expect(fn).toHaveBeenCalledOnce();
-		later.flush();
+		void later.flush();
 		expect(fn).toHaveBeenCalledOnce();
+	});
+
+	// C-15: Quit waits for the write itself, not just for it to start.
+	it('flush hands back the write, so it can be waited for', async () => {
+		vi.useFakeTimers();
+		let finish = () => {};
+		const write = new Promise<void>((resolve) => (finish = resolve));
+		const later = debounce(() => write, 400);
+
+		later();
+		let done = false;
+		const flushed = later.flush().then(() => (done = true));
+		await Promise.resolve();
+		expect(done).toBe(false);
+		finish();
+		await flushed;
+		expect(done).toBe(true);
+	});
+
+	it('flush with nothing waiting resolves at once', async () => {
+		const later = debounce(() => {}, 400);
+		await expect(later.flush()).resolves.toBeUndefined();
 	});
 
 	it('cancel drops a waiting call', () => {
@@ -107,7 +129,7 @@ describe('debounce', () => {
 		vi.advanceTimersByTime(400);
 		expect(later.pending()).toBe(false);
 		later();
-		later.flush();
+		void later.flush();
 		expect(later.pending()).toBe(false);
 	});
 });

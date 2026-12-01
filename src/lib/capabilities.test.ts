@@ -79,6 +79,7 @@ const windowMethods: Record<string, string[]> = {
 	outerSize: ['core:window:allow-outer-size'],
 	outerPosition: ['core:window:allow-outer-position'],
 	isFocused: ['core:window:allow-is-focused'],
+	isMinimized: ['core:window:allow-is-minimized'],
 	scaleFactor: ['core:window:allow-scale-factor'],
 	onFocusChanged: listen,
 	onMoved: listen,
