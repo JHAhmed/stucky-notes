@@ -645,6 +645,7 @@
 						: undefined}
 					contenteditable="plaintext-only"
 					role="textbox"
+					aria-label={checklist ? 'Task' : 'Line'}
 					tabindex="0"
 					bind:textContent={row.text}
 					class={[

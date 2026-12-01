@@ -185,6 +185,19 @@ describe('RowEditor: clipboard', () => {
 	});
 });
 
+// C-28: a screen reader says "Task" or "Line", not just "edit text".
+describe('RowEditor: names for screen readers', () => {
+	it('names text lines', async () => {
+		await mount('One\nTwo');
+		expect(document.querySelectorAll('[role="textbox"][aria-label="Line"]')).toHaveLength(2);
+	});
+
+	it('names checklist items', async () => {
+		await mount('- [ ] Milk', { kind: 'checklist' });
+		expect(document.querySelectorAll('[role="textbox"][aria-label="Task"]')).toHaveLength(1);
+	});
+});
+
 // C-19: what you see before a reload is what you get after it.
 describe('RowEditor: two leading spaces in a text note', () => {
 	it('indent the line as you type them', async () => {
