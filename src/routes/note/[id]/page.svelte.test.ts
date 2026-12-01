@@ -19,6 +19,8 @@ const fake = vi.hoisted(() => {
 		eventHandlers,
 		on,
 		note: null as Note | null,
+		/** The page's handler for another window's change to a note. */
+		noteChanged: null as ((id: string) => void) | null,
 		getNote: vi.fn(),
 		updateNote: vi.fn(),
 		invoke: vi.fn(),
@@ -102,7 +104,10 @@ vi.mock('#lib/notes.ts', () => ({
 }));
 vi.mock('#lib/sync.ts', () => ({
 	announceChange: vi.fn(() => Promise.resolve()),
-	onNoteChanged: vi.fn(() => Promise.resolve(() => {}))
+	onNoteChanged: vi.fn((handler: (id: string) => void) => {
+		fake.noteChanged = handler;
+		return Promise.resolve(() => {});
+	})
 }));
 vi.mock('#lib/settings.ts', () => ({
 	loadSettings: vi.fn(() => Promise.resolve({ defaultColor: 'yellow', defaultLayer: 'top' }))
@@ -257,5 +262,41 @@ describe('note page: Quit', () => {
 		finish();
 		await settle();
 		expect(fake.invoke).toHaveBeenCalledWith('exit_saved', { id: 7 });
+	});
+});
+
+// C-27: a restore writes new places for notes that are already open.
+describe('note page: a restore', () => {
+	async function restoreTo(changes: Partial<Note>) {
+		fake.getNote.mockResolvedValue(savedNote(changes));
+		fake.noteChanged?.('all');
+		await settle();
+	}
+
+	it('moves the window to the restored place and size', async () => {
+		await open(savedNote());
+		fake.window.setPosition.mockClear();
+		await restoreTo({ x: 500, y: 400, width: 300, height: 320, homeX: 500, homeY: 400 });
+		expect(fake.window.setPosition).toHaveBeenCalledWith(500, 400);
+		expect(fake.window.setSize).toHaveBeenCalledWith(300, 320);
+	});
+
+	it('stays put when its place didn’t change', async () => {
+		await open(savedNote());
+		fake.window.setPosition.mockClear();
+		fake.window.setSize.mockClear();
+		await restoreTo({ content: 'Restored words' });
+		expect(fake.window.setPosition).not.toHaveBeenCalled();
+		expect(fake.window.setSize).not.toHaveBeenCalled();
+	});
+
+	it('keeps a move of its own that hasn’t been saved yet', async () => {
+		await open(savedNote());
+		fake.window.position = { x: 320, y: 220 };
+		fake.window.size = { width: 276, height: 276 };
+		for (const handler of fake.windowHandlers.moved ?? []) handler({ payload: null });
+		fake.window.setPosition.mockClear();
+		await restoreTo({ x: 500, y: 400, homeX: 500, homeY: 400 });
+		expect(fake.window.setPosition).not.toHaveBeenCalled();
 	});
 });
