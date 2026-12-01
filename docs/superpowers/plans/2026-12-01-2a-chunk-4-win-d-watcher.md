@@ -58,24 +58,38 @@ Mine, small enough to state rather than ask:
 
 ## Tasks
 
-- [ ] **T-05: the detection, behind a fake z-order.** Failing tests first, in `detect.rs`, with `u32` handles and a `Vec` as the stack (front = top):
+- [x] **T-05: the detection, behind a fake z-order.** Failing tests first, in `detect.rs`, with `u32` handles and a `Vec` as the stack (front = top):
   - `is_behind`: `[app, helper, host]` isn't raised; `[app, host, helper]` and `[host, app, helper]` are; a helper missing from the stack (destroyed mid-walk) isn't; a `next` that loops forever stops after `MAX_WALK` steps and isn't raised.
   - `icon_host`: Progman holding the icons gives Progman (24H2 and later); Progman without them and the second of three workers holding them gives that worker (before 24H2); nothing holding them gives `None`; no Progman gives `None`.
   - Then `detect.rs` with both functions, and the watcher calls them instead of its own loops. `cargo test`, and the dev build still lifts notes on Win+D.
-- [ ] **The tick as a function.** Failing tests first:
+- [x] **The tick as a function.** Failing tests first:
   - Idle and nothing raised: no move, 250 ms.
   - A foreground change starts a burst: 15 ticks of 10 ms, then back to 250.
   - The desktop rises: `Notes(true)` on that tick, then `Relift` on each later tick while raised, 100 ms apart.
   - It drops: `Notes(false)`.
   - Off: `raised_now` is never called, no burst starts, 250 ms. Off while raised: `Notes(false)` once, then nothing.
   - Then `tick` in `detect.rs`, and the loop uses it. The helper is pinned only while enabled.
-- [ ] **C-24: the setting is cached.** Failing tests first:
+- [x] **C-24: the setting is cached.** Failing tests first:
   - `survive_setting`: `{"surviveShowDesktop":false}` gives `Some(false)`; `{"theme":"dark"}` gives `None`; a payload that isn't JSON gives `None`.
   - `ShowDesktop`: `new(false)` starts off; `set_enabled` reports a change only when the value changes.
   - Then `enabled` in `ShowDesktop`, the launch value in `lib.rs`, the `listen_any` listener and its log line. The loop reads the flag instead of the store.
   - In the dev build: turn "Keep notes on screen with Win+D" off and on in Settings. The log says "off" then "watching", and Win+D hides, then keeps, the desktop notes.
 - [ ] **Checks and Win+D.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`.
+  - Measure the app's idle CPU in the dev build before and after, with the setting on and off (`TotalProcessorTime` per thread over 90 s).
   - The dev log shows no "wasn't on top" storm and no warnings while idle.
   - The Win+D checklist above, with the owner, with the probe running.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-01)
+
+**Idle CPU**, dev (unoptimised) build, nothing happening, measured per thread over 90 s. Windows counts thread time in 15.6 ms steps, so these are rough. The watcher thread is nearly all of the app's idle CPU.
+
+|             | Before                                                      | After                         |
+| ----------- | ----------------------------------------------------------- | ----------------------------- |
+| Setting on  | 219 ms (0.24% of one core)                                  | 109 ms (0.12%)                |
+| Setting off | about the same as on: it did all the work and threw it away | 0 ms (under one 15.6 ms step) |
+
+Reading the settings store was about half of each look. A release build is optimised, so its numbers are lower still. The watcher still wakes 4 times a second while the setting is on: Windows doesn't announce Show Desktop, so looking is the only way to see it (docs/research/show-desktop.md).
+
+- **The cache:** turning the setting off and on in Settings logs "Show Desktop: off" and "Show Desktop: watching". No warnings or errors.
