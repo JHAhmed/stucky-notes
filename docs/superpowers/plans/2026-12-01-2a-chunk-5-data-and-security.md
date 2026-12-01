@@ -39,8 +39,9 @@ Mine, small enough to state rather than ask:
 - **Moving open notes:** `reload()` calls `replace()` when the saved position or size changed, unless the window has its own move waiting to be saved (then its save wins, as with text).
 - **The CSP:**
   ```
-  default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   ```
+  (`connect-src` gained `'self'` in the test build: SvelteKit fetches `_app/version.json` from the app's own origin to check for updates.)
   It goes in `app.security.csp` as an object, one directive per key. `dangerousDisableAssetCspModification: ["style-src"]` keeps Tauri from adding hashes there, so `'unsafe-inline'` holds for style attributes. Tauri still adds the script hashes.
 - **Testing the CSP without the real notes:** a release build only applies the CSP as it ships. It also opens `notes.db`, and the installed app would take over through single-instance. So the check uses `bun tauri build --no-bundle --config` with a test identifier (`studio.wurks.stuckynotes.csp-test`) and product name. That build gets its own data folder, database and single-instance lock. Its folder is deleted afterwards, after asking.
 
@@ -57,16 +58,16 @@ Mine, small enough to state rather than ask:
 
 ## Tasks
 
-- [ ] **N-06 and N-01.** Failing tests first:
+- [x] **N-06 and N-01.** Failing tests first:
   - In `notes.test.ts`: `updateNote(db, id, { toString: 'x' } as never)` changes nothing and doesn't throw on a missing column.
   - In `settings.test.ts`: `readSettings` doesn't return `noteBlur`, even when the store has it.
   - Then `Object.hasOwn`, and `noteBlur` removed.
-- [ ] **C-27: restore in one statement.** Failing tests first, in `notes.test.ts` against the real migrations:
+- [x] **C-27: restore in one statement.** Failing tests first, in `notes.test.ts` against the real migrations:
   - `restoreNotes` adds new notes and replaces older ones, times and Trash state included (what `upsertNote`'s tests checked).
   - A note in the database edited after the backup's copy keeps its text. A tie on `editedAt` with a newer `updatedAt` is replaced; a full tie isn't.
   - A batch with one bad note (a `kind` the schema's CHECK refuses) writes nothing at all.
   - Then `restoreNotes`, the confirm-time merge in `BackupSettings.svelte`, and `upsertNote` removed.
-- [ ] **C-27: open notes move.** Failing page tests first:
+- [x] **C-27: open notes move.** Failing page tests first:
   - A reload whose saved rect changed moves the window there.
   - A reload with the same rect doesn't move it.
   - A reload while the window's own move is waiting to be saved doesn't move it.
@@ -76,6 +77,7 @@ Mine, small enough to state rather than ask:
   - `bun tauri build --no-bundle --config '{"identifier":"studio.wurks.stuckynotes.csp-test","productName":"Stucky Notes CSP test"}'`, then run the exe from `src-tauri/target/release`.
   - In it: the welcome window, a new note (text and checklist), the Dashboard with Settings and the shortcuts dialog, fonts, both themes, opening a link, Back up. The WebView2 devtools console (if the release build allows it) or the log shows no CSP violations.
   - Then delete the test build's data folder, after asking.
+  - **Result (2026-12-01):** the layout now logs every `securitypolicyviolation`, since a release build has no devtools. The first test build logged one block: SvelteKit's `_app/version.json` fetch, refused by `connect-src`. With `'self'` added, a second build ran with no violations. It covered the welcome window, the Dashboard, a new note window (typing synced to the list), the note pane, Settings, dark and light themes, the shortcuts dialog and the Save As dialog. The fonts and the inline style attributes (opacity, colours) all rendered.
 - [ ] **Checks and Win+D.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`, and svelte-autofixer on `BackupSettings.svelte` and the note page.
   - In the dev build: a restore with a note edited while the dialog is open keeps the edit.
