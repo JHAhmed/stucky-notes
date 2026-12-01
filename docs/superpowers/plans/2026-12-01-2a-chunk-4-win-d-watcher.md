@@ -74,7 +74,7 @@ Mine, small enough to state rather than ask:
   - `ShowDesktop`: `new(false)` starts off; `set_enabled` reports a change only when the value changes.
   - Then `enabled` in `ShowDesktop`, the launch value in `lib.rs`, the `listen_any` listener and its log line. The loop reads the flag instead of the store.
   - In the dev build: turn "Keep notes on screen with Win+D" off and on in Settings. The log says "off" then "watching", and Win+D hides, then keeps, the desktop notes.
-- [ ] **Checks and Win+D.**
+- [x] **Checks and Win+D.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`.
   - Measure the app's idle CPU in the dev build before and after, with the setting on and off (`TotalProcessorTime` per thread over 90 s).
   - The dev log shows no "wasn't on top" storm and no warnings while idle.
@@ -93,3 +93,4 @@ Mine, small enough to state rather than ask:
 Reading the settings store was about half of each look. A release build is optimised, so its numbers are lower still. The watcher still wakes 4 times a second while the setting is on: Windows doesn't announce Show Desktop, so looking is the only way to see it (docs/research/show-desktop.md).
 
 - **The cache:** turning the setting off and on in Settings logs "Show Desktop: off" and "Show Desktop: watching". No warnings or errors.
+- **Win+D checklist** (steps 1 and 5–8, and the Win+D-twice sequence): passed, run by the owner on the dev build. The log shows the watcher lifting notes that lost their place on top while the desktop was raised (five "wasn't on top" lines), as in chunk 3's run, and no errors. The probe wasn't running.
