@@ -1,6 +1,6 @@
 # 2A chunk 2: editor tests and fixes, implementation plan
 
-> Built step by step in-session, one task at a time. **Draft: three decisions below wait for the owner.**
+> Built step by step in-session, one task at a time.
 
 **Goal:** `RowEditor` gets tests that drive it the way a person does, in a real Chromium. With them in place, four small editor bugs get fixed, each with a test that fails first.
 
@@ -28,18 +28,13 @@
 
 ## Decisions
 
-### For the owner
+### Agreed with the owner (2026-12-01)
 
-1. **C-19, two leading spaces.** The roadmap says "survive a reload (or are documented)".
-   - **a. Escape them (recommended).** When saving, a top-level text row's leading spaces are stored as no-break spaces (U+00A0); loading turns them back into spaces. What you typed is what you get after a restart. The cost: the saved text and the Markdown export contain no-break spaces there. They look like spaces and stay visible in Markdown, where plain leading spaces would be dropped.
-   - **b. Indent as you type.** Two spaces at the start of a top-level text row turn it into an indented row at once, as list editors do. It looks the same before and after a reload, but typing spaces can never put spaces at the start of a top-level line.
-   - **c. Document it.** No code change. The content-format ticket and the help say two leading spaces mean an indent.
-2. **Where the DOM tests run.**
-   - **a. Vitest's browser mode in Chromium, through Playwright (recommended).** WebView2 is Chromium, so contenteditable, selection, `beforeinput` and drops behave as they do in the app, and the keys are real key presses. The cost: two dev dependencies (`@vitest/browser-playwright`, `vitest-browser-svelte`), and CI installs Chromium (about a minute, and cached).
-   - **b. jsdom.** Lighter, with no browser to install. But jsdom has no editing, so typing, drops and caret movement would all be faked by hand, and C-21 lives exactly there.
-3. **Branches, now that pull requests are only for releases.**
-   - **a. A `1.2` branch (recommended).** Each chunk branches from `1.2` and merges back into it locally, once its CI run is green. At release time, one pull request takes `1.2` into `main`, and the tag goes on `main`. `main` always matches the latest release, so a 1.1.x fix can still branch from it. Pull request #1 closes, and chunk 1 merges into `1.2` locally.
-   - **b. Straight into `main`.** Chunks merge into `main` locally. The release pull request then carries only the version bump and the notes. Pull request #1 merges as it is.
+1. **C-19: indent as you type.** In a text note, two spaces at the start of a top-level row turn it into an indented row at once, as list editors do: the row moves in and the two spaces go. Pasted lines that start with two spaces do the same. What you see is then what a reload gives back. The cost, accepted: a top-level line in a text note can't start with two spaces. Checklists are unchanged, since their indent lives in the `- [ ]` markup.
+   - _Not picked:_ storing leading spaces as no-break spaces, or only documenting the behaviour.
+2. **DOM tests in a real Chromium:** Vitest's browser mode through Playwright. WebView2 is Chromium, so contenteditable, selection, `beforeinput` and drops behave as in the app, and key presses are real. Two dev dependencies (`@vitest/browser-playwright`, `vitest-browser-svelte`) plus `playwright`, and CI installs Chromium.
+   - _Not picked:_ jsdom, which has no editing, so typing and drops would be faked.
+3. **A `1.2` branch.** Pull requests are only for releases (owner, 2026-12-01). Each chunk branches from `1.2` and merges back into it locally once its CI run is green. At release time, one pull request takes `1.2` into `main`, and the tag goes on `main`. `main` always matches the latest release, so a 1.1.x fix can still branch from it. Pull request #1 (chunk 1) is closed; chunk 1 merged into `1.2` locally.
 
 ### Already settled by the roadmap and backlog
 
@@ -77,23 +72,23 @@
 
 ## Architecture
 
-- `package.json`: `@vitest/browser-playwright`, `vitest-browser-svelte` and `playwright` as dev dependencies (if 2a).
+- `package.json`: `@vitest/browser-playwright`, `vitest-browser-svelte` and `playwright` as dev dependencies.
 - `vite.config.ts`: `test.projects`, with `unit` (Node, `src/**/*.test.ts` except `*.svelte.test.ts`) and `browser` (Chromium, `src/**/*.svelte.test.ts`).
 - `src/lib/editor/RowEditor.svelte.test.ts`: new.
-- `src/lib/rows.ts` and `rows.test.ts`: C-19 (if 1a), C-20, and a helper that parses pasted checklist text.
-- `src/lib/editor/RowEditor.svelte`: C-19 (if 1b), C-20 paste, C-21, C-28 row names.
+- `src/lib/rows.ts` and `rows.test.ts`: C-20, a helper that parses pasted checklist text, and C-19's rule as a pure function (a top-level text row starting with two spaces becomes an indented row).
+- `src/lib/editor/RowEditor.svelte`: C-19 after typing and pasting (keeping the caret in place), C-20 paste, C-21, C-28 row names.
 - `src/lib/ui/Dialog.svelte`: C-28.
 - `.github/workflows/ci.yml`: install Chromium.
-- `docs/wayfinder/tickets/note-content-format.md`: C-19's rule, whichever is picked.
+- `docs/wayfinder/tickets/note-content-format.md`: C-19's rule.
 
 ## Tasks
 
-- [ ] The owner's three decisions above.
+- [x] The owner's three decisions above.
 - [ ] Vitest projects and browser mode. A first test that mounts `RowEditor` and types a word.
 - [ ] Tests for today's behaviour (decision 5), all passing.
 - [ ] C-20: failing tests (CRLF, `[X]`, a pasted checklist), then the fix.
 - [ ] C-21: failing tests (a multi-line drop, an image paste), then the fix.
-- [ ] C-19: failing test, then the fix, or the docs (decision 1).
+- [ ] C-19: failing tests (typing two spaces, pasting an indented line), then the fix, and the rule in the content-format ticket.
 - [ ] C-28: row names and the dialog's labels, checked with the accessibility tree in the dev build.
 - [ ] CI installs Chromium; both jobs green.
 - [ ] Checks: `bun run check`, lint, `bun run test`, svelte-autofixer on `RowEditor.svelte` and `Dialog.svelte`. In the dev build: type, paste a checklist copied from a Markdown file, drag a line between rows, undo, in a note window and in the Dashboard.
