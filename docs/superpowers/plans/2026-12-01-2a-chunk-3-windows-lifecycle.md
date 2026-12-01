@@ -37,16 +37,16 @@ Settled by the roadmap and backlog, so nothing to ask:
 Mine, small enough to state rather than ask:
 
 - **C-29's repair** gives a note that's smaller than the minimum the **new-note size** (260×260 plus margins, at the screen's scale), not the minimum. It then looks like a fresh note in the same spot, instead of a cramped one.
-- **C-13** is fixed in Rust with a set of labels being built. A second `open_note` for a label in that set waits for the first one to finish, then shows the window. It doesn't fail.
+- **C-13** is fixed in Rust with a set of labels being built. A second `open_note` for a label in that set returns `Ok` at once: the first call is already building that window and will show it. It doesn't fail. (The plan first said the second call would wait for the first. Returning gives the same result without holding a task open, so the build went that way.)
 - **T-03** mounts the real note page in Chromium, with `@tauri-apps/api/window`, `@tauri-apps/api/core`, `@tauri-apps/api/event`, `#lib/db.ts`, `#lib/notes.ts`, `#lib/settings.ts` and `#lib/sync.ts` mocked. The tests check calls (where the window moved, what it saved, whether it showed or was destroyed), not pixels.
 
 ## Architecture
 
-- `src/lib/placement.ts` gains `usableSize(rect, screen)`, which returns the rect with the new-note size when either side is under the minimum (`200 + 2·8` by `160 + 2·8` logical px, times the scale). `placeNote` applies it first, so every restore repairs a bad size. Pure, with unit tests.
+- `src/lib/placement.ts` gains `usableSize(rect, scale)`, which returns the rect with the new-note size when either side is under the minimum (`200 + 2·8` by `160 + 2·8` logical px, times the scale). The note page's `targetRect` applies it before `placeNote`, so every restore repairs a bad size. Pure, with unit tests.
 - `src/lib/note-window.ts`: `debounce`'s `fn` may return a promise, and `flush()` returns it (or a resolved promise when nothing is pending). The note page's `saveGeometry` passes `saveRect` straight through instead of `() => void saveRect()`.
 - Note page:
-  - `saveRect` returns early when `appWindow.isMinimized()` or the position is at -32000.
-  - `setUp` runs inside a `try`. Its `catch` sends the error to `report_error` and calls `appWindow.destroy()`.
+  - `saveRect` returns early when `appWindow.isMinimized()`.
+  - `onMount` runs `setUp().catch(failed)`. `failed` sends the error to `report_error` and calls `appWindow.destroy()`.
   - On `app:before-exit` with a request id, it awaits both flushes and then invokes `exit_saved` with the id. The Dashboard does the same.
 - `src-tauri/src/notes.rs`:
   - `Opening` (a `Mutex<HashSet<String>>` in managed state) guards `open_note` and `new_note`.
@@ -54,35 +54,35 @@ Mine, small enough to state rather than ask:
   - `build_note_window` sets low memory right after building, unless the note opens focused.
   - On `WindowEvent::Resized`, it logs once if the window is minimised (`window.is_minimized()`), so a C-29 case says when it happened.
   - On `WindowEvent::Destroyed`, it calls `ShowDesktop::forget(label)`.
-- `src-tauri/src/files.rs`: each dialog gets `.set_parent(&main)` when the main window exists.
+- `src-tauri/src/files.rs`: each command takes the calling `WebviewWindow`, and its dialog gets `.set_parent(&window)`.
 - `src-tauri/src/lib.rs`: the autostart builder takes `.app_name("Stucky Notes (dev)")` under `cfg!(debug_assertions)`. In `setup`, if `app.autolaunch().is_enabled()`, it calls `enable()` again, which rewrites the path.
-- `src-tauri/src/hotkey.rs`: new `pause_hotkey` and `resume_hotkey` commands unregister the global hotkey and register it again. `HotkeyInput` calls them in `start()` and `stop()`, and on destroy. Both are added to the Dashboard's capability.
+- `src-tauri/src/hotkey.rs`: new `pause_hotkey` and `resume_hotkey` commands unregister the global hotkey and register it again. `HotkeyInput` calls them in `start()` and `stop()`, on destroy, and when the window loses focus mid-recording. The app's own commands need no capability entries.
   - `pick_hotkey(types: impl Fn(&str) -> Option<String>) -> &'static str` is split out of `first_hotkey`.
 - `src-tauri/src/updates.rs`: `status_after(result: Result<Option<String>, ()>, waiting: bool, asked: bool) -> Option<Status>` is split out of `check`.
 
 ## Tasks
 
-- [ ] **Note page harness (T-03).** `src/routes/note/[id]/page.svelte.test.ts` mounts the page with the mocks above. First tests, for today's behaviour, all passing: a saved note moves to its saved rect and is shown through `set_note_layer`; `?focus` focuses the window; a note that's hidden or in the Trash destroys its window.
-- [ ] **C-29: a minimised size is never saved, and a bad one is repaired.** Failing tests first:
+- [x] **Note page harness (T-03).** `src/routes/note/[id]/page.svelte.test.ts` mounts the page with the mocks above. First tests, for today's behaviour, all passing: a saved note moves to its saved rect and is shown through `set_note_layer`; `?focus` focuses the window; a note that's hidden or in the Trash destroys its window.
+- [x] **C-29: a minimised size is never saved, and a bad one is repaired.** Failing tests first:
   - `usableSize` unit tests: 160×28 becomes the new-note size, and 216×176 and above stay as they are, at scales 1 and 1.5.
-  - A `placeNote` test: a ghost at (-32000, -32000) with 160×28 comes back on a screen at the new-note size.
+  - A test that a ghost at (-32000, -32000) with 160×28, through `usableSize` then `placeNote`, comes back on a screen at the new-note size.
   - Page tests: a resize while minimised saves nothing, and a note saved at 160×28 opens at the new-note size and saves it.
   - Then the fix and the Rust log line. In the dev build the three stuck notes open at full size.
-- [ ] **C-14: a failed setup is logged and destroyed.** Failing page test: `getNote` throws, and the page reports the error and destroys the window. Then the `try`/`catch`.
-- [ ] **C-15: Quit waits for the saves.**
+- [x] **C-14: a failed setup is logged and destroyed.** Failing page test: `getNote` throws, and the page reports the error and destroys the window. Then the `try`/`catch`.
+- [x] **C-15: Quit waits for the saves.**
   - `debounce` tests: `flush()` returns the write's promise.
   - Rust tests for `ExitSaves`: it returns as soon as every label has answered, and after 2 s when one never answers.
   - A page test: `app:before-exit` leads to `exit_saved` only after `updateNote` has resolved.
-  - Then the wiring in Rust, in the note page and in the Dashboard, plus the capability entries for `exit_saved` and the capability test.
-- [ ] **C-13: opening one note twice.**
+  - Then the wiring in Rust, in the note page and in the Dashboard. `exit_saved` is the app's own command, so it needs no capability entry; the capability test gained `isMinimized`.
+- [x] **C-13: opening one note twice.**
   - Rust tests for `Opening`: a label can't be claimed twice, and releasing it lets it be claimed again.
   - Then `open_note` and `new_note` use it.
   - In the dev build, double-click a note's Open in the Dashboard quickly: one window, and no error in the log.
-- [ ] **C-25 and N-11: memory priority and the watcher's list.** A Rust test that `ShowDesktop::forget` removes a label. Then low memory at build, and `forget` on `Destroyed`. In the dev build, a note shown from the Dashboard without focus is at low priority: check with the WebView2 process in Task Manager's Details tab, or log the level once.
-- [ ] **N-08: file dialogs belong to the Dashboard.** `.set_parent` on all three dialogs. In the dev build: Settings → Backup, Export, and Restore each open in front of the Dashboard.
-- [ ] **C-17: autostart.** Dev name and the refresh at launch. In the dev build, turn Start with Windows on, and check `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` from outside the Claude package: there's a "Stucky Notes (dev)" value, and the installed app's own entry is untouched. Turn it off again afterwards.
-- [ ] **N-12: recording the current hotkey.** `pause_hotkey` and `resume_hotkey`, called by `HotkeyInput`. In the dev build, record Ctrl+Alt+N while it's the hotkey: the recorder shows it and no note opens. Escape brings the hotkey back.
-- [ ] **T-06: updater and hotkey fallback tests.**
+- [x] **C-25 and N-11: memory priority and the watcher's list.** A Rust test that `ShowDesktop::forget` removes a label. Then low memory at build, and `forget` on `Destroyed`. In the dev build, a note shown from the Dashboard without focus is at low priority: check with the WebView2 process in Task Manager's Details tab, or log the level once.
+- [x] **N-08: file dialogs belong to the Dashboard.** `.set_parent` on all three dialogs. In the dev build: Settings → Backup, Export, and Restore each open in front of the Dashboard.
+- [x] **C-17: autostart.** Dev name and the refresh at launch. In the dev build, turn Start with Windows on, and check `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` from outside the Claude package: there's a "Stucky Notes (dev)" value, and the installed app's own entry is untouched. Turn it off again afterwards.
+- [x] **N-12: recording the current hotkey.** `pause_hotkey` and `resume_hotkey`, called by `HotkeyInput`. In the dev build, record Ctrl+Alt+N while it's the hotkey: the recorder shows it and no note opens. Escape brings the hotkey back.
+- [x] **T-06: updater and hotkey fallback tests.**
   - `status_after`: a found version gives Ready; nothing new gives UpToDate, or no change while one waits; a failure gives Failed when asked, Unknown when not, and no change while one waits.
   - `pick_hotkey`: the default when it types nothing, the first fallback that types nothing, and the default when all of them type.
 - [ ] **Checks and Win+D.**
@@ -90,3 +90,13 @@ Mine, small enough to state rather than ask:
   - In the dev build: open, hide and show notes from the Dashboard; Quit from the tray with a note mid-edit, then check the edit is there after a restart.
   - The Win+D checklist above, with the owner.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-01)
+
+- **Checks:** `bun run check`, lint, `bun run test` (unit and Chromium), `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` pass. svelte-autofixer finds no issues in the note page, the Dashboard or `HotkeyInput.svelte`; its suggestions (`bind:this`, the Dashboard's hotkey `$effect`) are about code from before this chunk.
+- **C-29:** the three stuck dev notes ("Checklists", "Notes", "And more, in different colors!") open at 276×276, where they were saved. No "was minimised" line in the log.
+- **C-13:** double-clicking a hidden note's row in the Dashboard opens one window, with nothing in the log.
+- **N-08:** Export, Back up and Restore each open their dialog in front of the Dashboard.
+- **C-17:** turning Start with Windows on in the dev build adds a "Stucky Notes (dev)" value under `HKCU\…\Run`, and turning it off removes it. The "Stucky Notes" value is untouched, though it already points at the debug exe: a dev run from before this fix repointed it. The installed app's refresh at launch (1.2 onwards) rewrites it to the installed path.
+- **N-12:** while the recorder listens, Ctrl+Alt+N is free (a test `RegisterHotKey` succeeds), the recorder shows it, and no note opens. Cancelling registers it again.
+- **Not checked in the app:** C-25's memory level (covered by code review only), and Quit from the tray mid-edit (handed to the owner with Win+D).
