@@ -37,15 +37,17 @@ bun run lint       # Prettier and ESLint
 
 The frontend is SvelteKit, built as a static single-page app; the desktop side is Tauri 2 (`src-tauri`). Notes are stored in SQLite in the app data folder.
 
-A dev build and an installed copy share the same notes and can't run at the same time. Quit the installed copy from the tray first.
+A dev build and an installed copy can't run at the same time: they share one data folder and one running-copy lock. Quit the installed copy from the tray first. The dev build keeps its notes in `notes-dev.db`, apart from your real ones.
 
 ## Docs
 
 - [DESIGN.md](DESIGN.md): the design system
 - [Phase 1 roadmap](docs/superpowers/plans/2026-11-27-phase-1-roadmap.md) and [1.1 roadmap](docs/superpowers/plans/2026-11-29-1.1-roadmap.md): what's built
+- [Phase 2 roadmap](docs/superpowers/plans/2026-12-01-phase-2-roadmap.md): what comes next: stages 2A to 2E, shipped as 1.2, 1.3 and 1.4
 - [Release notes](docs/release-notes/): from 1.1.0 on
 - [Releasing](docs/releasing.md): cutting a release
-- [Ideas](docs/ideas.md): set aside for later, including sync and other platforms
+- [Ideas](docs/ideas.md): set aside for later, and Phase 3: sign-in, sync and a web editor
+- [Backlog](docs/backlog.md): everything still open after 1.1, each marked Phase 2 or later
 
 ## Licence
 
