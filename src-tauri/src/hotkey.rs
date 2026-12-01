@@ -112,17 +112,26 @@ fn remember_warning(app: &AppHandle, accelerator: Option<&str>) -> Result<(), St
 /// a letter on their keyboard. Then the first fallback that doesn't, saved so
 /// every window shows it and it stays put if they add a keyboard later.
 fn first_hotkey(app: &AppHandle) -> String {
+  let picked = pick_hotkey(types);
+  if picked != DEFAULT {
+    log::info!("{DEFAULT} types a letter on this keyboard; using {picked} instead");
+    if let Err(error) = save(app, picked) {
+      log::warn!("Couldn't save the hotkey: {error}");
+    }
+  }
+  picked.to_owned()
+}
+
+/// The default, unless `types` says it types something; then the first
+/// fallback that doesn't. If every one does, the default anyway.
+fn pick_hotkey(types: impl Fn(&str) -> Option<String>) -> &'static str {
   if types(DEFAULT).is_none() {
-    return DEFAULT.to_owned();
+    return DEFAULT;
   }
-  let Some(fallback) = FALLBACKS.into_iter().find(|keys| types(keys).is_none()) else {
-    return DEFAULT.to_owned();
-  };
-  log::info!("{DEFAULT} types a letter on this keyboard; using {fallback} instead");
-  if let Err(error) = save(app, fallback) {
-    log::warn!("Couldn't save the hotkey: {error}");
-  }
-  fallback.to_owned()
+  FALLBACKS
+    .into_iter()
+    .find(|keys| types(keys).is_none())
+    .unwrap_or(DEFAULT)
 }
 
 fn save(app: &AppHandle, accelerator: &str) -> Result<(), String> {
@@ -257,6 +266,22 @@ mod tests {
     assert!("Alt+F12".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Alt+Backquote".parse::<Shortcut>().is_ok());
     assert!("Ctrl+Nothing".parse::<Shortcut>().is_err());
+  }
+
+  #[test]
+  fn the_default_hotkey_unless_it_types_a_letter() {
+    // A US keyboard: Ctrl+Alt+N types nothing.
+    assert_eq!(pick_hotkey(|_| None), DEFAULT);
+    // US-International: Ctrl+Alt+N is AltGr+N, ñ. So is Ctrl+Alt+Shift+N (Ñ).
+    let international = |keys: &str| keys.starts_with("Ctrl+Alt").then(|| "ñ".to_owned());
+    assert_eq!(pick_hotkey(international), "Alt+Shift+KeyN");
+    // Only the default types something.
+    assert_eq!(
+      pick_hotkey(|keys: &str| (keys == DEFAULT).then(|| "ñ".to_owned())),
+      FALLBACKS[0]
+    );
+    // Everything types: keep the default rather than nothing.
+    assert_eq!(pick_hotkey(|_| Some("x".to_owned())), DEFAULT);
   }
 
   #[test]
