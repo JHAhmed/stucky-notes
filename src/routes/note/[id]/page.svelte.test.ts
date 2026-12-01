@@ -1,0 +1,193 @@
+// T-03: the note page's lifecycle, in Chromium, with Tauri faked. The page
+// is mounted as it is; the window, events, database and settings are stand-ins
+// that record what the page asked for, and let a test fire window events.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type { Note } from '#lib/notes.ts';
+
+const fake = vi.hoisted(() => {
+	type Handler = (event: { payload: unknown }) => void;
+	const windowHandlers: Record<string, Handler[]> = {};
+	const eventHandlers: Record<string, Handler[]> = {};
+	const on = (store: Record<string, Handler[]>, name: string, handler: Handler) => {
+		(store[name] ??= []).push(handler);
+		return Promise.resolve(() => {});
+	};
+	return {
+		windowHandlers,
+		eventHandlers,
+		on,
+		note: null as Note | null,
+		getNote: vi.fn(),
+		updateNote: vi.fn(),
+		invoke: vi.fn(),
+		setNoteLayer: vi.fn(),
+		window: {
+			minimized: false,
+			focused: false,
+			position: { x: 0, y: 0 },
+			size: { width: 0, height: 0 },
+			scale: 1,
+			setPosition: vi.fn(),
+			setSize: vi.fn(),
+			setFocus: vi.fn<() => void>(),
+			destroy: vi.fn<() => void>()
+		}
+	};
+});
+
+vi.mock('@tauri-apps/api/window', () => {
+	const w = fake.window;
+	class PhysicalPosition {
+		constructor(
+			public x: number,
+			public y: number
+		) {}
+	}
+	class PhysicalSize {
+		constructor(
+			public width: number,
+			public height: number
+		) {}
+	}
+	const monitor = {
+		workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 1040 } },
+		scaleFactor: 1
+	};
+	const ok = <T>(value?: T) => Promise.resolve(value);
+	return {
+		PhysicalPosition,
+		PhysicalSize,
+		availableMonitors: () => ok([monitor]),
+		primaryMonitor: () => ok(monitor),
+		monitorFromPoint: () => ok(monitor),
+		cursorPosition: () => ok({ x: 500, y: 400 }),
+		getCurrentWindow: () => ({
+			outerPosition: () => ok({ ...w.position }),
+			innerSize: () => ok({ ...w.size }),
+			scaleFactor: () => ok(w.scale),
+			isMinimized: () => ok(w.minimized),
+			isFocused: () => ok(w.focused),
+			setPosition: (p: PhysicalPosition) => {
+				w.setPosition(p.x, p.y);
+				w.position = { x: p.x, y: p.y };
+				return ok();
+			},
+			setSize: (s: PhysicalSize) => {
+				w.setSize(s.width, s.height);
+				w.size = { width: s.width, height: s.height };
+				return ok();
+			},
+			setFocus: () => ok(w.setFocus()),
+			destroy: () => ok(w.destroy()),
+			onMoved: (h: never) => fake.on(fake.windowHandlers, 'moved', h),
+			onResized: (h: never) => fake.on(fake.windowHandlers, 'resized', h),
+			onFocusChanged: (h: never) => fake.on(fake.windowHandlers, 'focus', h),
+			onCloseRequested: (h: never) => fake.on(fake.windowHandlers, 'close', h)
+		})
+	};
+});
+vi.mock('@tauri-apps/api/event', () => ({
+	listen: (name: string, handler: never) => fake.on(fake.eventHandlers, name, handler)
+}));
+vi.mock('@tauri-apps/api/core', () => ({ invoke: fake.invoke }));
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
+vi.mock('#lib/db.ts', () => ({ db: {} }));
+vi.mock('#lib/notes.ts', () => ({
+	getNote: fake.getNote,
+	updateNote: fake.updateNote,
+	createNote: vi.fn(),
+	trashNote: vi.fn()
+}));
+vi.mock('#lib/sync.ts', () => ({
+	announceChange: vi.fn(() => Promise.resolve()),
+	onNoteChanged: vi.fn(() => Promise.resolve(() => {}))
+}));
+vi.mock('#lib/settings.ts', () => ({
+	loadSettings: vi.fn(() => Promise.resolve({ defaultColor: 'yellow', defaultLayer: 'top' }))
+}));
+vi.mock('#lib/note-window.ts', async (original) => ({
+	...(await original<typeof import('#lib/note-window.ts')>()),
+	setNoteLayer: fake.setNoteLayer,
+	setNoteRaised: vi.fn(() => Promise.resolve()),
+	openNoteWindow: vi.fn(() => Promise.resolve())
+}));
+
+// Imported after the mocks, which vi.mock hoists above every import anyway.
+const { default: NotePage } = await import('./+page.svelte');
+
+function savedNote(changes: Partial<Note> = {}): Note {
+	return {
+		id: 'n1',
+		kind: 'text',
+		content: 'Milk',
+		color: 'yellow',
+		layer: 'top',
+		visible: true,
+		x: 300,
+		y: 200,
+		width: 276,
+		height: 276,
+		scale: 1,
+		homeX: 300,
+		homeY: 200,
+		homeMonitor: null,
+		hideCompleted: true,
+		createdAt: 1,
+		updatedAt: 1,
+		editedAt: 1,
+		deletedAt: null,
+		...changes
+	};
+}
+
+/** Lets setUp's chain of awaits finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+/** Opens the page as Rust would, with "?focus" or "?new" when asked. */
+async function open(note: Note | null, search = '') {
+	fake.getNote.mockResolvedValue(note);
+	history.replaceState(null, '', `${location.pathname}${search}`);
+	await render(NotePage, { params: { id: 'n1' } } as never);
+	await settle();
+}
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	for (const store of [fake.windowHandlers, fake.eventHandlers]) {
+		for (const name of Object.keys(store)) delete store[name];
+	}
+	Object.assign(fake.window, {
+		minimized: false,
+		focused: false,
+		position: { x: 0, y: 0 },
+		size: { width: 0, height: 0 },
+		scale: 1
+	});
+	fake.updateNote.mockResolvedValue(undefined);
+	fake.setNoteLayer.mockResolvedValue(undefined);
+});
+
+describe('note page: opening', () => {
+	it('moves to where the note was saved, then shows it in its layer', async () => {
+		await open(savedNote());
+		expect(fake.window.setPosition).toHaveBeenCalledWith(300, 200);
+		expect(fake.window.setSize).toHaveBeenCalledWith(276, 276);
+		expect(fake.setNoteLayer).toHaveBeenCalledWith('top', false);
+		expect(fake.window.destroy).not.toHaveBeenCalled();
+	});
+
+	it('comes forward when opened on purpose', async () => {
+		await open(savedNote(), '?focus');
+		expect(fake.setNoteLayer).toHaveBeenCalledWith('top', true);
+		expect(fake.window.setFocus).toHaveBeenCalled();
+	});
+
+	it('closes its window for a hidden note or one in the Trash', async () => {
+		await open(savedNote({ visible: false }));
+		await open(savedNote({ deletedAt: 5 }));
+		expect(fake.window.destroy).toHaveBeenCalledTimes(2);
+		expect(fake.setNoteLayer).not.toHaveBeenCalled();
+	});
+});
