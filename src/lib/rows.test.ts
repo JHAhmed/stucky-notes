@@ -3,6 +3,7 @@ import {
 	completedRows,
 	convertContent,
 	cutRow,
+	indentLeadingSpaces,
 	indentRow,
 	insertText,
 	mergeWithPrevious,
@@ -104,6 +105,35 @@ describe('parseRows and serializeRows', () => {
 			{ text: 'Oat', done: true, indent: 1 }
 		]);
 		expect(serializeRows(rows, 'checklist')).toBe('- [x] Milk\n  - [x] Oat');
+	});
+});
+
+// C-19: two leading spaces mean an indent when a text note loads, so the
+// editor indents as you type them, and a reload gives back what you saw.
+describe('indentLeadingSpaces', () => {
+	it('indents a top-level text line that starts with two spaces', () => {
+		const rows = [newRow('Intro'), newRow('  code()')];
+		const edit = indentLeadingSpaces({ rows, focus: { id: rows[1].id, offset: 3 } }, 'text');
+		expect(shape(edit.rows)).toEqual([
+			{ text: 'Intro', done: false, indent: 0 },
+			{ text: 'code()', done: false, indent: 1 }
+		]);
+		expect(edit.focus).toEqual({ id: rows[1].id, offset: 1 });
+		expect(serializeRows(edit.rows, 'text')).toBe('Intro\n  code()');
+	});
+
+	it('keeps the caret at the start when it was inside the spaces', () => {
+		const rows = [newRow('  x')];
+		const edit = indentLeadingSpaces({ rows, focus: { id: rows[0].id, offset: 1 } }, 'text');
+		expect(edit.focus.offset).toBe(0);
+	});
+
+	it('leaves one space, indented lines, and checklists alone', () => {
+		const rows = [newRow(' one'), newRow('  deeper', 1)];
+		const edit = { rows, focus: { id: rows[0].id, offset: 0 } };
+		expect(indentLeadingSpaces(edit, 'text')).toBe(edit);
+		const tasks = { rows: [newRow('  spaced')], focus: edit.focus };
+		expect(indentLeadingSpaces(tasks, 'checklist')).toBe(tasks);
 	});
 });
 

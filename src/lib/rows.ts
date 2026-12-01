@@ -193,6 +193,24 @@ export function pasteText(
 	return { ...edit, rows: filled };
 }
 
+/**
+ * In a text note, two leading spaces on a top-level line mean an indent:
+ * that's how parseRows reads them back. So an edit that leaves such a line
+ * indents it now, and what you see is what a reload gives (C-19). Returns
+ * the same edit when nothing changes. Checklists keep their indent in the
+ * "- [ ]" markup, so their text can start with spaces.
+ */
+export function indentLeadingSpaces(edit: Edit, kind: NoteKind): Edit {
+	const spaced = (row: Row) => row.indent === 0 && row.text.startsWith('  ');
+	if (kind !== 'text' || !edit.rows.some(spaced)) return edit;
+	const rows = edit.rows.map((row) =>
+		spaced(row) ? { ...row, text: row.text.slice(2), indent: 1 as const } : row
+	);
+	const moved = edit.rows.find((row) => row.id === edit.focus.id);
+	const offset = moved && spaced(moved) ? Math.max(0, edit.focus.offset - 2) : edit.focus.offset;
+	return { rows, focus: { id: edit.focus.id, offset } };
+}
+
 /** Makes row i a sub-task of the row above. */
 export function indentRow(rows: Row[], i: number, offset: number): Edit | null {
 	const row = rows[i];

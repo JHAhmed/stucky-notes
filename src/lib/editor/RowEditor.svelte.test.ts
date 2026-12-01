@@ -185,6 +185,28 @@ describe('RowEditor: clipboard', () => {
 	});
 });
 
+// C-19: what you see before a reload is what you get after it.
+describe('RowEditor: two leading spaces in a text note', () => {
+	it('indent the line as you type them', async () => {
+		const editor = await mount('Intro\ncode()');
+		await editor.caretAt(1, 0);
+		await press('  ');
+		expect(editor.rows()[1].textContent).toBe('code()');
+		expect(editor.content()).toBe('Intro\n  code()');
+		expect(editor.caret()).toEqual({ row: 1, offset: 0 });
+	});
+
+	it('indent a pasted line', async () => {
+		const editor = await mount('');
+		await navigator.clipboard.writeText('  pasted');
+		await editor.caretAt(0, 0);
+		await userEvent.paste();
+		await settle();
+		expect(editor.rows()[0].textContent).toBe('pasted');
+		expect(editor.content()).toBe('  pasted');
+	});
+});
+
 // C-20: a list copied from a Markdown file, or from another note.
 describe('RowEditor: pasting a checklist', () => {
 	it('makes items from pasted checklist markup', async () => {

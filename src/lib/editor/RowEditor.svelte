@@ -10,6 +10,7 @@
 	import {
 		completedRows,
 		cutRow,
+		indentLeadingSpaces,
 		indentRow,
 		mergeWithPrevious,
 		moveRow,
@@ -294,6 +295,7 @@
 	 */
 	async function apply(edit: Edit | null, prefer: -1 | 1 = 1) {
 		if (!edit) return;
+		edit = indentLeadingSpaces(edit, kind);
 		rows = edit.rows;
 		await tick();
 		const i = rows.findIndex((row) => row.id === edit.focus.id);
@@ -502,6 +504,18 @@
 		pending = { caret: { index: i, offset: start }, type, row: i, boundary };
 	}
 
+	// Typing or deleting left two spaces at the start of a top-level line in
+	// a text note: indent it now, as a reload would (C-19).
+	function oninput(event: Event, i: number) {
+		if (kind !== 'text' || rows[i].indent !== 0) return;
+		const span = event.currentTarget as HTMLElement;
+		const text = span.textContent ?? '';
+		if (!text.startsWith('  ')) return;
+		const [offset] = selectionIn(span);
+		const typed = rows.map((row, j) => (j === i ? { ...row, text } : row));
+		void apply({ rows: typed, focus: { id: rows[i].id, offset } });
+	}
+
 	function toggle(i: number) {
 		pending = { caret: caret(), type: 'edit', row: i };
 		rows = toggleRow(rows, i);
@@ -640,6 +654,7 @@
 					onkeydown={(event) => onkeydown(event, i)}
 					onpaste={(event) => onpaste(event, i)}
 					onbeforeinput={(event) => onbeforeinput(event, i)}
+					oninput={(event) => oninput(event, i)}
 					onmousemove={(event) => onmousemove(event, row)}
 					onmouseleave={() => CSS.highlights.delete('note-link-hover')}
 					onclick={(event) => onclick(event, row)}></span>
