@@ -71,7 +71,7 @@ Phase 1 ends with 1.1, not 1.0:
 - **1.0.1** on 2026-11-29. The installed 1.0.0 updated itself to it, which proved chunk 6 end to end.
 - **1.1.0** on 2026-11-30, from the [1.1 roadmap](2026-11-29-1.1-roadmap.md): undo across lines, hide completed, sorting and filtering the list, note shortcuts, robustness and contrast. The installed 1.0.1 updated itself to it.
 
-**Next is Phase 2, starting with macOS.** It gets its own roadmap before any code. Sync is in [Ideas](../../ideas.md).
+**Next is Phase 2:** [its roadmap](2026-12-01-phase-2-roadmap.md) (1.2 to 1.6: groundwork, macOS, note features, Linux, editing). Sign-in and sync are Phase 3, in [Ideas](../../ideas.md).
 
 ### At 1.0 (2026-11-29)
 

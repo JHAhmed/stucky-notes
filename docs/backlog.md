@@ -4,14 +4,14 @@ Everything still open after 1.1.0, in one place. Gathered on 2026-11-30 from THO
 
 **The owner's pass is done (2026-12-01).** Every row has a decision:
 
-- **Phase 2** (65 rows): goes into the Phase 2 roadmap, which is written next.
+- **Phase 2** (65 rows): goes into the [Phase 2 roadmap](superpowers/plans/2026-12-01-phase-2-roadmap.md), which names each row by ID.
 - **Phase 3** (5 rows): sign-in, sync, pricing, tombstones and a web editor. Decided after the pass, on 2026-12-01.
 - **Roadmap** (11 rows): worth doing, not in Phase 2 or 3 yet. It stays here until a release takes it.
 - **Discard** (3 rows): Q-22, R-05 and T-01 left this file. They're recorded in [audit/DECISIONS.md](../audit/DECISIONS.md) and [ideas.md](ideas.md#decided-against), so they aren't raised again.
 
 **Phase 2 changed shape in the pass.** Sign-in, sync, pricing and tombstones (P-03 to P-06) are Phase 3, not Phase 2, with a web editor (W-01). Phase 2 is the macOS and Linux ports plus the clean-up, checks and smaller features below. P-15 (locking down the webviews) still comes first, before any sign-in.
 
-Once the Phase 2 roadmap exists, its rows point at these IDs, and a row leaves this file when its release ships.
+A row leaves this file when its release ships.
 
 "Checked" means the item is still open in the code. "Not re-checked" means no commit or decision touched it, but I didn't look in the code.
 
