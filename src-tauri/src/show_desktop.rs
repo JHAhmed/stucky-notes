@@ -8,15 +8,23 @@
 // helper, it has been raised. Desktop notes then go on top until it drops
 // back. The notes stay our own windows; nothing is moved into Explorer's.
 
+mod detect;
+
 use std::collections::HashSet;
 use std::sync::Mutex;
-use tauri::WebviewWindow;
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::{AppHandle, Listener, Manager, WebviewWindow};
 
-/// Which note windows sit on the desktop, and whether Show Desktop has the
-/// desktop raised right now. set_note_layer keeps the first up to date; the
-/// watcher sets the second.
-#[derive(Default)]
-pub struct ShowDesktop(Mutex<Layers>);
+/// Which note windows sit on the desktop, whether Show Desktop has the
+/// desktop raised right now, and whether the setting is on. set_note_layer
+/// keeps the first up to date, the watcher sets the second, and Settings the
+/// third.
+pub struct ShowDesktop {
+  layers: Mutex<Layers>,
+  /// "Keep notes on screen with Win+D", kept here so the watcher doesn't read
+  /// the settings store on every look (C-24).
+  enabled: AtomicBool,
+}
 
 #[derive(Default)]
 struct Layers {
@@ -24,11 +32,47 @@ struct Layers {
   desktop_notes: HashSet<String>,
 }
 
+/// At launch: the state, starting from the saved setting (on unless turned
+/// off), and following it from then on.
+pub fn manage(app: &AppHandle) {
+  let saved = crate::settings::get(app, "surviveShowDesktop")
+    .and_then(|value| value.as_bool())
+    .unwrap_or(true);
+  app.manage(ShowDesktop::new(saved));
+  // Settings emits this to every target after saving (saveSetting).
+  let handle = app.clone();
+  app.listen_any("settings:changed", move |event| {
+    let Some(on) = detect::survive_setting(event.payload()) else {
+      return;
+    };
+    if handle.state::<ShowDesktop>().set_enabled(on) {
+      log::info!("Show Desktop: {}", if on { "watching" } else { "off" });
+    }
+  });
+}
+
 impl ShowDesktop {
+  pub fn new(enabled: bool) -> Self {
+    Self {
+      layers: Mutex::default(),
+      enabled: AtomicBool::new(enabled),
+    }
+  }
+
+  /// Returns true when that changed it.
+  pub fn set_enabled(&self, on: bool) -> bool {
+    self.enabled.swap(on, Ordering::Relaxed) != on
+  }
+
+  #[cfg(windows)]
+  pub fn is_enabled(&self) -> bool {
+    self.enabled.load(Ordering::Relaxed)
+  }
+
   /// Records a note's layer. Returns true when the desktop is raised, so a
   /// desktop note should go on top of it for now.
   pub fn record_layer(&self, label: &str, on_top: bool) -> bool {
-    let Ok(mut layers) = self.0.lock() else {
+    let Ok(mut layers) = self.layers.lock() else {
       return false;
     };
     if on_top {
@@ -41,19 +85,23 @@ impl ShowDesktop {
 
   /// A note window was destroyed: stop looking for it (N-11).
   pub fn forget(&self, label: &str) {
-    if let Ok(mut layers) = self.0.lock() {
+    if let Ok(mut layers) = self.layers.lock() {
       layers.desktop_notes.remove(label);
     }
   }
 
   pub fn is_raised(&self) -> bool {
-    self.0.lock().map(|layers| layers.raised).unwrap_or(false)
+    self
+      .layers
+      .lock()
+      .map(|layers| layers.raised)
+      .unwrap_or(false)
   }
 
   /// The desktop was raised or lowered: returns the desktop notes to move.
   #[cfg(windows)]
   fn set_raised(&self, raised: bool) -> Vec<String> {
-    let Ok(mut layers) = self.0.lock() else {
+    let Ok(mut layers) = self.layers.lock() else {
       return Vec::new();
     };
     layers.raised = raised;
@@ -64,7 +112,7 @@ impl ShowDesktop {
   #[cfg(windows)]
   fn desktop_notes(&self) -> Vec<String> {
     self
-      .0
+      .layers
       .lock()
       .map(|layers| layers.desktop_notes.iter().cloned().collect())
       .unwrap_or_default()
@@ -94,7 +142,7 @@ pub use watcher::watch;
 
 #[cfg(windows)]
 mod watcher {
-  use super::{ShowDesktop, place};
+  use super::{ShowDesktop, detect, place};
   use std::sync::atomic::{AtomicBool, Ordering};
   use std::thread;
   use tauri::{AppHandle, Manager, WebviewWindow};
@@ -113,14 +161,6 @@ mod watcher {
   /// now instead of at the next tick.
   static FOREGROUND_CHANGED: AtomicBool = AtomicBool::new(false);
 
-  // How often to look, in milliseconds: rarely while nothing happens, often
-  // while the desktop is raised, and very often just after the foreground
-  // changes, since the desktop rises a few milliseconds after it takes focus.
-  const IDLE: u32 = 250;
-  const RAISED: u32 = 100;
-  const BURST: u32 = 10;
-  const BURST_TICKS: u32 = 15;
-
   unsafe extern "system" fn on_foreground(
     _hook: HWINEVENTHOOK,
     _event: u32,
@@ -133,36 +173,24 @@ mod watcher {
     FOREGROUND_CHANGED.store(true, Ordering::Relaxed);
   }
 
-  /// The top-level window that holds the desktop icons: Progman on Windows
-  /// 11 24H2 and later, a WorkerW before that.
+  /// The top-level window that holds the desktop icons (see detect::icon_host).
   fn icon_host() -> Option<HWND> {
-    let defview = w!("SHELLDLL_DefView");
-    unsafe {
-      let progman = FindWindowW(w!("Progman"), PCWSTR::null()).ok()?;
-      if FindWindowExW(Some(progman), None, defview, PCWSTR::null()).is_ok() {
-        return Some(progman);
-      }
-      let mut after = None;
-      loop {
-        let worker = FindWindowExW(None, after, w!("WorkerW"), PCWSTR::null()).ok()?;
-        if FindWindowExW(Some(worker), None, defview, PCWSTR::null()).is_ok() {
-          return Some(worker);
-        }
-        after = Some(worker);
-      }
-    }
+    let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }.ok();
+    let worker_after = |after: Option<HWND>| {
+      unsafe { FindWindowExW(None, after, w!("WorkerW"), PCWSTR::null()) }.ok()
+    };
+    let workers = std::iter::successors(worker_after(None), |&worker| worker_after(Some(worker)));
+    let holds_icons = |window: HWND| unsafe {
+      FindWindowExW(Some(window), None, w!("SHELLDLL_DefView"), PCWSTR::null()).is_ok()
+    };
+    detect::icon_host(progman, workers, holds_icons)
   }
 
-  /// True when `lower` comes after `upper` in the stack (is behind it).
+  /// True when `lower` is behind `upper` in the stack (see detect::is_behind).
   fn is_behind(lower: HWND, upper: HWND) -> bool {
-    let mut next = unsafe { GetWindow(upper, GW_HWNDNEXT) }.ok();
-    while let Some(window) = next {
-      if window == lower {
-        return true;
-      }
-      next = unsafe { GetWindow(window, GW_HWNDNEXT) }.ok();
-    }
-    false
+    detect::is_behind(lower, upper, |window| {
+      unsafe { GetWindow(window, GW_HWNDNEXT) }.ok()
+    })
   }
 
   /// Whether Windows has the window on top right now, whatever Tauri remembers.
@@ -217,72 +245,62 @@ mod watcher {
         log::warn!("Show Desktop: no foreground hook, checking on a timer only");
       }
 
-      let mut raised = false;
-      let mut burst = 0;
+      let mut state = detect::Tick::default();
       loop {
+        // Settings can turn it off; then it does no Win32 work at all, and
+        // the desktop never counts as raised.
+        let enabled = app.state::<ShowDesktop>().is_enabled();
         unsafe {
-          let _ = SetWindowPos(
-            helper,
-            Some(HWND_BOTTOM),
-            0,
-            0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-          );
+          if enabled {
+            let _ = SetWindowPos(
+              helper,
+              Some(HWND_BOTTOM),
+              0,
+              0,
+              0,
+              0,
+              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+          }
+          // Always, since that's how the hook's calls arrive.
           let mut msg = MSG::default();
           while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
           }
         }
-        if FOREGROUND_CHANGED.swap(false, Ordering::Relaxed) {
-          burst = BURST_TICKS;
-        }
+        let foreground_changed = FOREGROUND_CHANGED.swap(false, Ordering::Relaxed);
 
-        // Settings can turn it off; then the desktop never counts as raised.
-        let enabled = crate::settings::get(&app, "surviveShowDesktop")
-          .and_then(|value| value.as_bool())
-          .unwrap_or(true);
-        let now = enabled && icon_host().is_some_and(|host| is_behind(helper, host));
-        let changed = now != raised;
-        if changed {
-          raised = now;
-          // Collect first, then move the windows without holding the lock.
-          let notes = app.state::<ShowDesktop>().set_raised(raised);
-          for label in notes {
-            if let Some(window) = app.get_webview_window(&label)
-              && let Err(error) = place(&window, raised)
-            {
-              log::warn!("Show Desktop: couldn't move {label}: {error}");
-            }
-          }
-        }
-
-        // While the desktop is raised, lift any desktop note that lost its
-        // place on top since (Windows restoring its stacking order, say). Not
-        // on the tick that moved them: the main thread hasn't done it yet.
-        if raised && !changed {
-          for label in app.state::<ShowDesktop>().desktop_notes() {
-            if let Some(window) = app.get_webview_window(&label)
-              && !is_on_top(&window)
-            {
-              log::warn!("Show Desktop: {label} wasn't on top; lifting it again");
-              if let Err(error) = place(&window, true) {
+        let (next, action, wait) = detect::tick(state, enabled, foreground_changed, || {
+          icon_host().is_some_and(|host| is_behind(helper, host))
+        });
+        state = next;
+        match action {
+          detect::Move::Nothing => {}
+          detect::Move::Notes(raised) => {
+            // Collect first, then move the windows without holding the lock.
+            let notes = app.state::<ShowDesktop>().set_raised(raised);
+            for label in notes {
+              if let Some(window) = app.get_webview_window(&label)
+                && let Err(error) = place(&window, raised)
+              {
                 log::warn!("Show Desktop: couldn't move {label}: {error}");
               }
             }
           }
+          detect::Move::Relift => {
+            for label in app.state::<ShowDesktop>().desktop_notes() {
+              if let Some(window) = app.get_webview_window(&label)
+                && !is_on_top(&window)
+              {
+                log::warn!("Show Desktop: {label} wasn't on top; lifting it again");
+                if let Err(error) = place(&window, true) {
+                  log::warn!("Show Desktop: couldn't move {label}: {error}");
+                }
+              }
+            }
+          }
         }
-
-        let wait = if burst > 0 {
-          burst -= 1;
-          BURST
-        } else if raised {
-          RAISED
-        } else {
-          IDLE
-        };
         // Sleeps until the timeout or a message (the hook) arrives.
         unsafe { MsgWaitForMultipleObjects(None, false, wait, QS_ALLINPUT) };
       }
@@ -295,8 +313,17 @@ mod tests {
   use super::ShowDesktop;
 
   #[test]
+  fn keeps_the_setting_and_says_when_it_changed() {
+    let state = ShowDesktop::new(false);
+    assert!(!state.is_enabled());
+    assert!(state.set_enabled(true));
+    assert!(!state.set_enabled(true));
+    assert!(state.is_enabled());
+  }
+
+  #[test]
   fn desktop_notes_follow_their_layer() {
-    let state = ShowDesktop::default();
+    let state = ShowDesktop::new(true);
     assert!(!state.record_layer("note-a", false));
     state.record_layer("note-b", false);
     state.record_layer("note-b", true);
@@ -308,7 +335,7 @@ mod tests {
 
   #[test]
   fn a_destroyed_note_is_forgotten() {
-    let state = ShowDesktop::default();
+    let state = ShowDesktop::new(true);
     state.record_layer("note-a", false);
     state.record_layer("note-b", false);
     state.forget("note-a");
