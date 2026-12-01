@@ -173,7 +173,8 @@ Mine, small enough to state rather than ask:
 
 - **Found in the dev build, fixed here:**
   - The Dashboard rows had no focus ring. Tailwind v4's `outline-none` sets the style to none, so `focus-visible:outline-2` drew nothing until `focus-visible:outline-solid` was added. This was already the case before this chunk. Rows now show the marigold ring.
-  - The Settings title sat 8px left of the Notes title and 9px higher. It now has the Notes header's box, 64px tall and 20px in, so the two titles land on the same spot.
+  - The Settings title sat 8px left of the Notes title and 9px higher. It was given the Notes header's box, 64px tall and 20px in.
+- **D-31 rolled back.** The owner found the left-aligned Settings column looked worse than centred. Settings is centred again, as before this chunk, and D-31 is discarded ([decisions](../../../audit/DECISIONS.md)). The Layer switch (D-32) stays.
 - **Dev build, dark and light, full width and narrow:**
   - Times read "41 min ago" and moved to "42 min ago" without a reload. Older rows show the clock time ("7:25 pm") and "Yesterday".
   - With the pane open, only the selected row has the bar. Hover is lighter than selected in both themes. It's faint, most of all in light theme (`#ececef` at 60% over white); worth a look by eye.
