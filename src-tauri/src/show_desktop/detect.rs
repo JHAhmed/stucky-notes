@@ -41,6 +41,69 @@ pub fn icon_host<W: Copy>(
   workers.into_iter().find(|&worker| holds_icons(worker))
 }
 
+// How often to look, in milliseconds: rarely while nothing happens, often
+// while the desktop is raised, and very often just after the foreground
+// changes, since the desktop rises a few milliseconds after it takes focus.
+pub const IDLE: u32 = 250;
+pub const RAISED: u32 = 100;
+pub const BURST: u32 = 10;
+pub const BURST_TICKS: u32 = 15;
+
+/// What the watcher carries from one look to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Tick {
+  /// Whether Show Desktop had the desktop raised at the last look.
+  pub raised: bool,
+  /// Fast looks left after a foreground change.
+  pub burst: u32,
+}
+
+/// What to do with the desktop notes after a look.
+#[derive(Debug, PartialEq)]
+pub enum Move {
+  Nothing,
+  /// The desktop rose (true) or dropped (false): put every desktop note on
+  /// top, or back under everything.
+  Notes(bool),
+  /// It's still raised: lift any desktop note that lost its place on top
+  /// since (Windows restoring its stacking order, say). Not on the look that
+  /// moved them, since the main thread hasn't done that yet.
+  Relift,
+}
+
+/// One look: the next state, what to move, and how long to wait. While the
+/// setting is off it never calls `raised_now`, starts no burst, and counts
+/// the desktop as not raised, so notes that were up come down once.
+pub fn tick(
+  prev: Tick,
+  enabled: bool,
+  foreground_changed: bool,
+  raised_now: impl FnOnce() -> bool,
+) -> (Tick, Move, u32) {
+  let mut burst = match (enabled, foreground_changed) {
+    (false, _) => 0,
+    (true, true) => BURST_TICKS,
+    (true, false) => prev.burst,
+  };
+  let raised = enabled && raised_now();
+  let action = if raised != prev.raised {
+    Move::Notes(raised)
+  } else if raised {
+    Move::Relift
+  } else {
+    Move::Nothing
+  };
+  let wait = if burst > 0 {
+    burst -= 1;
+    BURST
+  } else if raised {
+    RAISED
+  } else {
+    IDLE
+  };
+  (Tick { raised, burst }, action, wait)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -101,6 +164,67 @@ mod tests {
     assert_eq!(icon_host(Some(PROGMAN), workers, |w| w == 21), Some(21));
     // It stops at the one that has them.
     assert_eq!(looked_at.get(), 2);
+  }
+
+  /// The desktop as the tick sees it; panics if the tick looks while off.
+  fn never() -> bool {
+    panic!("looked at the desktop while the setting is off")
+  }
+
+  #[test]
+  fn idle_it_looks_every_250_ms() {
+    let (next, action, wait) = tick(Tick::default(), true, false, || false);
+    assert_eq!((next, action, wait), (Tick::default(), Move::Nothing, IDLE));
+    assert_eq!(IDLE, 250);
+  }
+
+  #[test]
+  fn a_foreground_change_looks_every_10_ms_for_15_ticks() {
+    let (mut state, _, wait) = tick(Tick::default(), true, true, || false);
+    let mut waits = vec![wait];
+    for _ in 0..15 {
+      let (next, _, wait) = tick(state, true, false, || false);
+      state = next;
+      waits.push(wait);
+    }
+    assert_eq!(waits[..15], [BURST; 15]);
+    assert_eq!(waits[15], IDLE);
+    assert_eq!((BURST, BURST_TICKS), (10, 15));
+  }
+
+  #[test]
+  fn notes_go_up_with_the_desktop_and_come_down_with_it() {
+    let (up, action, wait) = tick(Tick::default(), true, false, || true);
+    assert!(up.raised);
+    assert_eq!((action, wait), (Move::Notes(true), RAISED));
+    // While it stays up, notes that lost their place are lifted again.
+    let (still, action, wait) = tick(up, true, false, || true);
+    assert_eq!((action, wait), (Move::Relift, RAISED));
+    let (down, action, wait) = tick(still, true, false, || false);
+    assert!(!down.raised);
+    assert_eq!((action, wait), (Move::Notes(false), IDLE));
+  }
+
+  #[test]
+  fn off_it_never_looks() {
+    let (next, action, wait) = tick(Tick::default(), false, true, never);
+    // A foreground change starts no burst either.
+    assert_eq!((next, action, wait), (Tick::default(), Move::Nothing, IDLE));
+  }
+
+  #[test]
+  fn turned_off_while_raised_the_notes_come_down_once() {
+    let raised = Tick {
+      raised: true,
+      burst: 3,
+    };
+    let (next, action, wait) = tick(raised, false, false, never);
+    assert_eq!(
+      (next, action, wait),
+      (Tick::default(), Move::Notes(false), IDLE)
+    );
+    let (_, action, _) = tick(next, false, false, never);
+    assert_eq!(action, Move::Nothing);
   }
 
   #[test]

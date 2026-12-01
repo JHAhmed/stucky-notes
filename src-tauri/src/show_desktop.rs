@@ -115,14 +115,6 @@ mod watcher {
   /// now instead of at the next tick.
   static FOREGROUND_CHANGED: AtomicBool = AtomicBool::new(false);
 
-  // How often to look, in milliseconds: rarely while nothing happens, often
-  // while the desktop is raised, and very often just after the foreground
-  // changes, since the desktop rises a few milliseconds after it takes focus.
-  const IDLE: u32 = 250;
-  const RAISED: u32 = 100;
-  const BURST: u32 = 10;
-  const BURST_TICKS: u32 = 15;
-
   unsafe extern "system" fn on_foreground(
     _hook: HWINEVENTHOOK,
     _event: u32,
@@ -207,72 +199,64 @@ mod watcher {
         log::warn!("Show Desktop: no foreground hook, checking on a timer only");
       }
 
-      let mut raised = false;
-      let mut burst = 0;
+      let mut state = detect::Tick::default();
       loop {
+        // Settings can turn it off; then it does no Win32 work at all, and
+        // the desktop never counts as raised.
+        let enabled = crate::settings::get(&app, "surviveShowDesktop")
+          .and_then(|value| value.as_bool())
+          .unwrap_or(true);
         unsafe {
-          let _ = SetWindowPos(
-            helper,
-            Some(HWND_BOTTOM),
-            0,
-            0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-          );
+          if enabled {
+            let _ = SetWindowPos(
+              helper,
+              Some(HWND_BOTTOM),
+              0,
+              0,
+              0,
+              0,
+              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+          }
+          // Always, since that's how the hook's calls arrive.
           let mut msg = MSG::default();
           while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
           }
         }
-        if FOREGROUND_CHANGED.swap(false, Ordering::Relaxed) {
-          burst = BURST_TICKS;
-        }
+        let foreground_changed = FOREGROUND_CHANGED.swap(false, Ordering::Relaxed);
 
-        // Settings can turn it off; then the desktop never counts as raised.
-        let enabled = crate::settings::get(&app, "surviveShowDesktop")
-          .and_then(|value| value.as_bool())
-          .unwrap_or(true);
-        let now = enabled && icon_host().is_some_and(|host| is_behind(helper, host));
-        let changed = now != raised;
-        if changed {
-          raised = now;
-          // Collect first, then move the windows without holding the lock.
-          let notes = app.state::<ShowDesktop>().set_raised(raised);
-          for label in notes {
-            if let Some(window) = app.get_webview_window(&label)
-              && let Err(error) = place(&window, raised)
-            {
-              log::warn!("Show Desktop: couldn't move {label}: {error}");
-            }
-          }
-        }
-
-        // While the desktop is raised, lift any desktop note that lost its
-        // place on top since (Windows restoring its stacking order, say). Not
-        // on the tick that moved them: the main thread hasn't done it yet.
-        if raised && !changed {
-          for label in app.state::<ShowDesktop>().desktop_notes() {
-            if let Some(window) = app.get_webview_window(&label)
-              && !is_on_top(&window)
-            {
-              log::warn!("Show Desktop: {label} wasn't on top; lifting it again");
-              if let Err(error) = place(&window, true) {
+        let (next, action, wait) = detect::tick(state, enabled, foreground_changed, || {
+          icon_host().is_some_and(|host| is_behind(helper, host))
+        });
+        state = next;
+        match action {
+          detect::Move::Nothing => {}
+          detect::Move::Notes(raised) => {
+            // Collect first, then move the windows without holding the lock.
+            let notes = app.state::<ShowDesktop>().set_raised(raised);
+            for label in notes {
+              if let Some(window) = app.get_webview_window(&label)
+                && let Err(error) = place(&window, raised)
+              {
                 log::warn!("Show Desktop: couldn't move {label}: {error}");
               }
             }
           }
+          detect::Move::Relift => {
+            for label in app.state::<ShowDesktop>().desktop_notes() {
+              if let Some(window) = app.get_webview_window(&label)
+                && !is_on_top(&window)
+              {
+                log::warn!("Show Desktop: {label} wasn't on top; lifting it again");
+                if let Err(error) = place(&window, true) {
+                  log::warn!("Show Desktop: couldn't move {label}: {error}");
+                }
+              }
+            }
+          }
         }
-
-        let wait = if burst > 0 {
-          burst -= 1;
-          BURST
-        } else if raised {
-          RAISED
-        } else {
-          IDLE
-        };
         // Sleeps until the timeout or a message (the hook) arrives.
         unsafe { MsgWaitForMultipleObjects(None, false, wait, QS_ALLINPUT) };
       }
