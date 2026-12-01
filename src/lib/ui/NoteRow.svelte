@@ -58,8 +58,12 @@
 
 <li
 	class={[
-		'flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
-		selected ? 'bg-fill' : 'hover:bg-fill'
+		'relative flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
+		// D-35: hover is lighter than selected, and selected has a bar at its
+		// start edge, so a hovered row never looks like a second selection.
+		selected
+			? 'bg-fill before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-accent'
+			: 'hover:bg-fill/60'
 	]}>
 	<button
 		type="button"
