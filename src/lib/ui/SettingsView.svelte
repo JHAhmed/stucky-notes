@@ -103,10 +103,12 @@
 </script>
 
 <!-- DESIGN.md settings: one column on the canvas, at most 560px, groups 24px
-     apart. Left-aligned, so its title sits where the Notes title does (D-31). -->
+     apart. Left-aligned, and the title in a 64px box 20px in, like the Notes
+     card's header, so it sits where the Notes title does (D-31). px-2 leaves
+     the cards' shadow room inside the scroll box. -->
 <div class="scrollbar-app min-h-0 flex-1 overflow-auto">
-	<div class="flex max-w-140 flex-col gap-6 px-2 pt-3 pb-6">
-		<h1 class="px-1 type-title">Settings</h1>
+	<div class="flex max-w-140 flex-col gap-6 px-2 pb-6">
+		<h1 class="-mb-2 flex h-16 shrink-0 items-center px-3 type-title">Settings</h1>
 
 		<SettingsGroup label="Appearance">
 			<SettingsRow icon={dark ? MoonIcon : SunIcon} name="Theme">

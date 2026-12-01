@@ -71,7 +71,7 @@
 		type="button"
 		aria-pressed={selected}
 		aria-describedby="{id}-when"
-		class="flex h-full min-w-0 flex-1 items-center gap-3.5 pr-2 pl-5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+		class="flex h-full min-w-0 flex-1 items-center gap-3.5 pr-2 pl-5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring focus-visible:outline-solid"
 		onclick={(event) => {
 			// A double-click's second press would close the pane its first opened.
 			if (event.detail < 2) onselect();
