@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { firstLine, formatTime } from '../dashboard';
+	import { describeTime, firstLine, formatTime } from '../dashboard';
 	import type { Note } from '../notes';
 	import IconButton from './IconButton.svelte';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
@@ -49,9 +49,11 @@
 	// DESIGN.md: a hidden note's title drops to ink-muted and its swatch to 45%.
 	// Not an opacity on the text, which fell under 4.5:1.
 	const hidden = $derived(!note.visible && !inTrash);
-	const time = $derived(
-		formatTime(inTrash ? (note.deletedAt ?? note.editedAt) : note.editedAt, now)
-	);
+	const when = $derived(inTrash ? (note.deletedAt ?? note.editedAt) : note.editedAt);
+	const time = $derived(formatTime(when, now));
+	// What the time means, in full: the column's tooltip, and read with the row.
+	const described = $derived(describeTime(inTrash ? 'Deleted' : 'Edited', when));
+	const id = $props.id();
 </script>
 
 <li
@@ -62,6 +64,7 @@
 	<button
 		type="button"
 		aria-pressed={selected}
+		aria-describedby="{id}-when"
 		class="flex h-full min-w-0 flex-1 items-center gap-3.5 pr-2 pl-5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
 		onclick={(event) => {
 			// A double-click's second press would close the pane its first opened.
@@ -86,9 +89,16 @@
 			{line || 'Empty note'}
 		</span>
 		{#if !compact}
-			<span class="w-18 shrink-0 text-right type-caption text-ink-subtle tabular-nums">{time}</span>
+			<span
+				class="w-18 shrink-0 text-right type-caption text-ink-subtle tabular-nums"
+				title={described}
+				aria-hidden="true">
+				{time}
+			</span>
 		{/if}
 	</button>
+	<!-- Outside the button, so it describes the row without joining its name. -->
+	<span id="{id}-when" class="sr-only">{described}</span>
 	{#if inTrash}
 		<IconButton label="Restore" onclick={onrestore}>
 			<ReloadReverseIcon class="size-4" />

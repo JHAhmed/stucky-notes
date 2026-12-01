@@ -3,6 +3,7 @@ import {
 	compactRows,
 	filterNotes,
 	firstLine,
+	describeTime,
 	formatTime,
 	matchesSearch,
 	sidebarCollapsed,
@@ -118,18 +119,48 @@ describe('sortNotes', () => {
 
 describe('formatTime', () => {
 	const now = new Date(2026, 10, 28, 15, 30).getTime();
+	const at = (...parts: [number, number, number, number?, number?, number?]) =>
+		new Date(...parts).getTime();
+	// ICU puts a narrow no-break space before AM and PM.
+	const plain = (text: string) => text.replace(/\s/g, ' ');
 
-	it('shows the time for today', () => {
-		expect(formatTime(new Date(2026, 10, 28, 9, 5).getTime(), now)).toBe('09:05');
+	it('says Just now for the last minute', () => {
+		expect(formatTime(now, now)).toBe('Just now');
+		expect(formatTime(now - 59_000, now)).toBe('Just now');
 	});
 
-	it('says Yesterday for yesterday', () => {
-		expect(formatTime(new Date(2026, 10, 27, 23, 0).getTime(), now)).toBe('Yesterday');
+	it('counts minutes for the last hour', () => {
+		expect(formatTime(now - 60_000, now)).toBe('1 min ago');
+		expect(formatTime(now - 59 * 60_000 - 59_000, now)).toBe('59 min ago');
+	});
+
+	it('shows the time for earlier today, in the locale’s own clock', () => {
+		expect(formatTime(at(2026, 10, 28, 9, 5), now, 'en-GB')).toBe('09:05');
+		expect(plain(formatTime(at(2026, 10, 28, 9, 5), now, 'en-US'))).toBe('9:05 AM');
+	});
+
+	it('says Yesterday for yesterday, even a few minutes ago', () => {
+		expect(formatTime(at(2026, 10, 27, 23, 0), now)).toBe('Yesterday');
+		const justAfterMidnight = at(2026, 10, 28, 0, 5);
+		expect(formatTime(at(2026, 10, 27, 23, 50), justAfterMidnight)).toBe('15 min ago');
 	});
 
 	it('shows day and month this year, and the year before that', () => {
-		expect(formatTime(new Date(2026, 2, 4).getTime(), now)).toBe('4 Mar');
-		expect(formatTime(new Date(2025, 11, 31).getTime(), now)).toBe('31 Dec 2025');
+		expect(formatTime(at(2026, 2, 4), now, 'en-GB')).toBe('4 Mar');
+		expect(formatTime(at(2025, 11, 31), now, 'en-GB')).toBe('31 Dec 2025');
+		expect(formatTime(at(2026, 2, 4), now, 'en-US')).toBe('Mar 4');
+	});
+
+	it('treats a time from the future (another PC’s clock) as just now', () => {
+		expect(formatTime(now + 5 * 60_000, now)).toBe('Just now');
+	});
+});
+
+describe('describeTime', () => {
+	it('says what happened and when, in full', () => {
+		const ms = new Date(2026, 10, 29, 7, 29).getTime();
+		expect(describeTime('Edited', ms, 'en-GB')).toBe('Edited 29 Nov 2026, 07:29');
+		expect(describeTime('Deleted', ms, 'en-GB')).toBe('Deleted 29 Nov 2026, 07:29');
 	});
 });
 

@@ -395,6 +395,20 @@
 		}
 	}
 
+	// "Just now" becomes "1 min ago" without a reload, and "today" stays today
+	// while the Dashboard is left open (D-27). Skipped while it's hidden.
+	onMount(() => {
+		const tickNow = () => {
+			if (!document.hidden) now = Date.now();
+		};
+		const clock = setInterval(tickNow, 60_000);
+		window.addEventListener('focus', tickNow);
+		return () => {
+			clearInterval(clock);
+			window.removeEventListener('focus', tickNow);
+		};
+	});
+
 	onMount(() => {
 		const slowTimer = setTimeout(() => (slow = true), 150);
 		void load().finally(() => {
