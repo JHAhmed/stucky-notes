@@ -99,20 +99,24 @@ function readNote(raw: unknown): Note | null {
 	};
 }
 
-/** Throws "Not a Stucky Notes backup" or "Made by a newer version".
+const NOT_A_BACKUP = "That file isn't a Stucky Notes backup.";
+
+/** Throws a sentence you can act on when the file isn't a backup we can read.
  *  Broken notes are skipped and counted. */
 export function parseBackup(text: string): { notes: Note[]; skipped: number } {
 	let raw: unknown;
 	try {
 		raw = JSON.parse(text);
 	} catch {
-		throw new Error('Not a Stucky Notes backup');
+		throw new Error(NOT_A_BACKUP);
 	}
 	const file = (typeof raw === 'object' && raw !== null ? raw : {}) as Fields;
 	if (file.app !== 'stucky-notes' || !isNumber(file.format) || !Array.isArray(file.notes)) {
-		throw new Error('Not a Stucky Notes backup');
+		throw new Error(NOT_A_BACKUP);
 	}
-	if (file.format > 1) throw new Error('Made by a newer version');
+	if (file.format > 1) {
+		throw new Error('This backup is from a newer Stucky Notes. Update the app, then try again.');
+	}
 	const notes = file.notes.map(readNote).filter((note) => note !== null);
 	return { notes, skipped: file.notes.length - notes.length };
 }
@@ -144,4 +148,41 @@ export function mergeBackup(current: Note[], incoming: Note[]): Merge {
 		}
 	}
 	return merge;
+}
+
+const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
+
+/**
+ * A restore's result, without the parts that didn't happen (D-40):
+ * "Added 3 notes and updated 1. 1 note couldn't be read."
+ */
+export function restoreSummary(counts: {
+	added: number;
+	updated: number;
+	skipped: number;
+	unopened: number;
+}): string {
+	const { added, updated, skipped, unopened } = counts;
+	let text =
+		added > 0 && updated > 0
+			? `Added ${notes(added)} and updated ${updated}.`
+			: added > 0
+				? `Added ${notes(added)}.`
+				: `Updated ${notes(updated)}.`;
+	if (skipped > 0) text += ` ${notes(skipped)} couldn't be read.`;
+	if (unopened > 0) text += ` ${notes(unopened)} couldn't be opened.`;
+	return text;
+}
+
+/** The restore dialog's body: what will happen, before you confirm. */
+export function restorePreview(added: number, updated: number): string {
+	const copy = updated === 1 ? 'copy' : 'copies';
+	const update = `you already have will be updated to the backup's newer ${copy}`;
+	const parts =
+		added > 0 && updated > 0
+			? `${notes(added)} will be added, and ${updated} ${update}`
+			: added > 0
+				? `${notes(added)} will be added`
+				: `${notes(updated)} ${update}`;
+	return `${parts}. Nothing is deleted.`;
 }

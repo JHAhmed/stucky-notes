@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { revealItemInDir } from '@tauri-apps/plugin-opener';
-	import { makeBackup, markdownFiles, mergeBackup, parseBackup } from '../backup';
+	import {
+		makeBackup,
+		markdownFiles,
+		mergeBackup,
+		parseBackup,
+		restorePreview,
+		restoreSummary
+	} from '../backup';
 	import { db } from '../db';
 	import { openNoteWindows } from '../note-window';
 	import { listNotes, listTrash, restoreNotes, type Note } from '../notes';
@@ -86,15 +93,9 @@
 			return null;
 		});
 
-	const confirmBody = $derived.by(() => {
-		if (!pending) return '';
-		const { added, updated } = pending;
-		const parts = [
-			added > 0 && `${plural(added)} will be added`,
-			updated > 0 && `${added > 0 ? updated : plural(updated)} replaced by newer copies`
-		].filter(Boolean);
-		return `${parts.join(' and ')}. Nothing will be deleted.`;
-	});
+	const confirmBody = $derived.by(() =>
+		pending ? restorePreview(pending.added, pending.updated) : ''
+	);
 
 	function restore() {
 		const chosen = pending;
@@ -114,11 +115,14 @@
 			const failed = await openNoteWindows(
 				merge.write.filter((note) => note.visible && note.deletedAt === null).map((note) => note.id)
 			);
-			const skipped = chosen.skipped > 0 ? `, ${chosen.skipped} skipped` : '';
-			const unopened = failed > 0 ? `. ${plural(failed)} couldn't be opened` : '';
 			return {
 				ok: true,
-				text: `Restored: ${merge.added} added, ${merge.updated} updated${skipped}${unopened}`
+				text: restoreSummary({
+					added: merge.added,
+					updated: merge.updated,
+					skipped: chosen.skipped,
+					unopened: failed
+				})
 			};
 		});
 	}
@@ -148,21 +152,21 @@
 	<SettingsRow
 		icon={FileDownloadIcon}
 		name="Export as Markdown"
-		description="Every note as a .md file, in a folder you pick">
+		description="Every note as a .md file, in a folder you pick. Notes in the Trash aren't included.">
 		{#snippet message()}{@render outcome('export')}{/snippet}
 		<Button disabled={busy} onclick={() => void exportMarkdown()}>Export…</Button>
 	</SettingsRow>
 	<SettingsRow
 		icon={FileDownloadIcon}
 		name="Back up"
-		description="Everything in one file you can restore from">
+		description="All your notes, including the Trash, in one file you can restore from">
 		{#snippet message()}{@render outcome('backup')}{/snippet}
 		<Button disabled={busy} onclick={() => void backUp()}>Back up…</Button>
 	</SettingsRow>
 	<SettingsRow
 		icon={FileUploadIcon}
 		name="Restore"
-		description="Adds notes from a backup; newer copies win">
+		description="Adds notes from a backup. If a note is in both, the newer copy is kept.">
 		{#snippet message()}{@render outcome('restore')}{/snippet}
 		<Button disabled={busy} onclick={() => void chooseBackup()}>Restore…</Button>
 	</SettingsRow>
