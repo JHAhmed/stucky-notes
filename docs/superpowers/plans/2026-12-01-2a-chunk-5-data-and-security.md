@@ -79,8 +79,15 @@ Mine, small enough to state rather than ask:
   - In it: the welcome window, a new note (text and checklist), the Dashboard with Settings and the shortcuts dialog, fonts, both themes, opening a link, Back up. The WebView2 devtools console (if the release build allows it) or the log shows no CSP violations.
   - Then delete the test build's data folder, after asking.
   - **Result (2026-12-01):** the layout now logs every `securitypolicyviolation`, since a release build has no devtools. The first test build logged one block: SvelteKit's `_app/version.json` fetch, refused by `connect-src`. With `'self'` added, a second build ran with no violations. It covered the welcome window, the Dashboard, a new note window (typing synced to the list), the note pane, Settings, dark and light themes, the shortcuts dialog and the Save As dialog. The fonts and the inline style attributes (opacity, colours) all rendered.
-- [ ] **Checks and Win+D.**
+- [x] **Checks and Win+D.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`, and svelte-autofixer on `BackupSettings.svelte` and the note page.
   - In the dev build: a restore with a note edited while the dialog is open keeps the edit. **Passed:** the dialog offered "1 note replaced", the note was edited, and the confirm said "Everything in this backup is already here." with the edit kept.
   - The Win+D checklist above, with the owner.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-01)
+
+- **Checks:** `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -D warnings` and `cargo test` all pass, and CI is green on Windows and macOS. svelte-autofixer finds no issues; its only suggestion, on the note page's existing `bind:this`, is left alone.
+- **CSP:** no violations in the release test build once `connect-src` allowed `'self'` (see the CSP task). The test build's data folders are deleted.
+- **Restore, dev build:** an edit made while the confirm dialog is open survives. An open note moves to its restored place, after the home fix (see the open-notes task).
+- **Win+D checklist** (steps 1 and 5–8, and the Win+D-twice sequence): passed, run by the owner on the dev build, with the probe running. The log shows the watcher lifting a note that lost its place on top (two "wasn't on top" lines, as in chunks 3 and 4), the setting going off and back to watching, and no errors.
