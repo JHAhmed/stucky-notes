@@ -96,7 +96,8 @@ vi.mock('@tauri-apps/api/event', () => ({
 vi.mock('@tauri-apps/api/core', () => ({ invoke: fake.invoke }));
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
 vi.mock('#lib/db.ts', () => ({ db: {} }));
-vi.mock('#lib/notes.ts', () => ({
+vi.mock('#lib/notes.ts', async (original) => ({
+	...(await original<typeof import('#lib/notes.ts')>()),
 	getNote: fake.getNote,
 	updateNote: fake.updateNote,
 	createNote: vi.fn(),
