@@ -10,7 +10,7 @@
 		type Settings,
 		type ThemeSetting
 	} from '../settings';
-	import type { NoteColor, NoteLayer } from '../notes';
+	import type { NoteColor } from '../notes';
 	import type { UpdateStatus } from '../updates';
 	import AboutSettings from './AboutSettings.svelte';
 	import BackupSettings from './BackupSettings.svelte';
@@ -30,7 +30,7 @@
 	import LaptopIcon from '~icons/mage/laptop';
 	import MoonIcon from '~icons/mage/moon';
 	import NoteTextIcon from '~icons/mage/note-text';
-	import StackIcon from '~icons/mage/stack';
+	import PinIcon from '~icons/mage/pin';
 	import SunIcon from '~icons/mage/sun';
 
 	type Props = {
@@ -102,9 +102,10 @@
 	});
 </script>
 
-<!-- DESIGN.md settings: one column on the canvas, at most 560px, groups 24px apart. -->
+<!-- DESIGN.md settings: one column on the canvas, at most 560px, groups 24px
+     apart. Left-aligned, so its title sits where the Notes title does (D-31). -->
 <div class="scrollbar-app min-h-0 flex-1 overflow-auto">
-	<div class="mx-auto flex max-w-140 flex-col gap-6 px-2 pt-3 pb-6">
+	<div class="flex max-w-140 flex-col gap-6 px-2 pt-3 pb-6">
 		<h1 class="px-1 type-title">Settings</h1>
 
 		<SettingsGroup label="Appearance">
@@ -151,16 +152,15 @@
 					value={settings.defaultColor}
 					onpick={(color: NoteColor) => onchange('defaultColor', color)} />
 			</SettingsRow>
-			<SettingsRow icon={StackIcon} name="Layer">
-				<Segmented
-					label="Layer"
-					bind:value={
-						() => settings.defaultLayer, (layer: NoteLayer) => onchange('defaultLayer', layer)
-					}
-					options={[
-						{ value: 'desktop', label: 'On desktop' },
-						{ value: 'top', label: 'On top' }
-					]} />
+			<!-- A two-way choice is a switch (D-32). Off: new notes sit on the desktop. -->
+			<SettingsRow
+				icon={PinIcon}
+				name="Keep new notes on top"
+				description="New notes open in front of your apps">
+				<Switch
+					label="Keep new notes on top"
+					checked={settings.defaultLayer === 'top'}
+					onchange={(on: boolean) => onchange('defaultLayer', on ? 'top' : 'desktop')} />
 			</SettingsRow>
 		</SettingsGroup>
 
