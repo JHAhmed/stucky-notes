@@ -78,11 +78,11 @@ describe('debounce', () => {
 		const later = debounce(fn, 400);
 
 		later();
-		later.flush();
+		void later.flush();
 		expect(fn).toHaveBeenCalledOnce();
 		vi.advanceTimersByTime(400);
 		expect(fn).toHaveBeenCalledOnce();
-		later.flush();
+		void later.flush();
 		expect(fn).toHaveBeenCalledOnce();
 	});
 
@@ -129,7 +129,7 @@ describe('debounce', () => {
 		vi.advanceTimersByTime(400);
 		expect(later.pending()).toBe(false);
 		later();
-		later.flush();
+		void later.flush();
 		expect(later.pending()).toBe(false);
 	});
 });
