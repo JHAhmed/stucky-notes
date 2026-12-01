@@ -45,6 +45,30 @@ pub(crate) const DATABASE: &str = if tauri::is_dev() {
   "sqlite:notes.db"
 };
 
+/// Start with Windows. The installed app keeps the plugin's default entry
+/// name; a dev run gets its own, so it never repoints the real one (C-17).
+fn autostart() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+  let builder = tauri_plugin_autostart::Builder::new();
+  if tauri::is_dev() {
+    builder.app_name("Stucky Notes (dev)").build()
+  } else {
+    builder.build()
+  }
+}
+
+/// Start with Windows saves the exe's path when you turn it on. If the app
+/// has moved since (a reinstall elsewhere), the entry still says "on" but
+/// points at nothing, so write the current path again (C-17).
+fn refresh_autostart(app: &tauri::AppHandle) {
+  use tauri_plugin_autostart::ManagerExt;
+  let autolaunch = app.autolaunch();
+  if autolaunch.is_enabled().unwrap_or(false)
+    && let Err(error) = autolaunch.enable()
+  {
+    log::warn!("Couldn't refresh Start with Windows: {error}");
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let mut context = tauri::generate_context!();
@@ -64,7 +88,7 @@ pub fn run() {
     // settings.json, shared by Rust and every window (src/lib/settings.ts).
     .plugin(tauri_plugin_store::Builder::new().build())
     // Start with Windows: Settings adds or removes the app in Windows' startup list.
-    .plugin(tauri_plugin_autostart::Builder::new().build())
+    .plugin(autostart())
     // Folder and file pickers for export and backup. Only Rust calls it.
     .plugin(tauri_plugin_dialog::init())
     .plugin(
@@ -115,6 +139,7 @@ pub fn run() {
       app.manage(notes::ExitSaves::default());
       app.manage(notes::Opening::default());
       hotkey::register_saved(app.handle());
+      refresh_autostart(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
       tray::create(app.handle())?;
