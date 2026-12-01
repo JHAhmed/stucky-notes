@@ -5,10 +5,11 @@ Everything still open after 1.1.0, in one place. Gathered on 2026-11-30 from THO
 **The owner's pass is done (2026-12-01).** Every row has a decision:
 
 - **Phase 2** (65 rows): goes into the Phase 2 roadmap, which is written next.
-- **Roadmap** (15 rows): worth doing, not in Phase 2. It stays here until a release takes it.
+- **Phase 3** (5 rows): sign-in, sync, pricing, tombstones and a web editor. Decided after the pass, on 2026-12-01.
+- **Roadmap** (11 rows): worth doing, not in Phase 2 or 3 yet. It stays here until a release takes it.
 - **Discard** (3 rows): Q-22, R-05 and T-01 left this file. They're recorded in [audit/DECISIONS.md](../audit/DECISIONS.md) and [ideas.md](ideas.md#decided-against), so they aren't raised again.
 
-**Phase 2 changed shape in the pass.** Sign-in, sync, pricing and tombstones (P-03 to P-06) are Roadmap, not Phase 2. Phase 2 is the macOS and Linux ports plus the clean-up, checks and smaller features below. P-15 (locking down the webviews) still comes first, before any sign-in.
+**Phase 2 changed shape in the pass.** Sign-in, sync, pricing and tombstones (P-03 to P-06) are Phase 3, not Phase 2, with a web editor (W-01). Phase 2 is the macOS and Linux ports plus the clean-up, checks and smaller features below. P-15 (locking down the webviews) still comes first, before any sign-in.
 
 Once the Phase 2 roadmap exists, its rows point at these IDs, and a row leaves this file when its release ships.
 
@@ -22,10 +23,10 @@ From [ideas.md](ideas.md#sync-and-other-platforms-phase-2) and the [wayfinder ma
 | ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | P-01 | macOS port             | Native window level, and no Dock icon (Accessory activation policy). The Phase 1 roadmap says macOS comes first.                                                    | Phase 2  |
 | P-02 | Linux port             | X11 works fully. Wayland can't force always-on-top, so document that.                                                                                               | Phase 2  |
-| P-03 | Optional sign-in       | Better Auth on Cloudflare (Workers + D1).                                                                                                                           | Roadmap  |
-| P-04 | Cloud sync             | The local database stays the source of truth. Push and pull; the newer edit wins.                                                                                   | Roadmap  |
-| P-05 | Pricing                | Free for now; work it out later.                                                                                                                                    | Roadmap  |
-| P-06 | Tombstones for deletes | Delete forever and Empty Trash remove rows for good, so sync can't learn about them. A migration ([chunk 2 plan](superpowers/plans/2026-11-27-chunk-2-storage.md)). | Roadmap  |
+| P-03 | Optional sign-in       | Better Auth on Cloudflare (Workers + D1).                                                                                                                           | Phase 3  |
+| P-04 | Cloud sync             | The local database stays the source of truth. Push and pull; the newer edit wins.                                                                                   | Phase 3  |
+| P-05 | Pricing                | Free for now; work it out later.                                                                                                                                    | Phase 3  |
+| P-06 | Tombstones for deletes | Delete forever and Empty Trash remove rows for good, so sync can't learn about them. A migration ([chunk 2 plan](superpowers/plans/2026-11-27-chunk-2-storage.md)). | Phase 3  |
 
 ## 2. Found in this review, Phase 2-shaped
 
@@ -67,11 +68,14 @@ From [ideas.md](ideas.md) and the "Not in 1.1" list. No phase yet.
 | R-10 | Light formatting (Q-26)        | Bold and strikethrough as Markdown-ish marks, drawn with CSS Highlights like the links. Stored text unchanged.                       | Roadmap  |
 | R-11 | Arrange and snap (Q-27)        | Align to a grid, "tidy notes on this screen".                                                                                        | Phase 2  |
 
-## 5. Phase 3
+## 5. Phase 3 and after
 
-| #    | Item         | Notes                                                                                  | Decision |
-| ---- | ------------ | -------------------------------------------------------------------------------------- | -------- |
-| R-12 | Shared lists | Once sync is stable. Conflict handling (look at Yjs), invites, permissions, real time. | Roadmap  |
+Sign-in, sync, pricing and tombstones (P-03 to P-06) are Phase 3 too; their rows stay in section 1.
+
+| #    | Item         | Notes                                                                                                  | Decision |
+| ---- | ------------ | ------------------------------------------------------------------------------------------------------ | -------- |
+| W-01 | A web editor | Read and edit your notes in a browser, on top of sign-in and sync. Owner's idea, 2026-12-01 ("maybe"). | Phase 3  |
+| R-12 | Shared lists | After Phase 3: once sync is stable. Conflict handling (look at Yjs), invites, permissions, real time.  | Roadmap  |
 
 ## 6. Fell through: features and UX
 
