@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { playwright } from '@vitest/browser-playwright';
 import Icons from 'unplugin-icons/vite';
 import { defineConfig } from 'vite';
 
@@ -38,6 +39,35 @@ export default defineConfig({
 	// scripts/licences.ts folds into static/licenses/third-party.txt.
 	build: { license: true },
 	test: {
-		include: ['src/**/*.test.ts']
+		projects: [
+			{
+				// Pure logic, in Node.
+				extends: true,
+				test: {
+					name: 'unit',
+					include: ['src/**/*.test.ts'],
+					exclude: ['src/**/*.svelte.test.ts']
+				}
+			},
+			{
+				// Components, in a real Chromium: WebView2 is Chromium too, so
+				// typing, selection and drops behave as they do in the app.
+				extends: true,
+				test: {
+					name: 'browser',
+					include: ['src/**/*.svelte.test.ts'],
+					setupFiles: ['vitest-browser-svelte'],
+					browser: {
+						enabled: true,
+						headless: true,
+						// Ctrl+X, Ctrl+C and paste go through the real clipboard.
+						provider: playwright({
+							contextOptions: { permissions: ['clipboard-read', 'clipboard-write'] }
+						}),
+						instances: [{ browser: 'chromium' }]
+					}
+				}
+			}
+		]
 	}
 });
