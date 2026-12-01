@@ -5,6 +5,7 @@
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { checkForUpdates, type UpdateStatus } from '../updates';
 	import Button from './Button.svelte';
+	import LicencesDialog from './LicencesDialog.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingsRow from './SettingsRow.svelte';
 	import GlobeIcon from '~icons/mage/globe';
@@ -27,6 +28,7 @@
 
 	let version = $state('');
 	let logError: string | null = $state(null);
+	let licencesOpen = $state(false);
 
 	const description = $derived.by(() => {
 		switch (update.state) {
@@ -106,5 +108,13 @@
 		class="text-accent-ink underline underline-offset-2"
 		onclick={() => void openUrl(`${REPO}/blob/main/LICENSE`)}>
 		GPL-3.0 licence
+	</button>, built on open-source packages under their own
+	<button
+		type="button"
+		class="text-accent-ink underline underline-offset-2"
+		onclick={() => (licencesOpen = true)}>
+		licences
 	</button>
 </p>
+
+<LicencesDialog open={licencesOpen} onclose={() => (licencesOpen = false)} />

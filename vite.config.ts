@@ -34,6 +34,9 @@ export default defineConfig({
 		// - the Rust side rebuilds itself; Vite shouldn't watch it
 		watch: { ignored: ['**/src-tauri/**'] }
 	},
+	// Writes .vite/license.md, every bundled npm package's licence, which
+	// scripts/licences.ts folds into static/licenses/third-party.txt.
+	build: { license: true },
 	test: {
 		include: ['src/**/*.test.ts']
 	}

@@ -19,6 +19,8 @@
 		"active": true,
 		"targets": ["nsis"],
 		"createUpdaterArtifacts": true,
+		"publisher": "Wurks Studio",
+		"copyright": "© 2026 Wurks Studio",
 		"license": "GPL-3.0-only",
 		"homepage": "https://stucky.wurks.studio",
 		"icon": [
