@@ -174,6 +174,12 @@ typography:
     fontWeight: 400
     lineHeight: 1.50
     letterSpacing: 0
+  note-title:
+    fontFamily: Parkinsans
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1.20
+    letterSpacing: 0
 
 rounded:
   xs: 4px
@@ -487,6 +493,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | `{typography.button-lg}`   | Google Sans Flex | 14px   | 500    | 1.20        | 0        | Landing page buttons                                  |
 | `{typography.kbd}`         | Google Sans Flex | 11px   | 500    | 1.0         | 0        | Hotkey keys (Ctrl, Alt, N)                            |
 | `{typography.note-body}`   | Parkinsans       | 14px   | 400    | 1.50        | 0        | All text inside a note (12, 14 or 16px from Settings) |
+| `{typography.note-title}`  | Parkinsans       | 12px   | 500    | 1.20        | 0        | A note's title, centred in its header                 |
 | `{typography.wordmark-sm}` | Boldonse         | 12px   | 400    | 1.0         | -0.12px  | Wordmark at the top of the app sidebar                |
 | `{typography.wordmark-md}` | Boldonse         | 18px   | 400    | 1.0         | -0.18px  | Wordmark in the landing nav and footer                |
 
@@ -530,6 +537,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | Collapse / expand sidebar       | `layout-left`                    |
 | Hide note, discard new keys     | `multiply`                       |
 | More actions                    | `dots-horizontal`                |
+| Add title, rename               | `edit`                           |
 | Note colour                     | `color-swatch`                   |
 | Hotkey, all shortcuts           | `keyboard`                       |
 | Help (sidebar)                  | `question-mark-circle`           |
@@ -637,11 +645,11 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 ### Dashboard
 
 - **`content-card`**: the white card that holds the current view. A 64px header row, 20px in from the card's sides, with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
-- **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), time, then the show/hide, layer and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}` at 60%; the selected row (its note open in the pane) takes the full `{colors.fill}` and a 2px `{colors.accent}` bar on its start edge, so a hovered row never looks like a second selection. The time reads "Just now", "5 min ago", today's time, "Yesterday" or a date, in the system's formats, with "Edited …" or "Deleted …" in full as its tooltip.
+- **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's name (ellipsis): its title, or its first line if it has none, time, then the show/hide, layer and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}` at 60%; the selected row (its note open in the pane) takes the full `{colors.fill}` and a 2px `{colors.accent}` bar on its start edge, so a hovered row never looks like a second selection. The time reads "Just now", "5 min ago", today's time, "Yesterday" or a date, in the system's formats, with "Edited …" or "Deleted …" in full as its tooltip.
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
 - **Hidden notes** stay in the list with the `eye-off` icon. The title drops to `{colors.ink-muted}` and the swatch to 45% opacity. Not an opacity on the title: that fell under 4.5:1, and took "Empty note" in `{colors.ink-subtle}` under 2:1.
 - **Layer button**: an `icon-button` that shows where the note is: `pin-fill` in `{colors.accent-ink}` for on top, `stack` for on the desktop. Its label and tooltip say what a click does: "Put on the desktop" or "Keep on top". It replaced the "On top" / "On desktop" chip in 1.1.
-- **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left and a close button (`multiply`) on the right. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
+- **`note-editor-pane`**: clicking a `note-row` selects it (`{colors.fill}` stays on the row) and opens the note in a 320px pane on the right of the `content-card`, 12px from it. At the 720px minimum the list keeps about 300px. The pane is a paper surface like a note window: the note's paper colour, note ink, the same 8px corners and edge and the same editor (text or checklist), but no drag region, pin or hide. Its header row holds the kind toggle and the colour button on the left, the title in the middle as on the note (renamed the same way), and on the right "Bring to front", the "More actions" menu and a close button (`multiply`). In the Trash the title shows but can't be renamed. With no row selected the pane is gone and the list takes the full width. Trash rows open read-only.
 - **Trash view**: the same rows; the actions are "Restore" (`reload-reverse`) and "Delete forever" (`trash-2`, danger). "Empty Trash" is a `button-danger` in the card header.
 - **Empty states**: one `{typography.body}` sentence in `{colors.ink-muted}` saying what will appear and how to add it ("Press Ctrl Alt N to make your first note"), with the keys as `kbd`. No illustrations.
 - **Loading**: never show an empty state before the first load is in, or Notes before a view the tray asked for. Nothing for the first 150ms, then three skeleton rows (a swatch and a bar in `{colors.fill}`, no shimmer) until the notes arrive. The window paints `{colors.canvas}` before the page loads, so dark mode never flashes white.
@@ -653,10 +661,11 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Popovers, menus and dialogs
 
-- **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills.
+- **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills. It never runs past the window: in a note shorter than its menu, the menu stops 8px from the bottom (the paper's edge) and scrolls, with the app scrollbar.
 - **`toast`**: floating level, `{rounded.lg}`, 44px tall, at the bottom centre of the `content-card`, 16px up. One `{typography.body}` sentence and one secondary button (the sentence "Moved to Trash" and an Undo button). It stays 3s, waits while the pointer or focus is on it, and Ctrl+Z (outside a text field) presses its button. A polite live region that is always on the page announces it. Motion as popovers: 160ms fade plus 4px rise in, 100ms fade out; fade only under reduced motion. One at a time: a new one replaces the last.
 - **Shortcuts dialog**: a 480px `dialog` listing every shortcut by place (Anywhere, In a note, In a checklist, Dashboard), keys as `kbd`, one Done button. Ctrl+/ in the Dashboard opens it.
-- **App scrollbar** (`scrollbar-app`): the Dashboard's own scrollers (Settings, the note list, the shortcuts dialog). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` and 6px on hover. No arrows, no track. CanvasText in forced colours.
+- **Scrollbars, the rule**: nothing that scrolls shows Windows' default scrollbar. On the app's surfaces (the Dashboard, Settings, dialogs, menus and popovers, a note's More actions included) it's `scrollbar-app`, with a menu's thumb quieter at rest (25% instead of 45%, through `--scrollbar-rest`) so it nearly blends in; on a note's paper, `scrollbar-note`. Put the utility on the same element as its `overflow-auto` (or `overflow-y-auto`) class, and set overflow with the class, not in CSS. Never set `scrollbar-width` or `scrollbar-color`: Chromium then drops the custom scrollbar for the default one. `src/lib/scrollbars.test.ts` checks all three.
+- **App scrollbar** (`scrollbar-app`): the app's own scrollers (Settings, the note list, the dialogs, menus). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` on hover or drag (it brightens; it doesn't widen). No arrows, no track. CanvasText in forced colours.
 - **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the confirm action last: `button-danger` when it can't be undone, `button-primary` otherwise (Restore).
 
 ### Landing page
@@ -698,7 +707,8 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 
 ### Header
 
-- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the layer pin, the `dots-horizontal` "More actions" menu and "Hide note" (`multiply`). The note's colour is in the menu, not on the header (the owner's call, 2A chunk 7). 2px padding at both ends.
+- **`note-header`**: 20px, also the drag region: a press anywhere but its buttons drags the window once the pointer moves 4px (Windows' own drag distance). Not on the press itself, which would start Windows' move loop and swallow a double-click. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the layer pin, the `dots-horizontal` "More actions" menu and "Hide note" (`multiply`). The note's colour is in the menu, not on the header (the owner's call, 2A chunk 7). 2px padding at both ends.
+- **Title** (O-01): optional, centred in the header between the two button groups, in `{typography.note-title}` and note ink. It always shows, even while the buttons are faded out, and truncates with an ellipsis (the full title is its tooltip). A note with no title shows nothing there. Double-click the header (the title, or anywhere but a button) to add or rename it; "Add title" or "Rename" (`edit`) is the first item in "More actions", the way in from the keyboard. Editing swaps the title for a 16px text field on a 4px chip of 8% note ink with a 1px inset edge of 25% note ink, its text selected. No marigold focus ring here: on the paper it shouted (the owner's call); the edge and the caret show where you are. Enter or a click away saves, Escape cancels, at most 60 characters, and saving it empty removes the title. Enter and Escape put the caret back at the start of the note. The title also names the window, "{title} - Stucky Notes" (the first line when there's no title), so Alt+Tab and Narrator say which note it is (D-44).
 - **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. Its label and tooltip say what a click does, as on the Dashboard: "Keep on top" or "Put on the desktop". On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
 - **`note-header-button`**: 20px square, 14px icon, note ink at 65% opacity at rest; on hover 100%, on a chip of 8% note ink (12% pressed). Buttons sit 4px apart, so their centres are 24px apart, which meets WCAG 2.5.8 by spacing.
 - **Move to Trash** closes the window at once. The Trash is the undo: the note can be restored from the Dashboard.
@@ -712,9 +722,10 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Checklist notes**: each **`checklist-item`** is a 16px checkbox plus text, 8px apart. The box is a 1.5px note-ink outline with `{rounded.xs}` corners; checked fills with note ink and shows `check` in the paper colour. Checked text drops to 72% opacity with a line-through.
 - **Placeholder**: "Write something" or "Add a task" in an empty note's only row, at 70%, and only while that row has the caret. At 70% it's close to real text, so it never shows in a note you aren't typing in.
 - **Sub-tasks**: one level only, indented 24px.
+- **For screen readers** (D-44): the rows are a list named "Tasks" or "Lines", and each row's text box says where it is, "Task 2 of 5", counting only the rows that show.
 - **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
-- **Scrollbar**: 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
+- **Scrollbar** (`scrollbar-note`; see the scrollbar rule): 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
 - **Overflow fade**: while the body has more below, its bottom 16px fades out (`scroll-fade` in layout.css, a scroll timeline, no script). It goes in the last 32px of scrolling and isn't there when the note fits.
 - Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app. On a `note-header-button` it sits inside the button (a -2px offset), since the paper's edge would cut off a ring outside it (D-47).
 

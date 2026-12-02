@@ -16,16 +16,25 @@ vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
 /** Lets the editor finish an edit: it moves the caret after Svelte updates. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-type Options = { kind?: NoteKind; history?: NoteHistory; onrestore?: (s: Snapshot) => void };
+type Options = {
+	kind?: NoteKind;
+	history?: NoteHistory;
+	onrestore?: (s: Snapshot) => void;
+	hideCompleted?: boolean;
+};
 
 /** Mounts an editor and keeps what it last saved. */
-async function mount(content: string, { kind = 'text', history, onrestore }: Options = {}) {
+async function mount(
+	content: string,
+	{ kind = 'text', history, onrestore, hideCompleted }: Options = {}
+) {
 	const saved: string[] = [];
 	await render(RowEditor, {
 		kind,
 		content,
 		history,
 		onrestore,
+		hideCompleted,
 		onchange: (next: string) => saved.push(next)
 	});
 	const rows = () => [...document.querySelectorAll<HTMLElement>('[data-row-id]')];
@@ -186,15 +195,31 @@ describe('RowEditor: clipboard', () => {
 });
 
 // C-28: a screen reader says "Task" or "Line", not just "edit text".
+// D-44: the rows are a named list, and each says where it is.
 describe('RowEditor: names for screen readers', () => {
-	it('names text lines', async () => {
+	const list = () => document.querySelector('[role="list"]');
+	/** The names of the text boxes that show. */
+	const names = () =>
+		[...document.querySelectorAll('[role="textbox"]')]
+			.filter((box) => !box.closest('[hidden]'))
+			.map((box) => box.getAttribute('aria-label'));
+
+	it('is a list of lines, each named by its place', async () => {
 		await mount('One\nTwo');
-		expect(document.querySelectorAll('[role="textbox"][aria-label="Line"]')).toHaveLength(2);
+		expect(list()?.getAttribute('aria-label')).toBe('Lines');
+		expect(list()?.querySelectorAll(':scope > [role="listitem"]')).toHaveLength(2);
+		expect(names()).toEqual(['Line 1 of 2', 'Line 2 of 2']);
 	});
 
-	it('names checklist items', async () => {
-		await mount('- [ ] Milk', { kind: 'checklist' });
-		expect(document.querySelectorAll('[role="textbox"][aria-label="Task"]')).toHaveLength(1);
+	it('is a list of tasks', async () => {
+		await mount('- [x] Milk\n- [ ] Eggs\n- [ ] Bread', { kind: 'checklist' });
+		expect(list()?.getAttribute('aria-label')).toBe('Tasks');
+		expect(names()).toEqual(['Task 1 of 3', 'Task 2 of 3', 'Task 3 of 3']);
+	});
+
+	it('counts only the tasks that show when ticked ones are hidden', async () => {
+		await mount('- [x] Milk\n- [ ] Eggs\n- [ ] Bread', { kind: 'checklist', hideCompleted: true });
+		expect(names()).toEqual(['Task 1 of 2', 'Task 2 of 2']);
 	});
 });
 

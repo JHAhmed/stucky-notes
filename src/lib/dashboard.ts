@@ -3,7 +3,7 @@ import { parseRows } from './rows';
 
 export type Show = 'all' | 'visible' | 'hidden';
 export type View = 'notes' | 'trash' | 'settings';
-/** The Notes list's order: last edited, created, or A–Z by the first line. */
+/** The Notes list's order: last edited, created, or A–Z by name (title, else first line). */
 export type Sort = 'edited' | 'created' | 'title';
 
 export const SORTS: readonly { value: Sort; label: string }[] = [
@@ -23,16 +23,26 @@ function lines(note: Note): string[] {
 	return parseRows(note.content, note.kind).map((row) => row.text.trim());
 }
 
-/** What a list row shows: the first line with any words on it. */
+/** The first line with any words on it: an untitled note's name. */
 export function firstLine(note: Note): string {
 	return lines(note).find((line) => line !== '') ?? '';
 }
 
-/** Search looks through every line, checklist tasks included, ignoring case. */
+/** The note's name everywhere it's listed: its title, or its first line. */
+export function noteName(note: Note): string {
+	return note.title.trim() || firstLine(note);
+}
+
+/** What Narrator and window lists call a note's window (D-44). */
+export function windowTitle(note: Note): string {
+	return `${noteName(note) || 'Empty note'} - Stucky Notes`;
+}
+
+/** Search looks through the title and every line, checklist tasks included, ignoring case. */
 export function matchesSearch(note: Note, query: string): boolean {
 	const wanted = query.trim().toLowerCase();
 	if (wanted === '') return true;
-	return lines(note).some((line) => line.toLowerCase().includes(wanted));
+	return [note.title, ...lines(note)].some((line) => line.toLowerCase().includes(wanted));
 }
 
 /** Null `color` keeps every colour. */
@@ -57,7 +67,7 @@ export function sortNotes(notes: Note[], sort: Sort): Note[] {
 	const newest = (a: Note, b: Note) => b.editedAt - a.editedAt;
 	if (sort === 'edited') return notes.toSorted(newest);
 	if (sort === 'created') return notes.toSorted((a, b) => b.createdAt - a.createdAt);
-	const titles = new Map(notes.map((note) => [note.id, firstLine(note)]));
+	const titles = new Map(notes.map((note) => [note.id, noteName(note)]));
 	return notes.toSorted((a, b) => {
 		const [x, y] = [titles.get(a.id) ?? '', titles.get(b.id) ?? ''];
 		if ((x === '') !== (y === '')) return x === '' ? 1 : -1;

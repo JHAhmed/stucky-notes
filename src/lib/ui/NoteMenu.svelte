@@ -5,8 +5,8 @@
 	import Popover from './Popover.svelte';
 	import Swatches from './Swatches.svelte';
 	import CopyIcon from '~icons/mage/copy';
-	import DashboardIcon from '~icons/mage/dashboard';
 	import DotsHorizontalIcon from '~icons/mage/dots-horizontal';
+	import EditIcon from '~icons/mage/edit';
 	import EyeIcon from '~icons/mage/eye';
 	import EyeOffIcon from '~icons/mage/eye-off';
 	import TrashIcon from '~icons/mage/trash';
@@ -16,14 +16,17 @@
 		/** The note's colour: the swatches open the menu (the header has no
 		 *  colour button of its own). */
 		color?: { value: NoteColor; onpick: (color: NoteColor) => void };
+		/** Whether the note has a title, and opening its field: "Add title" or
+		 *  "Rename". The way in from the keyboard, and for a note with no title
+		 *  to double-click (O-01). */
+		title?: { has: boolean; onedit: () => void };
 		/** Checklists only: whether ticked items are hidden, and the switch. */
 		completed?: { hidden: boolean; ontoggle: () => void };
 		onduplicate?: () => void;
-		ondashboard?: () => void;
 		ontrash?: () => void;
 	};
 
-	let { color, completed, onduplicate, ondashboard, ontrash }: Props = $props();
+	let { color, title, completed, onduplicate, ontrash }: Props = $props();
 
 	let panel: HTMLElement | undefined = $state();
 
@@ -64,6 +67,9 @@
 		</div>
 		<div class="mx-0.5 mb-1.5 border-t border-hairline"></div>
 	{/if}
+	{#if title}
+		{@render item(EditIcon, title.has ? 'Rename' : 'Add title', title.onedit)}
+	{/if}
 	{#if completed}
 		{#if completed.hidden}
 			{@render item(EyeIcon, 'Show completed', completed.ontoggle)}
@@ -73,9 +79,6 @@
 	{/if}
 	{#if onduplicate}
 		{@render item(CopyIcon, 'Duplicate', onduplicate)}
-	{/if}
-	{#if ondashboard}
-		{@render item(DashboardIcon, 'Show in Dashboard', ondashboard)}
 	{/if}
 	{#if ontrash}
 		{@render item(TrashIcon, 'Move to Trash', ontrash)}

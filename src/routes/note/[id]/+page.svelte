@@ -11,6 +11,7 @@
 		PhysicalSize,
 		primaryMonitor
 	} from '@tauri-apps/api/window';
+	import { windowTitle } from '#lib/dashboard.ts';
 	import { db } from '#lib/db.ts';
 	import {
 		createNote,
@@ -40,6 +41,8 @@
 	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
+	import NoteTitle from '#lib/ui/NoteTitle.svelte';
+	import { dragsWindow, onHeaderSpace } from '#lib/ui/note-header.ts';
 	import ResizeGrip from '#lib/ui/ResizeGrip.svelte';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
@@ -62,6 +65,8 @@
 	// Set when the app moves the window, so that move doesn't become its home.
 	let movedByApp = false;
 	let header: HTMLElement | undefined = $state();
+	// The title's text field is open (a double-click, or More actions).
+	let editingTitle = $state(false);
 	let editor: EditorHandle | undefined = $state();
 	// The last text/checklist switch, so switching straight back restores it.
 	let lastSwitch: KindSwitch | null = null;
@@ -87,6 +92,16 @@
 
 	// Moves and resizes fire many events; save once the window settles.
 	const saveGeometry = debounce(saveRect, 400);
+
+	// D-44: what Narrator and window lists call this window, once the title or
+	// the first line stops changing. Rust opens it as "Note".
+	const windowName = $derived(note ? windowTitle(note) : null);
+	const nameWindow = debounce(() => {
+		if (windowName) return appWindow.setTitle(windowName);
+	}, 300);
+	$effect(() => {
+		if (windowName) nameWindow();
+	});
 
 	async function saveRect() {
 		if (!note) return;
@@ -322,6 +337,12 @@
 		await persist({ color });
 	}
 
+	async function rename(title: string) {
+		if (!note) return;
+		note.title = title;
+		await persist({ title });
+	}
+
 	async function togglePin() {
 		if (!note) return;
 		const layer = otherLayer(note.layer);
@@ -374,6 +395,7 @@
 			color: note.color,
 			layer: note.layer,
 			hideCompleted: note.hideCompleted,
+			title: note.title,
 			x,
 			y,
 			width: size.width,
@@ -384,15 +406,6 @@
 		});
 		await announceChange(copy.id);
 		await openNoteWindow(copy.id, true);
-	}
-
-	// The Dashboard, with this note open in its pane. Save first, so it
-	// shows what you just typed.
-	async function showInDashboard() {
-		if (!note) return;
-		saveContent.cancel();
-		await persist({ content: note.content });
-		await invoke('show_in_dashboard', { id: note.id });
 	}
 
 	// Escape in the text: to the header's first button. Escape there: back.
@@ -406,6 +419,11 @@
 		// An open popover takes its own Escape.
 		if (event.key !== 'Escape' || document.querySelector(':popover-open')) return;
 		event.preventDefault();
+		backToText();
+	}
+
+	// To where the caret was when you left the text, or the first row.
+	function backToText() {
 		const row = leftAt?.startContainer.parentElement?.closest<HTMLElement>('[data-row-id]');
 		if (leftAt && row?.isConnected) {
 			row.focus();
@@ -454,18 +472,21 @@ ${error.stack ?? ''}`
 			class="relative flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
-			<!-- "deep": a press anywhere in the header drags the window; the
-			     buttons inside still click. -->
-			<!-- Escape from a header button returns to the text. -->
+			<!-- A press anywhere in the header but its buttons drags the window
+			     once it moves; a double-click there opens the title (O-01).
+			     Escape from a header button returns to the text. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<header
 				bind:this={header}
+				{@attach dragsWindow(() => void appWindow.startDragging())}
 				onkeydown={onHeaderKeydown}
-				data-tauri-drag-region="deep"
-				class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
+				ondblclick={(event) => {
+					if (onHeaderSpace(event)) editingTitle = true;
+				}}
+				class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
-				<div class={['flex', fade]}>
+				<div class={['flex justify-self-start', fade]}>
 					<NoteHeaderButton
 						label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
 						onclick={() => void toggleKind()}>
@@ -476,7 +497,17 @@ ${error.stack ?? ''}`
 						{/if}
 					</NoteHeaderButton>
 				</div>
-				<div class={['flex gap-1', fade]}>
+				<!-- The title, centred between the button groups (O-01). The sides
+				     share the space evenly, so it's truly centred until it's too
+				     long, when it slides towards the narrower side and then cuts off. -->
+				<div class="flex min-w-0 justify-center">
+					<NoteTitle
+						title={note.title}
+						bind:editing={editingTitle}
+						onrename={(title: string) => void rename(title)}
+						ondone={backToText} />
+				</div>
+				<div class={['flex gap-1 justify-self-end', fade]}>
 					<!-- Says what a click does, like the Dashboard's layer button (D-34). -->
 					<NoteHeaderButton label={layerAction(note.layer)} onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
@@ -488,6 +519,7 @@ ${error.stack ?? ''}`
 					<!-- Colour lives in the menu; the header has no colour button. -->
 					<NoteMenu
 						color={{ value: note.color, onpick: (color: NoteColor) => void pickColor(color) }}
+						title={{ has: note.title !== '', onedit: () => (editingTitle = true) }}
 						completed={note.kind === 'checklist'
 							? {
 									hidden: note.hideCompleted,
@@ -495,7 +527,6 @@ ${error.stack ?? ''}`
 								}
 							: undefined}
 						onduplicate={() => void duplicate()}
-						ondashboard={() => void showInDashboard()}
 						ontrash={() => void moveToTrash()} />
 					<NoteHeaderButton label="Hide note" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />

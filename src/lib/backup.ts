@@ -1,4 +1,4 @@
-import { firstLine } from './dashboard';
+import { noteName } from './dashboard';
 import { NOTE_COLORS, NOTE_KINDS, NOTE_LAYERS, type Note } from './notes';
 
 /** One Markdown file: its name without ".md", and its text. */
@@ -6,10 +6,11 @@ export type ExportFile = { name: string; content: string };
 
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
-// A name Windows accepts: no <>:"/\|?* or control characters, no trailing dots
-// or spaces, 60 characters at most.
+// The note's name (title, else first line), made one Windows accepts: no
+// <>:"/\|?* or control characters, no trailing dots or spaces, 60 characters
+// at most.
 function fileName(note: Note): string {
-	const name = firstLine(note)
+	const name = noteName(note)
 		// eslint-disable-next-line no-control-regex
 		.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '')
 		.replace(/\s+/g, ' ')

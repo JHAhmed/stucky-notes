@@ -46,6 +46,7 @@ function props(readonly: boolean, onuntrash = vi.fn()) {
 		onhidecompleted: vi.fn(),
 		onfront: vi.fn(),
 		onclose: vi.fn(),
+		onrename: vi.fn(),
 		onuntrash
 	};
 }
@@ -70,5 +71,40 @@ describe('NotePane from the Trash', () => {
 			.element(page.getByText('In the Trash. Restore it to edit.'))
 			.not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
+	});
+});
+
+// O-01: the pane shows a note's title and renames it, as the note does.
+describe('NotePane title', () => {
+	const field = () => page.getByRole('textbox', { name: 'Title' });
+
+	it('shows the title and renames it with a double-click', async () => {
+		const pane = { ...props(false), note: { ...note, deletedAt: null, title: 'Groceries' } };
+		await render(NotePane, pane);
+		await userEvent.dblClick(page.getByText('Groceries'));
+		await userEvent.fill(field(), 'Shopping');
+		await userEvent.keyboard('{Enter}');
+		expect(pane.onrename).toHaveBeenCalledExactlyOnceWith('Shopping');
+	});
+
+	it('adds a title with a double-click on the header', async () => {
+		await render(NotePane, props(false));
+		await userEvent.dblClick(
+			page.getByRole('complementary', { name: 'Note' }).element().querySelector('header')!
+		);
+		await expect.element(field()).toHaveFocus();
+	});
+
+	it('offers Add title in More actions, for a text note too', async () => {
+		await render(NotePane, props(false));
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await userEvent.click(page.getByRole('button', { name: 'Add title' }));
+		await expect.element(field()).toHaveFocus();
+	});
+
+	it('shows the title of a note in the Trash, but won’t rename it', async () => {
+		await render(NotePane, { ...props(true), note: { ...note, title: 'Groceries' } });
+		await userEvent.dblClick(page.getByText('Groceries'));
+		await expect.element(field()).not.toBeInTheDocument();
 	});
 });

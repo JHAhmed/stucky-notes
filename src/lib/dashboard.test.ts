@@ -7,8 +7,10 @@ import {
 	focusAfterRemoval,
 	formatTime,
 	matchesSearch,
+	noteName,
 	sidebarCollapsed,
-	sortNotes
+	sortNotes,
+	windowTitle
 } from './dashboard';
 import type { Note } from './notes';
 
@@ -55,6 +57,27 @@ describe('firstLine', () => {
 	});
 });
 
+describe('noteName', () => {
+	it('is the title, trimmed, when the note has one', () => {
+		expect(noteName(note({ title: '  Groceries ', content: 'Milk' }))).toBe('Groceries');
+	});
+
+	it('is the first line when the note has no title', () => {
+		expect(noteName(note({ title: ' ', content: 'Milk\nEggs' }))).toBe('Milk');
+		expect(noteName(note({ content: '' }))).toBe('');
+	});
+});
+
+describe('windowTitle', () => {
+	it('names the window after the note, then the app', () => {
+		expect(windowTitle(note({ title: 'Groceries', content: 'Milk' }))).toBe(
+			'Groceries - Stucky Notes'
+		);
+		expect(windowTitle(note({ content: 'Milk' }))).toBe('Milk - Stucky Notes');
+		expect(windowTitle(note({ content: '' }))).toBe('Empty note - Stucky Notes');
+	});
+});
+
 describe('matchesSearch', () => {
 	it('matches any line, ignoring case', () => {
 		expect(matchesSearch(note({ content: 'Groceries\nOat MILK' }), 'milk')).toBe(true);
@@ -64,6 +87,10 @@ describe('matchesSearch', () => {
 		const checklist = note({ kind: 'checklist', content: '- [ ] Pack\n  - [x] Socks' });
 		expect(matchesSearch(checklist, 'socks')).toBe(true);
 		expect(matchesSearch(checklist, '[x]')).toBe(false);
+	});
+
+	it('matches the title too', () => {
+		expect(matchesSearch(note({ title: 'Groceries', content: 'Milk' }), 'groc')).toBe(true);
 	});
 
 	it('matches everything for a blank query', () => {
@@ -112,6 +139,11 @@ describe('sortNotes', () => {
 
 	it('sorts A–Z ignoring capitals, numbers as numbers, empty notes last', () => {
 		expect(ids(sortNotes([empty, a, b, c], 'title'))).toEqual(['c', 'b', 'a', 'empty']);
+	});
+
+	it('sorts a titled note A–Z by its title, not its first line', () => {
+		const titled = note({ id: 'titled', title: 'Aardvark', content: 'zebra' });
+		expect(ids(sortNotes([a, titled], 'title'))).toEqual(['titled', 'a']);
 	});
 
 	it('leaves the list it was given alone', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeTime, firstLine, formatTime } from '../dashboard';
+	import { describeTime, formatTime, noteName } from '../dashboard';
 	import { layerAction, type Note } from '../notes';
 	import IconButton from './IconButton.svelte';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
@@ -45,7 +45,7 @@
 		ondelete
 	}: Props = $props();
 
-	const line = $derived(firstLine(note));
+	const line = $derived(noteName(note));
 	// DESIGN.md: a hidden note's title drops to ink-muted and its swatch to 45%.
 	// Not an opacity on the text, which fell under 4.5:1.
 	const hidden = $derived(!note.visible && !inTrash);

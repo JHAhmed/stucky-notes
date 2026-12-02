@@ -3,6 +3,7 @@
 // that record what the page asked for, and let a test fire window events.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Note } from '#lib/notes.ts';
 
@@ -23,6 +24,7 @@ const fake = vi.hoisted(() => {
 		noteChanged: null as ((id: string) => void) | null,
 		getNote: vi.fn(),
 		updateNote: vi.fn(),
+		createNote: vi.fn(),
 		invoke: vi.fn(),
 		setNoteLayer: vi.fn(),
 		window: {
@@ -34,6 +36,8 @@ const fake = vi.hoisted(() => {
 			setPosition: vi.fn(),
 			setSize: vi.fn(),
 			setFocus: vi.fn<() => void>(),
+			setTitle: vi.fn<(title: string) => void>(),
+			startDragging: vi.fn<() => void>(),
 			destroy: vi.fn<() => void>()
 		}
 	};
@@ -82,6 +86,8 @@ vi.mock('@tauri-apps/api/window', () => {
 				return ok();
 			},
 			setFocus: () => ok(w.setFocus()),
+			setTitle: (title: string) => ok(w.setTitle(title)),
+			startDragging: () => ok(w.startDragging()),
 			destroy: () => ok(w.destroy()),
 			onMoved: (h: never) => fake.on(fake.windowHandlers, 'moved', h),
 			onResized: (h: never) => fake.on(fake.windowHandlers, 'resized', h),
@@ -100,7 +106,7 @@ vi.mock('#lib/notes.ts', async (original) => ({
 	...(await original<typeof import('#lib/notes.ts')>()),
 	getNote: fake.getNote,
 	updateNote: fake.updateNote,
-	createNote: vi.fn(),
+	createNote: fake.createNote,
 	trashNote: vi.fn()
 }));
 vi.mock('#lib/sync.ts', () => ({
@@ -310,5 +316,75 @@ describe('note page: a restore', () => {
 		fake.window.setPosition.mockClear();
 		await restoreTo({ x: 500, y: 400, homeX: 500, homeY: 400 });
 		expect(fake.window.setPosition).not.toHaveBeenCalled();
+	});
+});
+
+// D-44: Narrator and window lists call a note by its name, not "Note".
+describe('note page: its window title', () => {
+	const titled = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+	it('names the window after the note’s title', async () => {
+		await open(savedNote({ title: 'Groceries' }));
+		await titled();
+		expect(fake.window.setTitle).toHaveBeenLastCalledWith('Groceries - Stucky Notes');
+	});
+
+	it('names an untitled note’s window after its first line', async () => {
+		await open(savedNote({ content: 'Milk\nEggs' }));
+		await titled();
+		expect(fake.window.setTitle).toHaveBeenLastCalledWith('Milk - Stucky Notes');
+	});
+});
+
+describe('note page: Duplicate', () => {
+	it('copies the title', async () => {
+		fake.createNote.mockResolvedValue(savedNote({ id: 'n2', title: 'Groceries' }));
+		await open(savedNote({ title: 'Groceries' }));
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await userEvent.click(page.getByRole('button', { name: 'Duplicate' }));
+		await settle();
+		expect(fake.createNote).toHaveBeenCalledWith(
+			{},
+			expect.objectContaining({ title: 'Groceries' })
+		);
+	});
+});
+
+// O-01: Tauri's drag region started Windows' move loop on the press, which
+// ate the second click, so the header drags only once the pointer moves.
+describe('note page: its header', () => {
+	const header = () => document.querySelector('header')!;
+	const mouse = (target: Element, type: string, init: MouseEventInit = {}) =>
+		target.dispatchEvent(
+			new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, ...init })
+		);
+
+	it('drags the window once a press moves, not on the press', async () => {
+		await open(savedNote());
+		mouse(header(), 'mousedown', { screenX: 100, screenY: 10 });
+		mouse(window as never, 'mousemove', { screenX: 102, screenY: 10 });
+		expect(fake.window.startDragging).not.toHaveBeenCalled();
+		mouse(window as never, 'mousemove', { screenX: 110, screenY: 12 });
+		expect(fake.window.startDragging).toHaveBeenCalledOnce();
+	});
+
+	it('doesn’t drag after the button is let go', async () => {
+		await open(savedNote());
+		mouse(header(), 'mousedown', { screenX: 100, screenY: 10 });
+		mouse(window as never, 'mouseup', { buttons: 0 });
+		mouse(window as never, 'mousemove', { screenX: 140, screenY: 10, buttons: 0 });
+		expect(fake.window.startDragging).not.toHaveBeenCalled();
+	});
+
+	it('opens the title on a double-click, with or without one', async () => {
+		await open(savedNote());
+		mouse(header(), 'dblclick');
+		await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+	});
+
+	it('doesn’t open the title from a double-click on a button', async () => {
+		await open(savedNote());
+		mouse(page.getByRole('button', { name: 'Hide note' }).element(), 'dblclick');
+		await expect.element(page.getByRole('textbox', { name: 'Title' })).not.toBeInTheDocument();
 	});
 });
