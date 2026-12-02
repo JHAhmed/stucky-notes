@@ -20,7 +20,7 @@ pub struct Wakes {
 }
 
 /// Milliseconds since 1970, like the notes' times.
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
   SystemTime::now()
     .duration_since(UNIX_EPOCH)
     .map(|since| i64::try_from(since.as_millis()).unwrap_or(i64::MAX))

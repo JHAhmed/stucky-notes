@@ -29,14 +29,14 @@ fn safe_name(name: &str) -> bool {
 
 /// What a file error interrupted: saving (a backup, an export) or opening.
 #[derive(Clone, Copy)]
-enum Doing {
+pub(crate) enum Doing {
   Save,
   Open,
 }
 
 /// A file error as a sentence with a next step, not Windows' own words
 /// ("Access is denied. (os error 5)"). Only the rare ones keep the OS text (D-40).
-fn plain(error: &io::Error, doing: Doing) -> String {
+pub(crate) fn plain(error: &io::Error, doing: Doing) -> String {
   // Another app holds the file: sharing or lock violation. Windows codes only;
   // elsewhere 32 and 33 mean other things.
   if cfg!(windows) && matches!(error.raw_os_error(), Some(32 | 33)) {

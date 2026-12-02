@@ -3,6 +3,7 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod daily;
 mod database;
 mod files;
 mod hotkey;
@@ -136,6 +137,11 @@ pub fn run() {
       files::export_markdown,
       files::save_backup,
       files::open_backup,
+      daily::daily_status,
+      daily::choose_daily_folder,
+      daily::stop_daily_backups,
+      daily::save_daily_backup,
+      daily::daily_backup_failed,
       updates::update_status,
       updates::check_for_updates,
       updates::install_update,
@@ -166,6 +172,8 @@ pub fn run() {
       hotkey::warn_if_taken(app.handle());
       // Keep notes.db itself current (src/database.rs).
       database::watch(app.handle());
+      // A backup each day, if you picked a folder for them (R-04).
+      daily::watch(app.handle());
       monitors::watch(app.handle().clone());
       // Desktop notes stay visible through Win+D.
       #[cfg(windows)]

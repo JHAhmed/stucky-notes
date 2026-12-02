@@ -10,6 +10,7 @@
 		type Settings,
 		type ThemeSetting
 	} from '../settings';
+	import type { DailyStatus } from '../daily-backup';
 	import type { NoteColor } from '../notes';
 	import type { UpdateStatus } from '../updates';
 	import AboutSettings from './AboutSettings.svelte';
@@ -39,6 +40,8 @@
 		onchange: <K extends EditableSetting>(key: K, value: Settings[K]) => void;
 		/** A restore wrote notes: the page reloads its lists. */
 		onrestored: () => void;
+		/** Where daily backups stand. */
+		daily: DailyStatus;
 		update: UpdateStatus;
 		/** Restart to install the waiting update. */
 		onupdate: () => void;
@@ -48,7 +51,8 @@
 		onshortcuts: () => void;
 	};
 
-	let { settings, onchange, onrestored, update, onupdate, oncheck, onshortcuts }: Props = $props();
+	let { settings, onchange, onrestored, daily, update, onupdate, oncheck, onshortcuts }: Props =
+		$props();
 
 	const darkSystem = new MediaQuery('(prefers-color-scheme: dark)');
 	const dark = $derived(
@@ -213,7 +217,7 @@
 			</SettingsRow>
 		</SettingsGroup>
 
-		<BackupSettings {onrestored} />
+		<BackupSettings {onrestored} {daily} />
 
 		<AboutSettings {update} {onupdate} {oncheck} />
 	</div>

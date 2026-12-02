@@ -226,6 +226,12 @@ export async function listTrash(db: Db): Promise<Note[]> {
 	return rows.map(fromRow);
 }
 
+/** What a backup holds: every note, and the Trash. */
+export async function listEverything(db: Db): Promise<Note[]> {
+	const [notes, trash] = await Promise.all([listNotes(db), listTrash(db)]);
+	return [...notes, ...trash];
+}
+
 export async function trashNote(db: Db, id: string, now = Date.now()): Promise<void> {
 	await db.execute(
 		// A note restored from the Trash comes back hidden, not later on its own.
