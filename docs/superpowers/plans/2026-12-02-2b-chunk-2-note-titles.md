@@ -113,7 +113,22 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
   - In a three-row checklist, the second row's text box is named "Task 2 of 3". With the first row ticked and hidden, the first shown row is "Task 1 of 2".
   - Then the markup.
 - [x] **DESIGN.md.** The Header section gains the title (its place, look, editing, and the double-click), the `note-title` token in the token block and the Hierarchy table, More actions' new item, and the Dashboard row showing the title. Prettier on it.
-- [ ] **Checks, Win+D, merge.**
+- [x] **Checks, Win+D, merge.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and svelte-autofixer on every changed component.
   - **With you, in the dev build:** Narrator (Win+Ctrl+Enter) reads a note's window as "Groceries - Stucky Notes" and a row as "Task 2 of 3". Then the Win+D checklist: steps 1 and 5–8 of audit 03's list, and the Win+D-twice sequence. Plus: rename a desktop note, then Win+D; it stays, with its new title.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-2-titles`: the note's name (99b952e), `NoteTitle` (9e0fcd9), the note window (e600989), the pane (94c76c8), rows as a list (26f73f2), DESIGN.md (c36f644), then the hand-check fixes below.
+- **Tasks 1–6 went as planned**, with one fix found in testing: clicking away from the title field saves but doesn't call `ondone`, so focus stays where you clicked instead of jumping back to the text.
+- **The owner's hand check changed four things:**
+  - A double-click anywhere on the header (not only on an existing title) adds or renames the title.
+  - The header no longer uses Tauri's drag region. Its move loop started on the press and swallowed the second click, so a double-click never reached the page. `note-header.ts` starts the drag only once the pointer moves 4px (SM_CXDRAG).
+  - More actions stops 8px above the window's bottom and scrolls, so a short note doesn't cut it off.
+  - The title field is a quiet 16px chip with a faint inset edge, not a marigold ring.
+- **Scrollbars:** the menu showed Windows' default scrollbar. DESIGN.md now has a scrollbar rule (`scrollbar-app` or `scrollbar-note` beside every overflow class, never `scrollbar-width` or `scrollbar-color`), and `src/lib/scrollbars.test.ts` checks it. A menu's thumb rests at 25% instead of 45%, and the app scrollbar brightens on hover without widening (owner's calls).
+- **Show in Dashboard is gone** from More actions, with its command and the Dashboard's `note:<id>` view: the owner found it served no purpose (DECISIONS.md).
+- **Chunk 5's collapse needs its own gesture**, since the header's double-click now opens the title.
+- Checks: `bun run check` and lint clean; 334 tests in 31 files; `cargo fmt`, clippy with `-D warnings` and 35 Rust tests pass; svelte-autofixer clean.
+- **With the owner in the dev build:** Narrator reads the window as "{title} - Stucky Notes" and a row as "Task 2 of 3". Win+D steps 1 and 5–8, the Win+D-twice sequence, and renaming a desktop note then Win+D all pass.
