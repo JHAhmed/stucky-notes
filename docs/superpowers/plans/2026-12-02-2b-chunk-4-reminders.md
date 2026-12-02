@@ -94,15 +94,15 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 **Produces:** `type WakeChoice = { label: string; at: number }`, `wakeChoices(now: Date): WakeChoice[]`, `nextMorning(now: Date): Date`, `wakeLabel(at: number, now: number, locale?: string): string`, `describeWake(at: number, now: number, locale?: string): string`.
 
-- [ ] **Failing tests, `wake.test.ts`**, with fixed local dates (`new Date(2026, 11, 2, 14, 30)` is Wednesday 2 Dec 2026, 2:30 pm) and `locale` `'en-GB'` where text is checked:
+- [x] **Failing tests, `wake.test.ts`**, with fixed local dates (`new Date(2026, 11, 2, 14, 30)` is Wednesday 2 Dec 2026, 2:30 pm) and `locale` `'en-GB'` where text is checked:
   - At 2:30 pm, `wakeChoices` gives, in order: "In 1 hour" at 3:30 pm; "This evening" at 6 pm today; "Tomorrow morning" at 9 am Thursday; "Next week" at 9 am Monday 7 Dec.
   - At 5:00 pm the second is "Tomorrow evening", 6 pm Thursday.
   - On a Monday, "Next week" is the Monday a week on.
   - `nextMorning` at 2:30 pm Wednesday is 9 am Thursday; at 1 am it's 9 am the same day.
   - `wakeLabel`: today gives the time only ("18:00"); another day gives the weekday and time ("Mon 09:00").
   - `describeWake`: "Back at 18:00" today, "Back tomorrow at 09:00", "Back Mon at 09:00" within a week, "Back 14 Dec at 09:00" after that.
-- [ ] **Run:** `bunx vitest run src/lib/wake.test.ts`. Expected: fails (no module).
-- [ ] **The code:**
+- [x] **Run:** `bunx vitest run src/lib/wake.test.ts`. Expected: fails (no module).
+- [x] **The code:**
 
 ```ts
 // "Hide until…" (R-09): the times the menu offers, and how a waiting note's
@@ -169,7 +169,7 @@ export function describeWake(when: number, now: number, locale?: string): string
 }
 ```
 
-- [ ] **Run** it again. Expected: pass. **Commit:** "Hide until: the times it offers, and how a waiting note's time reads (R-09)".
+- [x] **Run** it again. Expected: pass. **Commit:** "Hide until: the times it offers, and how a waiting note's time reads (R-09)".
 
 ### Task 2: Waiting and waking in the database (`notes.ts`)
 
@@ -177,13 +177,13 @@ export function describeWake(when: number, now: number, locale?: string): string
 
 **Produces:** `wakeDueNotes(db: Db, now?: number): Promise<string[]>`; `updateNote`, `showAllNotes` and `trashNote` clear `wakeAt` as stated.
 
-- [ ] **Failing tests, `notes.test.ts`:**
+- [x] **Failing tests, `notes.test.ts`:**
   - `updateNote(db, id, { visible: true })` on a note with `wakeAt: 5000` leaves `wakeAt` null. `updateNote(db, id, { visible: false, wakeAt: 5000 })` saves both. `updateNote(db, id, { color: 'mint' })` leaves `wakeAt` alone.
   - `showAllNotes` clears `wakeAt` on the notes it shows; `trashNote` clears it.
   - `wakeDueNotes(db, 5000)` with notes waiting until 4000 (hidden), 5000 (hidden), 6000 (hidden), one at 3000 in the Trash, and a visible one: returns the first two ids, which are now visible with `wakeAt` null and `updatedAt` 5000. The 6000 one and the trashed one are untouched.
   - `wakeDueNotes` with nothing due returns `[]`.
-- [ ] **Run:** `bunx vitest run src/lib/notes.test.ts`. Expected: the new tests fail.
-- [ ] **The code:**
+- [x] **Run:** `bunx vitest run src/lib/notes.test.ts`. Expected: the new tests fail.
+- [x] **The code:**
   - In `updateNote`, before `changedFields`:
 
 ```ts
@@ -212,7 +212,7 @@ export async function wakeDueNotes(db: Db, now = Date.now()): Promise<string[]> 
 
 The test database's `select` runs `prepare(sql).all()`, which handles `RETURNING`; so does the SQL plugin's `select` (SQLite 3.35+). If the plugin turns out not to, the hand check in Task 7 shows it: split it into a `SELECT` and an `UPDATE … WHERE id IN (…)` keyed on the same condition.
 
-- [ ] **Run** them again, then `bun run check`. **Commit:** "Showing or trashing a note cancels its wait, and due notes wake in one go (R-09)".
+- [x] **Run** them again, then `bun run check`. **Commit:** "Showing or trashing a note cancels its wait, and due notes wake in one go (R-09)".
 
 ### Task 3: Rust's timer (`wake.rs`)
 
@@ -220,11 +220,11 @@ The test database's `select` runs `prepare(sql).all()`, which handles `RETURNING
 
 **Produces:** the command `schedule_wake(at: i64)`; `wake::watch(app)` started in `setup`; it runs `app_windows::run_chore(app, "wake")` when a time comes.
 
-- [ ] **Failing Rust tests** in `wake.rs`'s `mod tests`, on the pure helpers:
+- [x] **Failing Rust tests** in `wake.rs`'s `mod tests`, on the pure helpers:
   - `due(&mut vec![5, 1, 9], 5)` is true and leaves `[9]`; `due(&mut vec![9], 5)` is false and leaves `[9]`; `due(&mut vec![], 5)` is false.
   - `wait_for(&[9_000], 1_000)` is 8 s; `wait_for(&[100_000], 0)` is capped at 30 s; `wait_for(&[], 0)` is 30 s; a time already past gives zero.
-- [ ] **Run:** `cargo test wake` in `src-tauri`. Expected: fails to compile (no module).
-- [ ] **The code:**
+- [x] **Run:** `cargo test wake` in `src-tauri`. Expected: fails to compile (no module).
+- [x] **The code:**
 
 ```rust
 //! "Hide until…" (R-09): Rust keeps the times notes are due back, not the
@@ -296,7 +296,7 @@ pub fn watch(app: &AppHandle) {
 
 In `lib.rs`: `mod wake;`, `wake::schedule_wake` in the invoke handler, and `wake::watch(app.handle());` in `setup` before the restore chore. `app_windows::run_chore` returns `bool`: false when that chore's window is already open (its existing guard), so the timer can retry a time it would otherwise drop. Its other callers ignore it.
 
-- [ ] **Run** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt`. **Commit:** "Rust keeps the times hidden notes are due back, and runs the wake chore (R-09)".
+- [x] **Run** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt`. **Commit:** "Rust keeps the times hidden notes are due back, and runs the wake chore (R-09)".
 
 ### Task 4: Waking: the chores and coming back in front
 
@@ -306,9 +306,9 @@ In `lib.rs`: `mod wake;`, `wake::schedule_wake` in the invoke handler, and `wake
 
 **Produces:** `openNoteWindows(ids: string[], options?: { wake?: boolean }): Promise<number>`, `scheduleWake(at: number): Promise<void>`, `bringBack(): Promise<void>`.
 
-- [ ] **Failing tests, the note page's `page.svelte.test.ts`:** a desktop note opened with `?wake` in the URL calls `bring_back` once, after `set_note_layer`. A note on top with `?wake`, and any note without it, never do.
-- [ ] **Run.** Expected: fails.
-- [ ] **Rust, `notes.rs`:**
+- [x] **Failing tests, the note page's `page.svelte.test.ts`:** a desktop note opened with `?wake` in the URL calls `bring_back` once, after `set_note_layer`. A note on top with `?wake`, and any note without it, never do.
+- [x] **Run.** Expected: fails.
+- [x] **Rust, `notes.rs`:**
   - `open_note(app, id, focus, wake)`: with `wake`, the path is `note/{id}?wake`. `openNoteWindow` and `openNoteWindows` pass `wake: false` by default.
   - New:
 
@@ -346,9 +346,9 @@ pub fn bring_back(window: WebviewWindow) -> Result<(), String> {
     Match `before`/`now`'s types to what `win32::front()` returns. A destroyed window ends the thread through `hwnd()` failing.
 
 - Register `notes::bring_back` in `lib.rs`.
-- [ ] **JS, `note-window.ts`:** `openNoteWindows(ids, { wake = false } = {})` passes `wake` to `open_note`; `scheduleWake(at)` invokes `schedule_wake`; `bringBack()` invokes `bring_back`.
-- [ ] **The note page:** after its first `setNoteLayer(layer, focus)`, `if (page.url.searchParams.has('wake') && note.layer === 'desktop') await bringBack();`.
-- [ ] **The chores:**
+- [x] **JS, `note-window.ts`:** `openNoteWindows(ids, { wake = false } = {})` passes `wake` to `open_note`; `scheduleWake(at)` invokes `schedule_wake`; `bringBack()` invokes `bring_back`.
+- [x] **The note page:** after its first `setNoteLayer(layer, focus)`, `if (page.url.searchParams.has('wake') && note.layer === 'desktop') await bringBack();`.
+- [x] **The chores:**
 
 ```ts
 // wake: Rust's timer says a "Hide until…" time came. restore (launch) wakes
@@ -371,7 +371,7 @@ if (params.name === 'wake' || params.name === 'restore') {
 
 (Inside the existing `try`, so the window is still destroyed in `finally`. `show-all` keeps its own branch.)
 
-- [ ] **Run** the tests, `bun run check`, Rust checks, svelte-autofixer on the note page. **Commit:** "A due note comes back in front without taking focus, and at launch if it was missed (R-09)".
+- [x] **Run** the tests, `bun run check`, Rust checks, svelte-autofixer on the note page. **Commit:** "A due note comes back in front without taking focus, and at launch if it was missed (R-09)".
 
 ### Task 5: Choosing a time (More actions)
 
@@ -379,15 +379,15 @@ if (params.name === 'wake' || params.name === 'restore') {
 
 **Consumes:** `wakeChoices`, `wakeLabel`, `nextMorning` (task 1); `scheduleWake` (task 4).
 
-- [ ] **Failing tests, `NoteMenu.svelte.test.ts`:**
+- [x] **Failing tests, `NoteMenu.svelte.test.ts`:**
   - With `onhideuntil`, the menu has "Hide until…" after Duplicate; without it, none.
   - Clicking it shows the page: a "Back" button, then the four presets by name, then "Pick a date and time…". The first page's items are gone.
   - Clicking "Tomorrow morning" closes the menu and calls `onhideuntil` with 9 am tomorrow (`vi.setSystemTime` fixes now).
   - "Pick a date and time…" shows a "Date and time" field holding tomorrow 9 am, with `min` now; filling it with a time and clicking "Hide" calls `onhideuntil` with that time. A time in the past disables "Hide".
   - "Back" returns to the first page; closing and reopening the menu starts on the first page.
-- [ ] **Failing tests, `NotePane.svelte.test.ts`:** the pane's More actions has "Hide until…", and a preset calls the pane's `onhideuntil`.
-- [ ] **Run.** Expected: fail.
-- [ ] **The menu.** `NoteMenu` gains `onhideuntil?: (at: number) => void` and `let page: 'main' | 'wake' = $state('main')`, reset to `'main'` on the popover's `toggle` event when it closes. On the wake page:
+- [x] **Failing tests, `NotePane.svelte.test.ts`:** the pane's More actions has "Hide until…", and a preset calls the pane's `onhideuntil`.
+- [x] **Run.** Expected: fail.
+- [x] **The menu.** `NoteMenu` gains `onhideuntil?: (at: number) => void` and `let page: 'main' | 'wake' = $state('main')`, reset to `'main'` on the popover's `toggle` event when it closes. On the wake page:
 
 ```svelte
 {#snippet choice(label: string, when: number)}
@@ -404,9 +404,9 @@ if (params.name === 'wake' || params.name === 'restore') {
 
 The choices are computed when the page opens (`wakeChoices(new Date())`), so "In 1 hour" is an hour from then. The picker: an `<input type="datetime-local" aria-label="Date and time">` bound to a string, `min` now, starting at `nextMorning`; "Hide" is a primary `Button`, disabled unless the value parses to a time after now. The field follows the theme (`color-scheme` is already set by the app).
 
-- [ ] **The note page:** `hideUntil(at)`: `saveContent.cancel()`, `persist({ visible: false, wakeAt: at, content: note.content })`, `scheduleWake(at)`, then `appWindow.destroy()`. Pass `onhideuntil={(at) => void hideUntil(at)}`.
-- [ ] **The pane and Dashboard:** `NotePane` gains `onhideuntil` and passes it to its `NoteMenu` (not in the Trash). The Dashboard's `hideUntil(note, at)`: `updateNote(db, id, { visible: false, wakeAt: at })`, `announceChange(id)`, `closeNoteWindow(id)`, `scheduleWake(at)`, `load()`.
-- [ ] **Run** the tests, `bun run check`, lint, svelte-autofixer on `NoteMenu`, `NotePane`, both pages. **Commit:** "Hide until… in More actions: four presets or a time you pick (R-09)".
+- [x] **The note page:** `hideUntil(at)`: `saveContent.cancel()`, `persist({ visible: false, wakeAt: at, content: note.content })`, `scheduleWake(at)`, then `appWindow.destroy()`. Pass `onhideuntil={(at) => void hideUntil(at)}`.
+- [x] **The pane and Dashboard:** `NotePane` gains `onhideuntil` and passes it to its `NoteMenu` (not in the Trash). The Dashboard's `hideUntil(note, at)`: `updateNote(db, id, { visible: false, wakeAt: at })`, `announceChange(id)`, `closeNoteWindow(id)`, `scheduleWake(at)`, `load()`.
+- [x] **Run** the tests, `bun run check`, lint, svelte-autofixer on `NoteMenu`, `NotePane`, both pages. **Commit:** "Hide until… in More actions: four presets or a time you pick (R-09)".
 
 ### Task 6: The Dashboard's clock badge
 
@@ -414,11 +414,11 @@ The choices are computed when the page opens (`wakeChoices(new Date())`), so "In
 
 **Consumes:** `describeWake` (task 1).
 
-- [ ] **Failing tests, `NoteRow.svelte.test.ts`:**
+- [x] **Failing tests, `NoteRow.svelte.test.ts`:**
   - A hidden note with `wakeAt` shows an `alarm-clock` badge whose `title` is `describeWake(wakeAt, now)`, and the row's description (`{id}-when`) ends with it.
   - A visible note with a stale `wakeAt`, a note without one, and a row in the Trash show no badge.
-- [ ] **Run.** Expected: fail.
-- [ ] **The code:** after the name span, when `!note.visible && note.wakeAt !== null && !inTrash`:
+- [x] **Run.** Expected: fail.
+- [x] **The code:** after the name span, when `!note.visible && note.wakeAt !== null && !inTrash`:
 
 ```svelte
 <span class="shrink-0 text-ink-subtle" title={waking} aria-hidden="true">
@@ -428,17 +428,27 @@ The choices are computed when the page opens (`wakeChoices(new Date())`), so "In
 
 with `const waking = $derived(note.wakeAt === null ? '' : describeWake(note.wakeAt, now))`, and the hidden `{id}-when` span reading `{described}{waking ? `. ${waking}` : ''}`.
 
-- [ ] **Run**, check, svelte-autofixer. **Commit:** "The Dashboard marks a waiting note with a clock and its time (R-09)".
+- [x] **Run**, check, svelte-autofixer. **Commit:** "The Dashboard marks a waiting note with a clock and its time (R-09)".
 
 ### Task 7: DESIGN.md, decisions, checks, Win+D, merge
 
-- [ ] **DESIGN.md:** More actions' new item and its page (the presets, their times, the picker); "a note's time came" in the note windows section (in front without focus, settles back on the next click); the row's clock badge; `alarm-clock`, `calendar` and `arrow-left` in the icon table.
-- [ ] **audit/DECISIONS.md:** a row for Q-24 / R-09: quiet return, no notification; in More actions only. **docs/backlog.md:** R-09 done in 1.2.
-- [ ] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, svelte-autofixer on every changed component.
-- [ ] **With you, in the dev build:**
+- [x] **DESIGN.md:** More actions' new item and its page (the presets, their times, the picker); "a note's time came" in the note windows section (in front without focus, settles back on the next click); the row's clock badge; `alarm-clock`, `calendar` and `arrow-left` in the icon table.
+- [x] **audit/DECISIONS.md:** a row for Q-24 / R-09: quiet return, no notification; in More actions only. **docs/backlog.md:** R-09 done in 1.2.
+- [x] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, svelte-autofixer on every changed component.
+- [x] **With you, in the dev build:**
   - Hide a desktop note "In 1 hour" with the clock nudged: easier, pick a time two minutes ahead. It hides; the Dashboard shows the badge and its time. At the time it comes back above your windows while you type elsewhere, and your typing isn't interrupted. Click another window: the note sinks to the desktop.
   - The same with a note on top.
   - Hide one until two minutes ahead, quit the app, wait past the time, start it: the note is back, in front.
   - Show a waiting note early with the Dashboard's eye: no badge, and it doesn't pop up later.
   - **Win+D:** steps 1 and 5–8 of audit 03's list, the Win+D-twice sequence, and two of this chunk's: a desktop note waking while Win+D has the desktop raised stays visible; a note that just came back, then Win+D twice, behaves like any desktop note.
-- [ ] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+- [x] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-4-reminders`: the times (c53e50e), waiting and waking in the database (b788d0b), Rust's timer (c098a64), coming back in front (92a405b), the menu page (3e0f5e4), the clock badge (e6f77d0), the docs (c9abc67).
+- **Went as planned, with three changes found while building:**
+  - The menu goes back to its first page when More actions is clicked, not on the popover's `toggle` event. That's the only way it opens, and it keeps the menu free of an event listener.
+  - The picker shows in place of "Pick a date and time…" on the same page, not on a third one. Focus moves to the Back row when the page opens and to the field when the picker does.
+  - The menu's Hide until tests put the More actions button on the right, as in a note. The menu hangs left from the button's right edge, so with the button at the left its wider page ran off the screen and Hide couldn't be clicked.
+- Checks: `bun run check` and lint clean; 382 tests in 34 files; `cargo fmt`, clippy with `-D warnings` and 37 Rust tests pass; svelte-autofixer clean on `NoteMenu`, `NotePane` and `NoteRow`. The pages' older suggestions (`hotkeyWorks`, `nameWindow`, `bind:this`) predate this chunk.
+- **With the owner in the dev build, all passed:** hide until a time two minutes ahead, then the note comes back in front without taking focus and settles back on the next click; the same for a note on top; quit and relaunch past the time; show early with the eye. Win+D steps 1 and 5–8, Win+D twice, a note waking while the desktop is raised, and a note that just came back then Win+D twice.
