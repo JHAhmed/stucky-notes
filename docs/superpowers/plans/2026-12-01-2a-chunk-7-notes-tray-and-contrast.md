@@ -138,3 +138,9 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 - **The design page:** new Controls, Rows, Note header, Sizes and named Icons sections. Measured in the browser: switch 36 by 20, kbd 20 tall with 4px radius and padding, note rows 52, the settings row 61 (its description line), header 20, paper 260, dialog padding 24. Screenshots in light and dark. The Buttons section's "Delete forever" now uses `trash-2`, as DESIGN.md says.
 - **Checked in the dev build:** the header focus ring sits inside the kind toggle and Hide note, uncut by the paper's edge.
 - **Still to do, with the owner:** a real Contrast theme (Night sky, then Desert) on the Dashboard, Settings and a note; the grip by hand (shows on hover, cursor, resize to the minimum, a click just above it places the caret); the tray labels; Win+D steps 1 and 5 to 8, Win+D twice, and resize-then-Win+D. Then push, CI, merge into `1.2`.
+
+## Owner checks (2026-12-02)
+
+- CI passed on 8646039.
+- The owner ran the hands-on list in the dev build: Contrast themes, the grip, the tray labels and Win+D. All passed.
+- The owner added the missing full stop after "licences" in Settings, About.
