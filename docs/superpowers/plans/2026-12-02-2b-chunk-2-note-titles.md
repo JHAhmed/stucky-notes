@@ -78,7 +78,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 ## Tasks
 
-- [ ] **Names (`dashboard.ts`, `backup.ts`, `NoteRow`).** Failing tests first:
+- [x] **Names (`dashboard.ts`, `backup.ts`, `NoteRow`).** Failing tests first:
   - `dashboard.test.ts`:
     - `noteName` gives the title, trimmed, when there is one, and the first line otherwise (`''` for an empty note).
     - `windowTitle` gives "Groceries - Stucky Notes" for a titled note, "Milk - Stucky Notes" for an untitled one whose first line is "Milk", and "Empty note - Stucky Notes" for an empty one.
@@ -87,7 +87,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
   - `backup.test.ts`: `markdownFiles` names a titled note's file after its title.
   - `NoteRow.svelte.test.ts`: a titled note's row shows its title, not its first line.
   - Then the code. `bun run test` and check.
-- [ ] **The title component and the menu item.** Failing Chromium tests first:
+- [x] **The title component and the menu item.** Failing Chromium tests first:
   - New `NoteTitle.svelte.test.ts`:
     - It shows the title, and renders nothing for `''` while not editing.
     - Without `ondrag`, a double-click opens a text field holding the title, focused, with all of it selected, and `maxlength` 60.
@@ -97,22 +97,22 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
     - `editing` set from outside (the menu) opens the field for an untitled note, empty.
   - `NoteMenu.svelte.test.ts`: with `title: { has: false, … }` the menu shows "Add title"; with `has: true`, "Rename"; clicking it closes the menu and calls `onedit`. Without the prop, neither shows.
   - Then the components. svelte-autofixer on both.
-- [ ] **The note window.** Failing tests first:
+- [x] **The note window.** Failing tests first:
   - `capabilities.test.ts`: add `setTitle: ['core:window:allow-set-title']` to its window methods. It fails once the page calls `setTitle`, until `notes.json` allows it.
   - `page.svelte.test.ts` (the fake window gains `setTitle`):
     - Opening a note titled "Groceries" sets the window title to "Groceries - Stucky Notes"; an untitled note with "Milk" gets "Milk - Stucky Notes".
     - Duplicate passes the title to `createNote`.
   - Then the page: the header grid, `NoteTitle` with `ondrag={() => void appWindow.startDragging()}`, `rename(title)` (`note.title = title; await persist({ title })`), the menu's `title`, focus back to the text when done, the window-title effect (debounced 300ms, once the note has loaded), and `title` in `duplicate()`.
   - In the dev build, by hand with you: add a title from the menu, rename it by double-clicking it, drag the note by its title, and drag it by the empty parts of the header. A long title cuts off with an ellipsis and stays clear of the buttons.
-- [ ] **The Dashboard pane.** Failing tests first, in `NotePane.svelte.test.ts`:
+- [x] **The Dashboard pane.** Failing tests first, in `NotePane.svelte.test.ts`:
   - A titled note's pane shows the title in its header; double-clicking it and typing a new one calls `onrename`.
   - The pane's More actions shows for a text note too, with "Add title".
   - Then `NotePane` and the Dashboard's `rename`. In the browser pane or the dev build: rename in the pane and see the note window's header and the list row follow.
-- [ ] **Rows as a list (D-44).** Failing tests first, in `RowEditor.svelte.test.ts`:
+- [x] **Rows as a list (D-44).** Failing tests first, in `RowEditor.svelte.test.ts`:
   - The rows' container is a list named "Tasks" (checklist) or "Lines" (text), with one `listitem` per row.
   - In a three-row checklist, the second row's text box is named "Task 2 of 3". With the first row ticked and hidden, the first shown row is "Task 1 of 2".
   - Then the markup.
-- [ ] **DESIGN.md.** The Header section gains the title (its place, look, editing, and the double-click), the `note-title` token in the token block and the Hierarchy table, More actions' new item, and the Dashboard row showing the title. Prettier on it.
+- [x] **DESIGN.md.** The Header section gains the title (its place, look, editing, and the double-click), the `note-title` token in the token block and the Hierarchy table, More actions' new item, and the Dashboard row showing the title. Prettier on it.
 - [ ] **Checks, Win+D, merge.**
   - `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and svelte-autofixer on every changed component.
   - **With you, in the dev build:** Narrator (Win+Ctrl+Enter) reads a note's window as "Groceries - Stucky Notes" and a row as "Task 2 of 3". Then the Win+D checklist: steps 1 and 5–8 of audit 03's list, and the Win+D-twice sequence. Plus: rename a desktop note, then Win+D; it stays, with its new title.
