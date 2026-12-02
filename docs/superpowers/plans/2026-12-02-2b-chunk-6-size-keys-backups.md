@@ -77,7 +77,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 **Produces:** `type SizeStep = 'bigger' | 'smaller' | 'reset'`; `sizeStep(event: Keys): SizeStep | null`; `stepped(size: NoteFontSize, step: SizeStep): NoteFontSize`; `onTextSizeKey(event: KeyboardEvent): boolean`.
 
-- [ ] **Failing tests, `text-size.test.ts`:**
+- [x] **Failing tests, `text-size.test.ts`:**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -132,8 +132,8 @@ describe('stepped', () => {
 });
 ```
 
-- [ ] Run `bun run test src/lib/text-size.test.ts`. Expected: fails, no such module.
-- [ ] **`src/lib/text-size.ts`:**
+- [x] Run `bun run test src/lib/text-size.test.ts`. Expected: fails, no such module.
+- [x] **`src/lib/text-size.ts`:**
 
 ```ts
 import { DEFAULT_SETTINGS, loadSettings, saveSetting, type NoteFontSize } from './settings';
@@ -186,10 +186,10 @@ export function onTextSizeKey(event: KeyboardEvent): boolean {
 }
 ```
 
-- [ ] Run the tests again. Expected: pass.
-- [ ] **The note page:** import `onTextSizeKey` from `#lib/text-size.ts`; first line of `onkeydown`: `if (onTextSizeKey(event)) return;`
-- [ ] **The Dashboard:** the same import, and the same first line in its `onkeydown`.
-- [ ] **`shortcuts.ts`:** in "In a note", before "Keep on top, or not":
+- [x] Run the tests again. Expected: pass.
+- [x] **The note page:** import `onTextSizeKey` from `#lib/text-size.ts`; first line of `onkeydown`: `if (onTextSizeKey(event)) return;`
+- [x] **The Dashboard:** the same import, and the same first line in its `onkeydown`.
+- [x] **`shortcuts.ts`:** in "In a note", before "Keep on top, or not":
 
 ```ts
 				{
@@ -203,8 +203,8 @@ export function onTextSizeKey(event: KeyboardEvent): boolean {
 				{ action: 'Medium text again', combos: [['Ctrl', '0']] },
 ```
 
-- [ ] `bun run check`, lint, `bun run test`, svelte-autofixer on both pages.
-- [ ] Commit: `Ctrl+=, Ctrl+- and Ctrl+0 change the note text size (R-03)`
+- [x] `bun run check`, lint, `bun run test`, svelte-autofixer on both pages.
+- [x] Commit: `Ctrl+=, Ctrl+- and Ctrl+0 change the note text size (R-03)`
 
 ### Task 2: Naming, writing and rotating the files (`daily.rs`, pure)
 
@@ -212,7 +212,7 @@ export function onTextSizeKey(event: KeyboardEvent): boolean {
 
 **Produces:** `is_day(&str) -> bool`; `prefix(pc: Option<String>) -> String`; `extra(names: Vec<String>, prefix: &str, kept: &str) -> Vec<String>`; `write(folder: &Path, prefix: &str, day: &str, contents: &str) -> io::Result<()>`; `struct Saved { folder: String, last: Option<i64>, offset: i64 }`; `due(saved: &Saved, tried: Option<i64>, now: i64) -> bool`; `RETRY_MS`.
 
-- [ ] **Failing tests** at the end of `daily.rs`. Above them, for now, the constants, `Saved` and the functions' signatures from the next step but one, each with a `todo!()` body:
+- [x] **Failing tests** at the end of `daily.rs`. Above them, for now, the constants, `Saved` and the functions' signatures from the next step but one, each with a `todo!()` body:
 
 ```rust
 #[cfg(test)]
@@ -332,8 +332,8 @@ mod tests {
 }
 ```
 
-- [ ] Run `cargo test daily` in `src-tauri`. Expected: the eight tests fail at `todo!()`.
-- [ ] **The code:**
+- [x] Run `cargo test daily` in `src-tauri`. Expected: the eight tests fail at `todo!()`.
+- [x] **The code:**
 
 ```rust
 //! Daily backups (R-04): one file a day in a folder you picked, keeping the
@@ -457,7 +457,7 @@ fn due(saved: &Saved, tried: Option<i64>, now: i64) -> bool {
 }
 ```
 
-- [ ] `cargo test daily`. Expected: 8 pass. Clippy calls these functions unused until Task 3, so Tasks 2 and 3 share one commit.
+- [x] `cargo test daily`. Expected: 8 pass. Clippy calls these functions unused until Task 3, so Tasks 2 and 3 share one commit.
 
 ### Task 3: The schedule and the commands (`daily.rs`)
 
@@ -467,8 +467,8 @@ fn due(saved: &Saved, tried: Option<i64>, now: i64) -> bool {
 
 **Produces:** commands `daily_status() -> Status`, `choose_daily_folder() -> Result<(), String>`, `stop_daily_backups() -> Result<(), String>`, `save_daily_backup(contents: String, day: String, offset: i64) -> Result<(), String>`, `daily_backup_failed(message: String)`; the event `backup:status` with `{ folder: string | null, last: number | null, problem: string | null }`; `daily::watch(&AppHandle)`; it runs the chore named `backup`.
 
-- [ ] **`files.rs`:** `pub(crate) enum Doing` and `pub(crate) fn plain`. **`wake.rs`:** `pub(crate) fn now`.
-- [ ] **`daily.rs`,** the rest. The imports become:
+- [x] **`files.rs`:** `pub(crate) enum Doing` and `pub(crate) fn plain`. **`wake.rs`:** `pub(crate) fn now`.
+- [x] **`daily.rs`,** the rest. The imports become:
 
 ```rust
 use std::fs::{self, File};
@@ -681,15 +681,15 @@ pub async fn daily_backup_failed(app: AppHandle, message: String) {
 }
 ```
 
-- [ ] **`lib.rs`:** the five commands after `files::open_backup` in the handler list, and after `database::watch(app.handle());`:
+- [x] **`lib.rs`:** the five commands after `files::open_backup` in the handler list, and after `database::watch(app.handle());`:
 
 ```rust
       // A backup each day, if you picked a folder for them (R-04).
       daily::watch(app.handle());
 ```
 
-- [ ] `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
-- [ ] Commit: `Daily backups: the schedule, the files and their rotation (R-04)`
+- [x] `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+- [x] Commit: `Daily backups: the schedule, the files and their rotation (R-04)`
 
 ### Task 4: The backup chore
 
@@ -699,7 +699,7 @@ pub async fn daily_backup_failed(app: AppHandle, message: String) {
 
 **Produces:** `listEverything(db: Db): Promise<Note[]>` (notes, then the Trash); `dayStamp(date: Date): string`.
 
-- [ ] **Failing tests.** In `notes.test.ts`, with `listEverything` added to the import:
+- [x] **Failing tests.** In `notes.test.ts`, with `listEverything` added to the import:
 
 ```ts
 describe('listEverything', () => {
@@ -724,8 +724,8 @@ describe('dayStamp', () => {
 });
 ```
 
-- [ ] Run both files. Expected: the new tests fail, "is not a function".
-- [ ] **`notes.ts`,** after `listTrash`:
+- [x] Run both files. Expected: the new tests fail, "is not a function".
+- [x] **`notes.ts`,** after `listTrash`:
 
 ```ts
 /** What a backup holds: every note, and the Trash. */
@@ -735,7 +735,7 @@ export async function listEverything(db: Db): Promise<Note[]> {
 }
 ```
 
-- [ ] **`backup.ts`,** before `makeBackup`:
+- [x] **`backup.ts`,** before `makeBackup`:
 
 ```ts
 /** "2026-11-28", in your local time, for file names. */
@@ -745,8 +745,8 @@ export function dayStamp(date: Date): string {
 }
 ```
 
-- [ ] **`BackupSettings.svelte`:** delete `allNotes` and `day`, and use `listEverything(db)` and `dayStamp` in their place. `two` stays for the export's time. `listTrash` leaves the import.
-- [ ] **The chore page:** import `invoke`, `dayStamp`, `makeBackup` and `listEverything`, and add this before the `show-all` branch:
+- [x] **`BackupSettings.svelte`:** delete `allNotes` and `day`, and use `listEverything(db)` and `dayStamp` in their place. `two` stays for the export's time. `listTrash` leaves the import.
+- [x] **The chore page:** import `invoke`, `dayStamp`, `makeBackup` and `listEverything`, and add this before the `show-all` branch:
 
 ```ts
 // backup (R-04): Rust says a daily backup is due. It names, writes and
@@ -769,8 +769,8 @@ if (params.name === 'backup') {
 }
 ```
 
-- [ ] `bun run check`, lint, `bun run test` (`capabilities.test.ts` included), svelte-autofixer on both components.
-- [ ] Commit: `The backup chore hands every note to Rust once a day (R-04)`
+- [x] `bun run check`, lint, `bun run test` (`capabilities.test.ts` included), svelte-autofixer on both components.
+- [x] Commit: `The backup chore hands every note to Rust once a day (R-04)`
 
 ### Task 5: Settings and the sidebar notice
 
@@ -780,7 +780,7 @@ if (params.name === 'backup') {
 
 **Produces:** `type DailyStatus = { folder: string | null; last: number | null; problem: string | null }`; `NO_DAILY`; `dailyStatus()`, `chooseDailyFolder()`, `stopDailyBackups()`, `onDailyStatus(handler)`.
 
-- [ ] **`src/lib/daily-backup.ts`:**
+- [x] **`src/lib/daily-backup.ts`:**
 
 ```ts
 import { invoke } from '@tauri-apps/api/core';
@@ -812,7 +812,7 @@ export function onDailyStatus(handler: (status: DailyStatus) => void): Promise<(
 }
 ```
 
-- [ ] **Failing test, `DailyBackupRow.svelte.test.ts`:**
+- [x] **Failing test, `DailyBackupRow.svelte.test.ts`:**
 
 ```ts
 import { expect, it, vi } from 'vitest';
@@ -849,8 +849,8 @@ it('says what went wrong, and that it keeps trying', async () => {
 });
 ```
 
-- [ ] Run it. Expected: fails, no such component.
-- [ ] **`DailyBackupRow.svelte`:**
+- [x] Run it. Expected: fails, no such component.
+- [x] **`DailyBackupRow.svelte`:**
 
 ```svelte
 <script lang="ts">
@@ -913,8 +913,8 @@ it('says what went wrong, and that it keeps trying', async () => {
 </SettingsRow>
 ```
 
-- [ ] Run the test. Expected: pass.
-- [ ] **`BackupSettings.svelte`:** the props become `{ onrestored, daily }: { onrestored: () => void; daily: DailyStatus }`, the actions `type Action = 'export' | 'backup' | 'daily' | 'restore'`, and:
+- [x] Run the test. Expected: pass.
+- [x] **`BackupSettings.svelte`:** the props become `{ onrestored, daily }: { onrestored: () => void; daily: DailyStatus }`, the actions `type Action = 'export' | 'backup' | 'daily' | 'restore'`, and:
 
 ```ts
 // Rust announces the new status, so success has nothing to say here.
@@ -938,8 +938,8 @@ with this after the "Back up" row:
 	onstop={() => void changeDaily(stopDailyBackups)} />
 ```
 
-- [ ] **`SettingsView.svelte`:** a `daily: DailyStatus` prop (`/** Where daily backups stand. */`), passed on as `<BackupSettings {onrestored} {daily} />`.
-- [ ] **Failing test, `Sidebar.svelte.test.ts`:**
+- [x] **`SettingsView.svelte`:** a `daily: DailyStatus` prop (`/** Where daily backups stand. */`), passed on as `<BackupSettings {onrestored} {daily} />`.
+- [x] **Failing test, `Sidebar.svelte.test.ts`:**
 
 ```ts
 import { expect, it, vi } from 'vitest';
@@ -984,8 +984,8 @@ it('says nothing while backups work', async () => {
 });
 ```
 
-- [ ] Run it. Expected: the first two fail.
-- [ ] **`Sidebar.svelte`:** import `ExclamationTriangleIcon from '~icons/mage/exclamation-triangle'`; add the props `backupFailed: boolean` (`/** The last daily backup didn't work. */`) and `onbackup: () => void` (`/** Opens its row in Settings, which says why. */`); and above the `{#if ready && collapsed}` block:
+- [x] Run it. Expected: the first two fail.
+- [x] **`Sidebar.svelte`:** import `ExclamationTriangleIcon from '~icons/mage/exclamation-triangle'`; add the props `backupFailed: boolean` (`/** The last daily backup didn't work. */`) and `onbackup: () => void` (`/** Opens its row in Settings, which says why. */`); and above the `{#if ready && collapsed}` block:
 
 ```svelte
 {#if backupFailed && collapsed}
@@ -999,7 +999,7 @@ it('says nothing while backups work', async () => {
 {/if}
 ```
 
-- [ ] **The Dashboard page:** import from `#lib/daily-backup.ts`; `let daily: DailyStatus = $state(NO_DAILY);`; in `onMount`, `void dailyStatus().then((status) => (daily = status));`, and `onDailyStatus((status) => (daily = status))` in `stops`; `{daily}` on `SettingsView`; `backupFailed={daily.problem !== null}` and `onbackup={() => void showDailyBackup()}` on `Sidebar`; and:
+- [x] **The Dashboard page:** import from `#lib/daily-backup.ts`; `let daily: DailyStatus = $state(NO_DAILY);`; in `onMount`, `void dailyStatus().then((status) => (daily = status));`, and `onDailyStatus((status) => (daily = status))` in `stops`; `{daily}` on `SettingsView`; `backupFailed={daily.problem !== null}` and `onbackup={() => void showDailyBackup()}` on `Sidebar`; and:
 
 ```ts
 // The sidebar's "Daily backup failed": its row in Settings says why. Focus
@@ -1011,15 +1011,15 @@ async function showDailyBackup() {
 }
 ```
 
-- [ ] Run every test, `bun run check`, lint, svelte-autofixer on the five components.
-- [ ] Commit: `Settings has a Daily backup row, and the sidebar says when one failed (R-04)`
+- [x] Run every test, `bun run check`, lint, svelte-autofixer on the five components.
+- [x] Commit: `Settings has a Daily backup row, and the sidebar says when one failed (R-04)`
 
 ### Task 6: Docs, checks, merge
 
-- [ ] **DESIGN.md:** the icon map (`calendar-check` for Daily backup, `exclamation-triangle` for a failed one); the sidebar (the failure notice, above the update's); Settings → Backup (the row's states and copy); the text size lines (the three keys change the same setting).
-- [ ] **audit/DECISIONS.md:** Q-21 is built in 1.2: three keys, the app-wide setting, still no per-note size. Q-15 is built in 1.2: a folder you pick, once a day, the last 7. **docs/backlog.md:** R-03 and R-04 done in 1.2. **The roadmap:** 2B row 6 says so. **README.md:** the Settings, backup and shortcut lines.
-- [ ] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
-- [ ] **With you, in the dev build:**
+- [x] **DESIGN.md:** the icon map (`calendar-check` for Daily backup, `exclamation-triangle` for a failed one); the sidebar (the failure notice, above the update's); Settings → Backup (the row's states and copy); the text size lines (the three keys change the same setting).
+- [x] **audit/DECISIONS.md:** Q-21 is built in 1.2: three keys, the app-wide setting, still no per-note size. Q-15 is built in 1.2: a folder you pick, once a day, the last 7. **docs/backlog.md:** R-03 and R-04 done in 1.2. **The roadmap:** 2B row 6 says so. **README.md:** the Settings, backup and shortcut lines.
+- [x] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+- [x] **With you, in the dev build:**
   - In a note, Ctrl+= twice, Ctrl+- and Ctrl+0: every open note changes. The number pad's + and - too. Nothing gets typed, and the window doesn't zoom.
   - The same in the Dashboard, with a note open in the pane, then with Settings open: "Note text size" moves along.
   - Settings → Daily backup → Choose folder…: within a few seconds the row says "Last backup" with the time, and the folder has one `stucky-notes-dev-daily-….json`. Show folder finds it.
@@ -1028,4 +1028,12 @@ async function showDailyBackup() {
   - Change… back to a good folder: both messages go away.
   - Quit and relaunch: the row remembers the folder and the last backup.
   - Turn off: the row goes back to "Choose folder…", and the files are still there.
-- [ ] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`. Then remind the owner: the code and bug audit comes before 1.2.0 (chunk 7).
+- [x] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`. Then remind the owner: the code and bug audit comes before 1.2.0 (chunk 7).
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-6-size-keys-backups`: the size keys (7caa27a), the backup files and schedule (b81eb52), the backup chore (933027f), the Settings row and sidebar notice (e6377b7), the docs (5709643).
+- **Went as planned.** Every new test was run failing first: the size keys, the eight `daily.rs` tests against `todo!()` bodies, `listEverything`, `dayStamp`, the Daily backup row and the sidebar notice. The one test that says nothing shows while backups work passed from the start, as it should.
+- Checks: `bun run check` and lint clean; 404 tests in 37 files; `cargo fmt`, clippy with `-D warnings` and 51 Rust tests pass. svelte-autofixer found no issues; its suggestions on the Dashboard and note pages predate this chunk. `capabilities.test.ts` passed without a change to `chores.json`.
+- **With the owner in the dev build, all passed:** the keys in notes and the Dashboard, the first backup, Show folder, restoring the file, a folder Windows protects (the row and the sidebar, open and collapsed), recovering in a good folder, a relaunch, and Turn off.
+- **Not watched in the real app:** the next day's backup, deleting the eighth file and the hourly retry. Their rules have unit tests; the timer hasn't run across a real day yet.
