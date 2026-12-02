@@ -3,13 +3,15 @@ import { parseRows } from './rows';
 
 export type Show = 'all' | 'visible' | 'hidden';
 export type View = 'notes' | 'trash' | 'settings';
-/** The Notes list's order: last edited, created, or A–Z by name (title, else first line). */
-export type Sort = 'edited' | 'created' | 'title';
+/** The Notes list's order: last edited, created, A–Z by name (title, else first
+ *  line), or Your order (L-02), the order you dragged them into. */
+export type Sort = 'edited' | 'created' | 'title' | 'position';
 
 export const SORTS: readonly { value: Sort; label: string }[] = [
 	{ value: 'edited', label: 'Last edited' },
 	{ value: 'created', label: 'Created' },
-	{ value: 'title', label: 'A–Z' }
+	{ value: 'title', label: 'A–Z' },
+	{ value: 'position', label: 'Your order' }
 ];
 
 export function isSort(value: unknown): value is Sort {
@@ -62,17 +64,58 @@ export function filterNotes(
 
 const byTitle = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
-/** Newest first for the times. A–Z ignores capitals, and puts empty notes last. */
+/** Newest first for the times. A–Z ignores capitals, and puts empty notes last.
+ *  Your order: smallest position first, ties newest edit first. */
 export function sortNotes(notes: Note[], sort: Sort): Note[] {
 	const newest = (a: Note, b: Note) => b.editedAt - a.editedAt;
 	if (sort === 'edited') return notes.toSorted(newest);
 	if (sort === 'created') return notes.toSorted((a, b) => b.createdAt - a.createdAt);
+	if (sort === 'position') return notes.toSorted((a, b) => a.position - b.position || newest(a, b));
 	const titles = new Map(notes.map((note) => [note.id, noteName(note)]));
 	return notes.toSorted((a, b) => {
 		const [x, y] = [titles.get(a.id) ?? '', titles.get(b.id) ?? ''];
 		if ((x === '') !== (y === '')) return x === '' ? 1 : -1;
 		return byTitle.compare(x, y) || newest(a, b);
 	});
+}
+
+/**
+ * The new positions after moving `id` to index `to` of `shown` (the ids as the
+ * list shows them, filtered or not). The note goes right after the row it now
+ * follows, or right before the first row, so notes a filter hides keep their
+ * places. Usually one entry. When the gap between two neighbours has run out,
+ * every note is renumbered 0, 1, 2… and the map holds each one that changed.
+ */
+export function placeNote(
+	notes: Note[],
+	shown: string[],
+	id: string,
+	to: number
+): Map<string, number> {
+	const moved = notes.find((note) => note.id === id);
+	if (!moved || shown.indexOf(id) === to) return new Map();
+	const order = sortNotes(notes, 'position').filter((note) => note.id !== id);
+	const others = shown.filter((each) => each !== id);
+	const at = (each: string | undefined) => order.findIndex((note) => note.id === each);
+	// Where it goes in the full order: after the row it now follows, or before the first.
+	const index = to === 0 ? Math.max(0, at(others[0])) : at(others[to - 1]) + 1;
+	const before = order[index - 1];
+	const after = order[index];
+	const position =
+		before && after
+			? (before.position + after.position) / 2
+			: before
+				? before.position + 1
+				: after
+					? after.position - 1
+					: 0;
+	if ((!before || position > before.position) && (!after || position < after.position)) {
+		return new Map([[id, position]]);
+	}
+	const renumbered = order.toSpliced(index, 0, moved);
+	return new Map(
+		renumbered.flatMap((note, i) => (note.position === i ? [] : [[note.id, i] as const]))
+	);
 }
 
 function sameDay(a: Date, b: Date): boolean {
