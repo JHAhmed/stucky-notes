@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invoke } from '@tauri-apps/api/core';
 	import { availableMonitors, getCurrentWindow } from '@tauri-apps/api/window';
+	import { dayStamp, makeBackup } from '#lib/backup.ts';
 	import { db } from '#lib/db.ts';
-	import { listNotes, setPlaces, showAllNotes, wakeDueNotes } from '#lib/notes.ts';
+	import { listEverything, listNotes, setPlaces, showAllNotes, wakeDueNotes } from '#lib/notes.ts';
 	import { openNoteWindows, savedPlacement, scheduleWake, toScreen } from '#lib/note-window.ts';
 	import { tidyNotes } from '#lib/placement.ts';
 	import { announceChange } from '#lib/sync.ts';
@@ -42,6 +44,24 @@
 				const screens = (await availableMonitors()).map(toScreen);
 				await setPlaces(db, tidyNotes(placed, screens));
 				await announceChange('all');
+				return;
+			}
+			// backup (R-04): Rust says a daily backup is due. It names, writes and
+			// rotates the files (src-tauri/src/daily.rs). With no notes there's
+			// nothing to keep, and an empty file would push a good one out.
+			if (params.name === 'backup') {
+				try {
+					const notes = await listEverything(db);
+					if (notes.length === 0) return;
+					const now = new Date();
+					await invoke('save_daily_backup', {
+						contents: makeBackup(notes, now.getTime()),
+						day: dayStamp(now),
+						offset: now.getTimezoneOffset()
+					});
+				} catch (error) {
+					await invoke('daily_backup_failed', { message: String(error) });
+				}
 				return;
 			}
 			if (params.name === 'show-all') {

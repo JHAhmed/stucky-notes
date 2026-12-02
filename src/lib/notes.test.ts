@@ -7,6 +7,7 @@ import {
 	emptyTrash,
 	getNote,
 	layerAction,
+	listEverything,
 	listNotes,
 	listTrash,
 	restoreNote,
@@ -488,5 +489,15 @@ describe('layerAction', () => {
 
 	it('offers to put a note back on the desktop when it is on top', () => {
 		expect(layerAction('top')).toBe('Put on the desktop');
+	});
+});
+
+describe('listEverything', () => {
+	it('gives the notes, then the Trash', async () => {
+		const kept = await createNote(db, {}, 1000);
+		const trashed = await createNote(db, {}, 2000);
+		await trashNote(db, trashed.id, 3000);
+		const ids = (await listEverything(db)).map((note) => note.id);
+		expect(ids).toEqual([kept.id, trashed.id]);
 	});
 });

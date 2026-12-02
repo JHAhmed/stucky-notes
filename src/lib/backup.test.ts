@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	dayStamp,
 	makeBackup,
 	markdownFiles,
 	mergeBackup,
@@ -243,5 +244,12 @@ describe('restorePreview', () => {
 		expect(restorePreview(1, 2)).toBe(
 			"1 note will be added, and 2 you already have will be updated to the backup's newer copies. Nothing is deleted."
 		);
+	});
+});
+
+describe('dayStamp', () => {
+	it('is the local day, with two digits each', () => {
+		expect(dayStamp(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+		expect(dayStamp(new Date(2026, 11, 12, 0, 1))).toBe('2026-12-12');
 	});
 });

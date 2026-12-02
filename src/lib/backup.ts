@@ -40,6 +40,12 @@ export function markdownFiles(notes: Note[]): ExportFile[] {
 /** A whole backup: every note, the Trash included, as one JSON file. */
 export type Backup = { app: 'stucky-notes'; format: 1; exportedAt: number; notes: Note[] };
 
+/** "2026-11-28", in your local time, for file names. */
+export function dayStamp(date: Date): string {
+	const two = (n: number) => String(n).padStart(2, '0');
+	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
 export function makeBackup(notes: Note[], now: number): string {
 	const backup: Backup = { app: 'stucky-notes', format: 1, exportedAt: now, notes };
 	return JSON.stringify(backup, null, 2);
