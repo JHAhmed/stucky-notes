@@ -14,6 +14,7 @@ import {
 	trashNote,
 	updateNote,
 	restoreNotes,
+	setPositions,
 	type Db,
 	type NoteColor,
 	type NoteKind
@@ -364,6 +365,31 @@ describe('restoreNotes', () => {
 });
 
 // D-34: the layer button names what a click does, in the note and the Dashboard.
+describe('setPositions', () => {
+	it('saves each position in one go, moving updatedAt but not editedAt', async () => {
+		const a = await createNote(db, { content: 'A' }, 1000);
+		const b = await createNote(db, { content: 'B' }, 2000);
+		const c = await createNote(db, { content: 'C' }, 3000);
+		await setPositions(
+			db,
+			new Map([
+				[a.id, 5],
+				[b.id, -1]
+			]),
+			9000
+		);
+		expect(await getNote(db, a.id)).toEqual({ ...a, position: 5, updatedAt: 9000 });
+		expect(await getNote(db, b.id)).toEqual({ ...b, position: -1, updatedAt: 9000 });
+		expect(await getNote(db, c.id)).toEqual(c);
+	});
+
+	it('does nothing with no positions', async () => {
+		const a = await createNote(db, { content: 'A' }, 1000);
+		await setPositions(db, new Map(), 9000);
+		expect(await getNote(db, a.id)).toEqual(a);
+	});
+});
+
 describe('layerAction', () => {
 	it('offers to keep a note on top when it sits on the desktop', () => {
 		expect(layerAction('desktop')).toBe('Keep on top');

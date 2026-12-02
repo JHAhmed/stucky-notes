@@ -11,6 +11,7 @@
 		focusAfterRemoval,
 		isSort,
 		sidebarCollapsed,
+		placeNote,
 		sortNotes,
 		type Show,
 		type Sort,
@@ -23,6 +24,7 @@
 		emptyTrash,
 		restoreNote,
 		trashNote,
+		setPositions,
 		updateNote,
 		type Note,
 		type NoteChanges,
@@ -48,7 +50,7 @@
 	import ListMenu from '#lib/ui/ListMenu.svelte';
 	import NotePane from '#lib/ui/NotePane.svelte';
 	import type { CaretKeeper } from '#lib/editor/handle.ts';
-	import NoteRow from '#lib/ui/NoteRow.svelte';
+	import NoteList from '#lib/ui/NoteList.svelte';
 	import SearchInput from '#lib/ui/SearchInput.svelte';
 	import SettingsView from '#lib/ui/SettingsView.svelte';
 	import ShortcutsDialog from '#lib/ui/ShortcutsDialog.svelte';
@@ -321,6 +323,23 @@
 	}
 
 	// An open note window follows when it hears the change.
+	// Your order (L-02): the new place on screen first, then saved. Only the
+	// Dashboard shows positions, so no other window needs telling.
+	async function move(id: string, to: number) {
+		const positions = placeNote(
+			notes,
+			rows.map((row) => row.id),
+			id,
+			to
+		);
+		if (positions.size === 0) return;
+		notes = notes.map((note) => {
+			const position = positions.get(note.id);
+			return position === undefined ? note : { ...note, position };
+		});
+		await setPositions(db, positions);
+	}
+
 	async function toggleLayer(note: Note) {
 		await updateNote(db, note.id, { layer: otherLayer(note.layer) });
 		await announceChange(note.id);
@@ -551,23 +570,21 @@
 						</ul>
 					{/if}
 				{:else if rows.length > 0}
-					<ul class="scrollbar-app min-h-0 flex-1 overflow-auto">
-						{#each rows as note (note.id)}
-							<NoteRow
-								{note}
-								{compact}
-								{now}
-								selected={note.id === selectedId}
-								inTrash={view === 'trash'}
-								onselect={() => select(note)}
-								onshow={() => void bringToFront(note)}
-								onvisible={() => void toggleVisible(note)}
-								onlayer={() => void toggleLayer(note)}
-								ontrash={() => void moveToTrash(note)}
-								onrestore={() => void restoreFromTrash(note)}
-								ondelete={() => (confirming = { kind: 'one', note })} />
-						{/each}
-					</ul>
+					<NoteList
+						{rows}
+						{selectedId}
+						{compact}
+						{now}
+						inTrash={view === 'trash'}
+						reorderable={view === 'notes' && sort === 'position'}
+						onselect={select}
+						onshow={(note: Note) => void bringToFront(note)}
+						onvisible={(note: Note) => void toggleVisible(note)}
+						onlayer={(note: Note) => void toggleLayer(note)}
+						ontrash={(note: Note) => void moveToTrash(note)}
+						onrestore={(note: Note) => void restoreFromTrash(note)}
+						ondelete={(note: Note) => (confirming = { kind: 'one', note })}
+						onmove={(id: string, to: number) => void move(id, to)} />
 				{:else}
 					<p class="m-auto flex items-center gap-1.5 px-6 text-center type-body text-ink-muted">
 						{#if query.trim()}

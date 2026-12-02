@@ -646,6 +646,11 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 - **`content-card`**: the white card that holds the current view. A 64px header row, 20px in from the card's sides, with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
 - **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's name (ellipsis): its title, or its first line if it has none, time, then the show/hide, layer and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}` at 60%; the selected row (its note open in the pane) takes the full `{colors.fill}` and a 2px `{colors.accent}` bar on its start edge, so a hovered row never looks like a second selection. The time reads "Just now", "5 min ago", today's time, "Yesterday" or a date, in the system's formats, with "Edited …" or "Deleted …" in full as its tooltip.
+- **Your order** (L-02): the last of "Sort by" (Last edited, Created, A–Z, Your order), in the list's Sort and filter menu. Only there do rows move:
+  - **Grip**: on hover, a six-dot grip in the row's 20px start padding, so the name keeps its width. 12px, `{colors.ink-subtle}`, the `grab` cursor, "Drag to reorder" as its tooltip. Two columns of Mage's `dots`, since Mage has no grip. Mouse only, like the note's resize grip: hidden from screen readers and not a tab stop.
+  - **Dragging**: the row lifts once the press moves 4px. It follows the pointer on `{colors.surface}` with the floating shadow, above the other rows, which slide aside to show the gap. Near the list's top or bottom edge (32px) the list scrolls. Letting go drops it in the gap; Escape puts it back.
+  - With a filter or search on, a moved note goes between the two rows it was dropped between, and notes the filter hides keep their places.
+- **Keys in the list** (L-01): on a row, Up and Down go to the row above or below, Home and End to the first and last. Focus moves, not the selection; Enter or Space opens the pane. In Your order, Alt+Up and Alt+Down move the note, the keys that move a line in a note, and a screen reader hears "Moved to 3 of 12". In another sort they say "Sort by Your order to move notes." and move nothing.
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
 - **Hidden notes** stay in the list with the `eye-off` icon. The title drops to `{colors.ink-muted}` and the swatch to 45% opacity. Not an opacity on the title: that fell under 4.5:1, and took "Empty note" in `{colors.ink-subtle}` under 2:1.
 - **Layer button**: an `icon-button` that shows where the note is: `pin-fill` in `{colors.accent-ink}` for on top, `stack` for on the desktop. Its label and tooltip say what a click does: "Put on the desktop" or "Keep on top". It replaced the "On top" / "On desktop" chip in 1.1.
@@ -742,6 +747,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - Hover and press: 120ms ease-out on colour, background and shadow.
 - Popovers and menus: 160ms, fade plus 4px rise in, 100ms fade out.
 - Note header buttons: 150ms fade.
+- Rows making room for a dragged row: 160ms ease-out.
 - Switch thumb: 150ms ease-out.
 - Nothing bounces, and nothing animates on page load in the app.
 - Under `prefers-reduced-motion: reduce`, keep the colour changes and drop the movement.

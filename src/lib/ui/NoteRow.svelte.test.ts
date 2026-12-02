@@ -71,6 +71,21 @@ describe('NoteRow', () => {
 	});
 });
 
+// L-02: in Your order, a grip to drag the row by. Mouse only.
+describe('NoteRow: the grip', () => {
+	it('has a grip when asked, hidden from screen readers', async () => {
+		const { container } = await render(NoteRow, { ...props(false), grip: true });
+		const grip = container.querySelector('[data-grip]');
+		expect(grip?.getAttribute('aria-hidden')).toBe('true');
+		expect(grip?.getAttribute('title')).toBe('Drag to reorder');
+	});
+
+	it('has none otherwise', async () => {
+		const { container } = await render(NoteRow, props(false));
+		expect(container.querySelector('[data-grip]')).toBeNull();
+	});
+});
+
 describe('NoteRow in a Contrast theme', () => {
 	it('fills a selected row with Highlight and its text with HighlightText', async () => {
 		await forcedColors();

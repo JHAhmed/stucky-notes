@@ -255,6 +255,27 @@ export async function emptyTrash(db: Db): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE deleted_at IS NOT NULL');
 }
 
+/**
+ * Your order (L-02): each given note's new position. Like `restoreNotes`, one
+ * statement with every note in one JSON parameter, so a renumber is all or
+ * nothing. A move isn't an edit: `updated_at` moves, `edited_at` doesn't.
+ */
+export async function setPositions(
+	db: Db,
+	positions: Map<string, number>,
+	now = Date.now()
+): Promise<void> {
+	if (positions.size === 0) return;
+	const moves = JSON.stringify([...positions].map(([id, position]) => ({ id, position })));
+	await db.execute(
+		`UPDATE notes SET updated_at = $2,
+		   position = (SELECT json_extract(value, '$.position') FROM json_each($1)
+		               WHERE json_extract(value, '$.id') = notes.id)
+		 WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each($1))`,
+		[moves, now]
+	);
+}
+
 /** A note as its database row, times and Trash state included. */
 function toRow(note: Note): Record<string, unknown> {
 	const row: Record<string, unknown> = { id: note.id };

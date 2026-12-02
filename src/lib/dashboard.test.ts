@@ -6,8 +6,11 @@ import {
 	describeTime,
 	focusAfterRemoval,
 	formatTime,
+	isSort,
 	matchesSearch,
 	noteName,
+	placeNote,
+	SORTS,
 	sidebarCollapsed,
 	sortNotes,
 	windowTitle
@@ -150,6 +153,58 @@ describe('sortNotes', () => {
 		const list = [a, b];
 		sortNotes(list, 'title');
 		expect(ids(list)).toEqual(['a', 'b']);
+	});
+
+	// L-02: Your order.
+	it('offers Your order last', () => {
+		expect(SORTS.at(-1)).toEqual({ value: 'position', label: 'Your order' });
+		expect(isSort('position')).toBe(true);
+	});
+
+	it('puts the smallest position first in Your order, ties newest edit first', () => {
+		const x = note({ id: 'x', position: 2 });
+		const y = note({ id: 'y', position: 0, editedAt: 1 });
+		const z = note({ id: 'z', position: 1 });
+		const tie = note({ id: 'tie', position: 0, editedAt: 5 });
+		expect(ids(sortNotes([x, y, z, tie], 'position'))).toEqual(['tie', 'y', 'z', 'x']);
+	});
+});
+
+describe('placeNote', () => {
+	const four = (positions: number[]) =>
+		['a', 'b', 'c', 'd'].map((id, i) => note({ id, position: positions[i] }));
+	const notes = four([0, 10, 20, 30]);
+	const shown = ['a', 'b', 'c', 'd'];
+
+	it('puts a note between its new neighbours', () => {
+		expect(placeNote(notes, shown, 'd', 1)).toEqual(new Map([['d', 5]]));
+	});
+
+	it('puts a note after the last, or before the first', () => {
+		expect(placeNote(notes, shown, 'a', 3)).toEqual(new Map([['a', 31]]));
+		expect(placeNote(notes, shown, 'd', 0)).toEqual(new Map([['d', -1]]));
+	});
+
+	it('changes nothing when the note stays where it is', () => {
+		expect(placeNote(notes, shown, 'b', 1)).toEqual(new Map());
+	});
+
+	it('leaves notes a filter hides where they are', () => {
+		// b is filtered out: d goes right after a, so still before b.
+		expect(placeNote(notes, ['a', 'c', 'd'], 'd', 1)).toEqual(new Map([['d', 5]]));
+	});
+
+	it('renumbers every note when the gap has run out', () => {
+		// Up here the midpoint of a and b can't be stored: it rounds onto a.
+		const crowded = four([2 ** 53, 2 ** 53 + 2, 2 ** 53 + 4, 2 ** 53 + 6]);
+		expect(placeNote(crowded, shown, 'c', 1)).toEqual(
+			new Map([
+				['a', 0],
+				['c', 1],
+				['b', 2],
+				['d', 3]
+			])
+		);
 	});
 });
 
