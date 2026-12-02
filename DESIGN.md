@@ -684,6 +684,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - Edge and depth: `0 0 0 1px rgba(0,0,0,0.08)` so a note holds its shape on any wallpaper, an inner top highlight of `inset 0 1px 0 rgba(255,255,255,0.5)` (6% white on dark paper), and a tight shadow `0 2px 4px rgba(0,0,0,0.10), 0 8px 16px -8px rgba(0,0,0,0.25)` kept inside a small transparent margin.
 - Opaque by default. Settings can fade every note (whole note: paper, text and buttons) down to 30%, in steps of 5%. A faded note turns fully solid while the pointer is over it or it has focus. (Frosted blur is filed for later; see Translucency.)
 - Never tilted. The rotated notes on the landing page are illustration only.
+- **Resize grip** (D-30): a 16px square in the paper's bottom-right corner with `arrow-down-right` at 12px in note ink at 40%, and the `nwse-resize` cursor. A press there starts the window's own resize, so it works like the frame's edge and stops at the same minimum size. It fades in and out with the header buttons, so a note at rest stays clean, and it sits above the text and the scrollbar's end. Mouse only, like the window border: hidden from screen readers and not a tab stop.
 
 ### Header
 

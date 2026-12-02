@@ -40,6 +40,7 @@
 	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
+	import ResizeGrip from '#lib/ui/ResizeGrip.svelte';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import PinIcon from '~icons/mage/pin';
@@ -450,7 +451,7 @@ ${error.stack ?? ''}`
 		     pointer is over it or it has focus (!important beats the inline style).
 		     Contrast themes drop the shadow, so the paper gets an edge (D-20). -->
 		<article
-			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
+			class="relative flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
 			<!-- "deep": a press anywhere in the header drags the window; the
@@ -520,6 +521,11 @@ ${error.stack ?? ''}`
 						onshowcompleted={() => void setHideCompleted(false)} />
 				{/key}
 			</div>
+			<!-- Above the text and the scrollbar's end, and it fades with the
+			     header buttons, so a note at rest stays clean (D-30). -->
+			<ResizeGrip
+				class={['absolute right-0 bottom-0 z-10', fade]}
+				onresize={() => void appWindow.startResizeDragging('SouthEast')} />
 		</article>
 	{/if}
 </div>

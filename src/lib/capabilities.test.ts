@@ -81,6 +81,7 @@ const windowMethods: Record<string, string[]> = {
 	isFocused: ['core:window:allow-is-focused'],
 	isMinimized: ['core:window:allow-is-minimized'],
 	scaleFactor: ['core:window:allow-scale-factor'],
+	startResizeDragging: ['core:window:allow-start-resize-dragging'],
 	onFocusChanged: listen,
 	onMoved: listen,
 	onResized: listen,
