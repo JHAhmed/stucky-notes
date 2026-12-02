@@ -32,7 +32,7 @@
 	onclose={() => {
 		if (open) oncancel();
 	}}
-	class="m-auto w-96 rounded-xl bg-surface p-5 text-ink shadow-floating backdrop:bg-scrim">
+	class="m-auto w-96 rounded-xl bg-surface p-6 text-ink shadow-floating backdrop:bg-scrim">
 	<h2 id="{id}-title" class="type-headline">{title}</h2>
 	<p id="{id}-body" class="mt-2 type-body text-ink-muted">{body}</p>
 	<div class="mt-5 flex justify-end gap-2">

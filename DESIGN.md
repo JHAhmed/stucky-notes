@@ -254,20 +254,21 @@ components:
     typography: '{typography.body}'
     rounded: '{rounded.md}'
     padding: 0 10px
-    height: 34px
+    height: 32px
   kbd:
     backgroundColor: 'linear-gradient({colors.raised-top}, {colors.raised-bottom})'
     textColor: '{colors.ink-muted}'
     typography: '{typography.kbd}'
-    rounded: 5px
-    padding: 3px 6px
+    rounded: '{rounded.xs}'
+    padding: 0 4px
+    height: 20px
   nav-item:
     backgroundColor: transparent
     textColor: '{colors.ink-muted}'
     typography: '{typography.body}'
     rounded: '{rounded.md}'
     padding: 0 10px
-    height: 34px
+    height: 36px
   nav-item-selected:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
@@ -278,7 +279,8 @@ components:
     textColor: '{colors.ink}'
     typography: '{typography.body}'
     rounded: '{rounded.lg}'
-    padding: 18px 20px
+    padding: 0 20px
+    headerHeight: 64px
   settings-group:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.ink}'
@@ -442,6 +444,14 @@ Before 1.1 these were 4.45:1 (`ink-subtle` on fill), 2.94 to 3.03:1 (hidden rows
 
 **The one known miss:** a light-mode switch that is on. The marigold track is 1.71:1 against the surface, and its 10% `ink-subtle` edge (about 1.1:1) doesn't add to that. It's kept on purpose, as the owner's choice in 1.1 (see audit/DECISIONS.md, D-19): on and off still differ by fill, hue and thumb position, and the off track passes. A 1px `{colors.accent-ink}` edge on the on track would bring it to 5.14:1.
 
+**Contrast themes** (Windows' Night sky, Desert and the rest; `forced-colors: active`). Windows swaps every colour for its own palette and drops gradients and shadows, so anything that only a gradient, a shadow or a token colour drew gets a system colour instead (D-20):
+
+- **Switch:** a `CanvasText` edge on the track; on, the track fills with `Highlight`. The thumb keeps its own colour (`forced-color-adjust: none`): `ButtonText` off, `HighlightText` on, so it shows on either track.
+- **Swatches** (the colour picker and the note list): `forced-color-adjust: none`, so the papers keep their colours. The current swatch gets a 2px `CanvasText` outline, since its ring is a shadow, and a focused one a `Highlight` ring instead of marigold.
+- **Selected note row:** `Highlight` with `HighlightText`. The marigold bar is hidden; the fill says it.
+- **Note window:** a 1px `CanvasText` edge on the paper, which otherwise has only its shadow.
+- Text selection and the scrollbars use the system colours too (see Selection and the scrollbars).
+
 ## Typography
 
 ### Families
@@ -541,7 +551,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### Spacing
 
-- Base unit 4px. Tokens: `{spacing.xxs}` 4 · `{spacing.xs}` 8 · `{spacing.sm}` 12 · `{spacing.md}` 16 · `{spacing.lg}` 24 · `{spacing.xl}` 32 · `{spacing.xxl}` 48 · `{spacing.section}` 96.
+- Base unit 4px. Tokens: `{spacing.xxs}` 4, `{spacing.xs}` 8, `{spacing.sm}` 12, `{spacing.md}` 16, `{spacing.lg}` 24, `{spacing.xl}` 32, `{spacing.xxl}` 48 and `{spacing.section}` 96. Boxes, gaps and padding sit on the grid; font sizes don't (22px, 17px and 11.5px are type sizes, set for the text, not the layout).
 - Lay out siblings with flex or grid and `gap`, not per-element margins.
 - In the build, Tailwind's spacing unit is set to 4px (`--spacing: 4px` in layout.css), so `w-80` is 320px. It isn't the default `0.25rem`, because the app's 13px root would make that 3.25px.
 
@@ -612,21 +622,21 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Inputs and choices
 
-- **`text-input`** and search: sunken. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right. While it holds text, the keys give way to a 24px "Clear search" icon button (`multiply`), never the browser's own ×. The first Escape clears the search and goes no further.
+- **`text-input`** and search: sunken, 32px tall. The search field has the `search` icon on the left and its shortcut as `kbd` keys on the right. While it holds text, the keys give way to a 24px "Clear search" icon button (`multiply`), never the browser's own ×. The first Escape clears the search and goes no further.
 - **`segmented`**: a sunken track with the selected option raised. Used for All / Visible / Hidden, System / Light / Dark, and the note text size. It's a radio group with one tab stop, the selected option. The arrow keys move and select, wrapping at the ends, and Home and End jump. Left and Right follow the reading direction.
-- **`switch`**: 36 × 20px. Off is a sunken `{colors.ink-disabled}` track with a white thumb; on is the marigold gradient. Both states have a 1px edge of `{colors.ink-subtle}` at 10%. The off track passes 3:1 against the surface; a light switch that is on doesn't (see Contrast). The thumb is white in both themes and carries a small shadow. Used in Settings and in the welcome window.
+- **`switch`**: 36 × 20px. Off is a sunken `{colors.ink-disabled}` track with a white thumb; on is the marigold gradient. Both states have a 1px edge of `{colors.ink-subtle}` at 10%. The off track passes 3:1 against the surface; a light switch that is on doesn't (see Contrast). The thumb is white in both themes and carries a small shadow. It slides in 150ms; with reduced motion the colour still fades but the thumb jumps. Contrast themes draw it in system colours (see Contrast). Used in Settings and in the welcome window.
 - **`slider`**: a native range input. A 4px sunken pill track, filled with the marigold gradient up to a 16px white raised thumb, and the value as `{typography.caption}` ("72%") on its right. The input is a transparent 20px band around the track, so a click near the track counts. It saves when you let go, not on every step.
 - **`hotkey-input`**: at rest, the current keys as `kbd` and a "Change" button. While recording, the keys you're holding show live as `kbd` ("Press the new keys" in `{colors.ink-muted}` before the first), then a secondary "Confirm" (enabled once the keys make a hotkey; Enter works too) and a danger `icon-button` with `multiply` that throws them away (Escape too). A hotkey needs two of Ctrl, Alt and Shift plus one key; the row's caption says why when it can't be used. When the keys also type a character with AltGr on one of your keyboard layouts (Ctrl+Alt+N is ñ on US-International), the caption warns in `{colors.danger}`. The first-run default is Ctrl+Alt+N, or on such a keyboard Ctrl+Alt+Shift+N, then Alt+Shift+N.
-- **`kbd`**: a raised key with a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
+- **`kbd`**: a raised key 20px tall (at least 20px wide), `{rounded.xs}` corners, 4px side padding and a 2px bottom border, one element per key (Ctrl, Alt, N), 4px apart. Never "Ctrl+Alt+N" as plain text where it can be keys.
 
 ### Navigation
 
-- **`nav-item`**: 34px tall, icon plus label plus an optional count on the right in `{typography.caption}`.
+- **`nav-item`**: 36px tall, icon plus label plus an optional count on the right in `{typography.caption}`.
 - **`nav-item-selected`**: lifts onto `{colors.surface}` with the card shadow. No accent colour, no indicator bar.
 
 ### Dashboard
 
-- **`content-card`**: the white card that holds the current view. Header row with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
+- **`content-card`**: the white card that holds the current view. A 64px header row, 20px in from the card's sides, with the `{typography.title}` pane title and, on the right, search and the view's segmented filter. The title never truncates; search gives way first, from 224px down to 128px. In a card under 520px wide it folds to its icon (a square the height of the field), and opens while focused or while it holds a search.
 - **`note-row`**: 52px. Columns: 12px colour swatch (`{rounded.xs}`), kind icon (`note-text` or `checklist-note`), the note's first line (ellipsis), time, then the show/hide, layer and Trash icon buttons. Rows are divided by hairlines. Hover fills the row with `{colors.fill}` at 60%; the selected row (its note open in the pane) takes the full `{colors.fill}` and a 2px `{colors.accent}` bar on its start edge, so a hovered row never looks like a second selection. The time reads "Just now", "5 min ago", today's time, "Yesterday" or a date, in the system's formats, with "Edited …" or "Deleted …" in full as its tooltip.
 - **Swatches** use the note's `paper` colour for the current theme (the dark paper in dark mode), so the swatch matches the note itself. A 1px ring in `swatch-ring-<colour>` keeps it visible on the surface: the Tailwind 400 shade of its hue in light (#fbbf24, #4ade80, #38bdf8, #f472b6, #a78bfa, #fb923c), its light paper in dark.
 - **Hidden notes** stay in the list with the `eye-off` icon. The title drops to `{colors.ink-muted}` and the swatch to 45% opacity. Not an opacity on the title: that fell under 4.5:1, and took "Empty note" in `{colors.ink-subtle}` under 2:1.
@@ -639,12 +649,12 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 ### Settings
 
 - **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, Website, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
-- **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link ("Exported 12 notes · Show folder"), or in `{colors.danger}` for an error.
+- **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link (a result like "Exported 12 notes", followed by a "Show folder" link), or in `{colors.danger}` for an error.
 
 ### Popovers, menus and dialogs
 
 - **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills.
-- **`toast`**: floating level, `{rounded.lg}`, 44px tall, at the bottom centre of the `content-card`, 16px up. One `{typography.body}` sentence and one secondary button ("Moved to Trash" · Undo). It stays 3s, waits while the pointer or focus is on it, and Ctrl+Z (outside a text field) presses its button. A polite live region that is always on the page announces it. Motion as popovers: 160ms fade plus 4px rise in, 100ms fade out; fade only under reduced motion. One at a time: a new one replaces the last.
+- **`toast`**: floating level, `{rounded.lg}`, 44px tall, at the bottom centre of the `content-card`, 16px up. One `{typography.body}` sentence and one secondary button (the sentence "Moved to Trash" and an Undo button). It stays 3s, waits while the pointer or focus is on it, and Ctrl+Z (outside a text field) presses its button. A polite live region that is always on the page announces it. Motion as popovers: 160ms fade plus 4px rise in, 100ms fade out; fade only under reduced motion. One at a time: a new one replaces the last.
 - **Shortcuts dialog**: a 480px `dialog` listing every shortcut by place (Anywhere, In a note, In a checklist, Dashboard), keys as `kbd`, one Done button. Ctrl+/ in the Dashboard opens it.
 - **App scrollbar** (`scrollbar-app`): the Dashboard's own scrollers (Settings, the note list, the shortcuts dialog). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` and 6px on hover. No arrows, no track. CanvasText in forced colours.
 - **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the confirm action last: `button-danger` when it can't be undone, `button-primary` otherwise (Restore).
@@ -684,11 +694,12 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - Edge and depth: `0 0 0 1px rgba(0,0,0,0.08)` so a note holds its shape on any wallpaper, an inner top highlight of `inset 0 1px 0 rgba(255,255,255,0.5)` (6% white on dark paper), and a tight shadow `0 2px 4px rgba(0,0,0,0.10), 0 8px 16px -8px rgba(0,0,0,0.25)` kept inside a small transparent margin.
 - Opaque by default. Settings can fade every note (whole note: paper, text and buttons) down to 30%, in steps of 5%. A faded note turns fully solid while the pointer is over it or it has focus. (Frosted blur is filed for later; see Translucency.)
 - Never tilted. The rotated notes on the landing page are illustration only.
+- **Resize grip** (D-30): a 16px square in the paper's bottom-right corner with `arrow-down-right` at 12px in note ink at 40%, and the `nwse-resize` cursor. A press there starts the window's own resize, so it works like the frame's edge and stops at the same minimum size. It fades in and out with the header buttons, so a note at rest stays clean, and it sits above the text and the scrollbar's end. Mouse only, like the window border: hidden from screen readers and not a tab stop.
 
 ### Header
 
-- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the colour button (`color-swatch`), the layer pin, the `dots-horizontal` menu (Move to Trash) and hide (`multiply`). 2px padding at both ends.
-- **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
+- **`note-header`**: 20px, also the drag region. A black wash over the paper, a touch darker than the note (`{note-colors.note-header}`, 8%; `note-header-dark`, 20%), marks it as the header even while its buttons are hidden. The kind toggle (`note-text` / `checklist-note`) sits on the left; on the right are the layer pin, the `dots-horizontal` "More actions" menu and "Hide note" (`multiply`). The note's colour is in the menu, not on the header (the owner's call, 2A chunk 7). 2px padding at both ends.
+- **Layer pin**: `pin` outline when the note is on the desktop, `pin-fill` when it stays on top. Its label and tooltip say what a click does, as on the Dashboard: "Keep on top" or "Put on the desktop". On a note, the active pin uses note ink, not marigold, so the paper colour isn't fighting the accent.
 - **`note-header-button`**: 20px square, 14px icon, note ink at 65% opacity at rest; on hover 100%, on a chip of 8% note ink (12% pressed). Buttons sit 4px apart, so their centres are 24px apart, which meets WCAG 2.5.8 by spacing.
 - **Move to Trash** closes the window at once. The Trash is the undo: the note can be restored from the Dashboard.
 - The header's buttons fade in when the pointer is over the note or the note has focus, and fade out otherwise. The drag region always works.
@@ -705,11 +716,11 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
 - **Scrollbar**: 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
 - **Overflow fade**: while the body has more below, its bottom 16px fades out (`scroll-fade` in layout.css, a scroll timeline, no script). It goes in the last 32px of scrolling and isn't there when the note fits.
-- Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app.
+- Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app. On a `note-header-button` it sits inside the button (a -2px offset), since the paper's edge would cut off a ring outside it (D-47).
 
 ### Customisation
 
-- **Colour picker**: a `popover` from the colour button showing six 20px swatches in one row, `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
+- **Colour picker**: six 20px swatches in one row. In a note it opens the "More actions" menu, under a `{typography.label}` "Colour" and above a hairline; picking one closes the menu. In the Dashboard pane it's a `popover` from the pane's own colour button. The swatches are `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
 - **Layer mode**: the header pin toggles it; the default for new notes is set in Settings, with the default colour.
 - **Kind**: the header toggle switches between Text and Checklist.
 - **Text size**: one setting for all notes (see Body).

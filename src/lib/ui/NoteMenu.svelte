@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
+	import type { NoteColor } from '../notes';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import Popover from './Popover.svelte';
+	import Swatches from './Swatches.svelte';
 	import CopyIcon from '~icons/mage/copy';
 	import DashboardIcon from '~icons/mage/dashboard';
 	import DotsHorizontalIcon from '~icons/mage/dots-horizontal';
@@ -11,6 +13,9 @@
 
 	// Each item shows only if the place using the menu passes it.
 	type Props = {
+		/** The note's colour: the swatches open the menu (the header has no
+		 *  colour button of its own). */
+		color?: { value: NoteColor; onpick: (color: NoteColor) => void };
 		/** Checklists only: whether ticked items are hidden, and the switch. */
 		completed?: { hidden: boolean; ontoggle: () => void };
 		onduplicate?: () => void;
@@ -18,7 +23,7 @@
 		ontrash?: () => void;
 	};
 
-	let { completed, onduplicate, ondashboard, ontrash }: Props = $props();
+	let { color, completed, onduplicate, ondashboard, ontrash }: Props = $props();
 
 	let panel: HTMLElement | undefined = $state();
 
@@ -40,11 +45,25 @@
 	</button>
 {/snippet}
 
-<NoteHeaderButton label="More" popovertarget="note-menu" style="anchor-name: --menu-button">
+<NoteHeaderButton label="More actions" popovertarget="note-menu" style="anchor-name: --menu-button">
 	<DotsHorizontalIcon class="size-3.5" />
 </NoteHeaderButton>
 
 <Popover id="note-menu" anchor="--menu-button" bind:element={panel}>
+	{#if color}
+		{@const current = color}
+		<!-- Colour first, under a label, then a hairline before the actions. -->
+		<div class="flex flex-col gap-2 px-2 pt-1.5 pb-2.5">
+			<span class="type-label text-ink-muted">Colour</span>
+			<Swatches
+				value={current.value}
+				onpick={(picked: NoteColor) => {
+					panel?.hidePopover();
+					if (picked !== current.value) current.onpick(picked);
+				}} />
+		</div>
+		<div class="mx-0.5 mb-1.5 border-t border-hairline"></div>
+	{/if}
 	{#if completed}
 		{#if completed.hidden}
 			{@render item(EyeIcon, 'Show completed', completed.ontoggle)}

@@ -7,6 +7,9 @@
 	import EyeIcon from '~icons/mage/eye';
 	import EyeOffIcon from '~icons/mage/eye-off';
 	import TrashIcon from '~icons/mage/trash';
+	import Trash2Icon from '~icons/mage/trash-2';
+	import DotsHorizontalIcon from '~icons/mage/dots-horizontal';
+	import ClockIcon from '~icons/mage/clock';
 	import SettingsIcon from '~icons/mage/settings';
 	import SearchIcon from '~icons/mage/search';
 	import MultiplyIcon from '~icons/mage/multiply';
@@ -14,14 +17,66 @@
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ListMenu from '#lib/ui/ListMenu.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Kbd from '#lib/ui/Kbd.svelte';
+	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
+	import NoteRow from '#lib/ui/NoteRow.svelte';
+	import ResizeGrip from '#lib/ui/ResizeGrip.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import SettingsRow from '#lib/ui/SettingsRow.svelte';
+	import Slider from '#lib/ui/Slider.svelte';
+	import Swatches from '#lib/ui/Swatches.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 	import type { Sort } from '#lib/dashboard.ts';
-	import type { NoteColor } from '#lib/notes.ts';
+	import { layerAction, type Note, type NoteColor, type NoteLayer } from '#lib/notes.ts';
 
 	const themes: ThemeSetting[] = ['system', 'light', 'dark'];
 	// The Notes list's sort and colour menu, on its own.
 	let sort: Sort = $state('edited');
 	let color: NoteColor | null = $state(null);
 	let theme: ThemeSetting = $state('system');
+	// The controls, live, so hover, focus and motion can be tried.
+	let switchOn = $state(true);
+	let opacity = $state(85);
+	let size = $state('14');
+	let paper: NoteColor = $state('yellow');
+	let dialogOpen = $state(false);
+	let selectedRow = $state('n1');
+
+	const sample = (id: string, content: string, color: NoteColor, layer: NoteLayer): Note => ({
+		id,
+		kind: 'text',
+		content,
+		color,
+		layer,
+		visible: true,
+		x: null,
+		y: null,
+		width: null,
+		height: null,
+		scale: null,
+		homeX: null,
+		homeY: null,
+		homeMonitor: null,
+		hideCompleted: false,
+		createdAt: 0,
+		updatedAt: 0,
+		editedAt: Date.now() - 5 * 60_000,
+		deletedAt: null
+	});
+	const rows = [
+		sample('n1', 'Pack a bag for the weekend', 'mint', 'top'),
+		sample('n2', 'Call the dentist', 'peach', 'desktop')
+	];
+	const noop = () => {};
+	// The heights DESIGN.md uses, side by side.
+	const ruler = [
+		{ px: 20, what: 'switch, kbd, note header' },
+		{ px: 32, what: 'search, text-input, button' },
+		{ px: 36, what: 'nav-item' },
+		{ px: 52, what: 'note-row' },
+		{ px: 56, what: 'settings-row' }
+	];
 
 	const surfaces = ['canvas', 'surface', 'surface-sunken', 'fill', 'backdrop'];
 	const inks = ['ink', 'ink-muted', 'ink-subtle', 'ink-disabled'];
@@ -41,16 +96,17 @@
 		'type-note-body'
 	];
 	const icons = [
-		NoteTextIcon,
-		ChecklistNoteIcon,
-		PinIcon,
-		PinFillIcon,
-		EyeIcon,
-		EyeOffIcon,
-		TrashIcon,
-		SettingsIcon,
-		SearchIcon,
-		MultiplyIcon
+		{ Icon: NoteTextIcon, name: 'note-text', use: 'Text note' },
+		{ Icon: ChecklistNoteIcon, name: 'checklist-note', use: 'Checklist note' },
+		{ Icon: PinIcon, name: 'pin', use: 'On the desktop (note)' },
+		{ Icon: PinFillIcon, name: 'pin-fill', use: 'On top' },
+		{ Icon: EyeIcon, name: 'eye', use: 'Showing' },
+		{ Icon: EyeOffIcon, name: 'eye-off', use: 'Hidden' },
+		{ Icon: TrashIcon, name: 'trash', use: 'Move to Trash' },
+		{ Icon: Trash2Icon, name: 'trash-2', use: 'Delete forever' },
+		{ Icon: SettingsIcon, name: 'settings', use: 'Settings' },
+		{ Icon: SearchIcon, name: 'search', use: 'Search' },
+		{ Icon: MultiplyIcon, name: 'multiply', use: 'Hide note, close, clear' }
 	];
 </script>
 
@@ -126,7 +182,7 @@
 				<IconButton label="Hide" {disabled}><EyeOffIcon class="size-4" /></IconButton>
 				<IconButton label="Settings" {disabled}><SettingsIcon class="size-4" /></IconButton>
 				<IconButton label="Delete forever" tone="danger" {disabled}>
-					<TrashIcon class="size-4" />
+					<Trash2Icon class="size-4" />
 				</IconButton>
 			</div>
 		{/each}
@@ -146,10 +202,149 @@
 	</section>
 
 	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Controls</h2>
+		<div class="flex flex-wrap items-center gap-6">
+			<div class="flex items-center gap-3">
+				<Switch label="Switch" checked={switchOn} onchange={(on: boolean) => (switchOn = on)} />
+				<Switch label="Off" checked={false} onchange={noop} />
+				<Switch label="Disabled" checked={true} disabled onchange={noop} />
+				<span class="type-caption text-ink-subtle">switch 36 by 20, 150ms</span>
+			</div>
+			<div class="flex items-center gap-3">
+				<Slider
+					label="Slider"
+					value={opacity}
+					min={30}
+					max={100}
+					step={5}
+					onchange={(value: number) => (opacity = value)} />
+				<span class="type-caption text-ink-subtle">slider, {opacity}%</span>
+			</div>
+			<div class="flex items-center gap-3">
+				<Segmented
+					label="Segmented"
+					bind:value={size}
+					options={[
+						{ value: '12', label: 'Small' },
+						{ value: '14', label: 'Medium' },
+						{ value: '16', label: 'Large' }
+					]} />
+				<span class="type-caption text-ink-subtle">segmented</span>
+			</div>
+		</div>
+		<div class="flex flex-wrap items-center gap-6">
+			<div class="flex items-center gap-3">
+				<Kbd keys={['Ctrl', 'Alt', 'N']} />
+				<Kbd keys={['Up', 'Down']} />
+				<span class="type-caption text-ink-subtle">kbd 20 tall, 4px radius, 4px sides</span>
+			</div>
+			<div class="flex items-center gap-3">
+				<Swatches value={paper} onpick={(picked: NoteColor) => (paper = picked)} />
+				<span class="type-caption text-ink-subtle">swatches 20, 6 apart</span>
+			</div>
+			<div class="flex items-center gap-3">
+				<Button onclick={() => (dialogOpen = true)}>Open dialog</Button>
+				<span class="type-caption text-ink-subtle">dialog 384 wide, 24 padding</span>
+			</div>
+		</div>
+		<Dialog
+			open={dialogOpen}
+			title="Empty the Trash?"
+			body="The 3 notes in it will be deleted for good."
+			confirm="Empty Trash"
+			onconfirm={() => (dialogOpen = false)}
+			oncancel={() => (dialogOpen = false)} />
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Rows</h2>
+		<p class="type-caption text-ink-subtle">settings-row, at least 56 tall</p>
+		<div class="max-w-140 rounded-lg border border-hairline">
+			<SettingsRow icon={ClockIcon} name="Start with Windows" description="A one-line description">
+				<Switch
+					label="Start with Windows"
+					checked={switchOn}
+					onchange={(on: boolean) => (switchOn = on)} />
+			</SettingsRow>
+		</div>
+		<p class="type-caption text-ink-subtle">note-row, 52 tall; the first is selected</p>
+		<ul class="max-w-140 rounded-lg border border-hairline">
+			{#each rows as note (note.id)}
+				<NoteRow
+					{note}
+					selected={selectedRow === note.id}
+					inTrash={false}
+					compact={false}
+					now={Date.now()}
+					onselect={() => (selectedRow = note.id)}
+					onshow={noop}
+					onvisible={noop}
+					onlayer={noop}
+					ontrash={noop}
+					onrestore={noop}
+					ondelete={noop} />
+			{/each}
+		</ul>
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Note header</h2>
+		<p class="type-caption text-ink-subtle">
+			260 wide paper, 20 tall header, 20px buttons 4 apart. On the desktop, then on top.
+		</p>
+		<div class="flex flex-wrap gap-4">
+			{#each ['desktop', 'top'] as const as layer (layer)}
+				<div
+					class="relative h-32 w-65 overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note"
+					style:--paper="var(--paper-{paper})">
+					<div class="flex h-5 items-center justify-between bg-note-header px-0.5">
+						<NoteHeaderButton label="Switch to checklist">
+							<NoteTextIcon class="size-3.5" />
+						</NoteHeaderButton>
+						<div class="flex gap-1">
+							<NoteHeaderButton label={layerAction(layer)}>
+								{#if layer === 'top'}<PinFillIcon class="size-3.5" />{:else}<PinIcon
+										class="size-3.5" />{/if}
+							</NoteHeaderButton>
+							<NoteHeaderButton label="More actions">
+								<DotsHorizontalIcon class="size-3.5" />
+							</NoteHeaderButton>
+							<NoteHeaderButton label="Hide note">
+								<MultiplyIcon class="size-3.5" />
+							</NoteHeaderButton>
+						</div>
+					</div>
+					<p class="px-3.5 pt-2 type-note-body">{layerAction(layer)}</p>
+					<ResizeGrip class="absolute right-0 bottom-0" onresize={noop} />
+				</div>
+			{/each}
+		</div>
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
+		<h2 class="type-title">Sizes</h2>
+		<div class="flex flex-wrap items-end gap-4">
+			{#each ruler as { px, what } (px)}
+				<div class="flex flex-col items-start gap-1">
+					<div class="w-16 rounded-xs bg-fill" style:height="{px}px"></div>
+					<span class="type-label">{px}px</span>
+					<span class="w-28 type-caption text-ink-subtle">{what}</span>
+				</div>
+			{/each}
+		</div>
+	</section>
+
+	<section class="space-y-3 rounded-lg bg-surface p-5 shadow-card">
 		<h2 class="type-title">Icons</h2>
-		<div class="flex gap-3 text-ink-subtle">
-			{#each icons as Icon, i (i)}
-				<Icon class="size-4" />
+		<div class="grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3">
+			{#each icons as { Icon, name, use } (name)}
+				<div class="flex items-center gap-2.5">
+					<Icon class="size-4 shrink-0 text-ink-subtle" />
+					<span class="flex flex-col">
+						<span class="type-body-strong">{name}</span>
+						<span class="type-caption text-ink-subtle">{use}</span>
+					</span>
+				</div>
 			{/each}
 		</div>
 	</section>

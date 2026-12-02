@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { describeTime, firstLine, formatTime } from '../dashboard';
-	import type { Note } from '../notes';
+	import { layerAction, type Note } from '../notes';
 	import IconButton from './IconButton.svelte';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import EyeIcon from '~icons/mage/eye';
@@ -63,8 +63,9 @@
 		'relative flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
 		// D-35: hover is lighter than selected, and selected has a bar at its
 		// start edge, so a hovered row never looks like a second selection.
+		// Contrast themes (D-20): Highlight and HighlightText say it instead.
 		selected
-			? 'bg-fill before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-accent'
+			? 'bg-fill before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-accent forced-colors:bg-[color:Highlight] forced-colors:**:text-[color:HighlightText] forced-colors:before:hidden'
 			: 'hover:bg-fill/60'
 	]}>
 	<button
@@ -80,7 +81,10 @@
 			if (!inTrash) onshow();
 		}}>
 		<span
-			class={['size-3 shrink-0 rounded-xs ring-1 ring-(--ring)', hidden && 'opacity-45']}
+			class={[
+				'size-3 shrink-0 rounded-xs ring-1 ring-(--ring) forced-color-adjust-none',
+				hidden && 'opacity-45'
+			]}
 			style:background="var(--paper-{note.color})"
 			style:--ring="var(--swatch-ring-{note.color})"></span>
 		<span class="shrink-0 text-ink-subtle">
@@ -117,9 +121,7 @@
 			{#if note.visible}<EyeIcon class="size-4" />{:else}<EyeOffIcon class="size-4" />{/if}
 		</IconButton>
 		<!-- Like the eye: the icon is where the note is, the name what a click does. -->
-		<IconButton
-			label={note.layer === 'top' ? 'Put on the desktop' : 'Keep on top'}
-			onclick={onlayer}>
+		<IconButton label={layerAction(note.layer)} onclick={onlayer}>
 			{#if note.layer === 'top'}
 				<PinFillIcon class="size-4 text-accent-ink" />
 			{:else}

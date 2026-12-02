@@ -114,7 +114,7 @@
 		class="text-accent-ink underline underline-offset-2"
 		onclick={() => (licencesOpen = true)}>
 		licences
-	</button>
+	</button>.
 </p>
 
 <LicencesDialog open={licencesOpen} onclose={() => (licencesOpen = false)} />

@@ -56,13 +56,13 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     app,
     &[
       &MenuItem::with_id(app, "new-note", new_note, true, None::<&str>)?,
-      &MenuItem::with_id(app, "dashboard", "Dashboard", true, None::<&str>)?,
+      &MenuItem::with_id(app, "dashboard", "Open Dashboard", true, None::<&str>)?,
       &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
       &MenuItem::with_id(app, "show-all", "Show all notes", true, None::<&str>)?,
       &MenuItem::with_id(app, "hide-all", "Hide all notes", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
-      &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
+      &MenuItem::with_id(app, "quit", "Quit Stucky Notes", true, None::<&str>)?,
     ],
   )?;
   if let Some(version) = updates::ready_version(app) {

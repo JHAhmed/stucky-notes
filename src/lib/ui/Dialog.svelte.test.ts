@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '../../routes/layout.css';
 import Dialog from './Dialog.svelte';
 
 const props = {
@@ -30,5 +31,12 @@ describe('Dialog', () => {
 		);
 		expect(ids).toHaveLength(2);
 		expect(new Set(ids).size).toBe(2);
+	});
+
+	// D-49: DESIGN.md's dialog padding is 24px.
+	it('has 24px of padding', async () => {
+		await render(Dialog, props);
+		const dialog = page.getByRole('dialog', { name: 'Empty the Trash?' }).element();
+		expect(getComputedStyle(dialog).padding).toBe('24px');
 	});
 });
