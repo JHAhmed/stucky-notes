@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { describeTime, formatTime, noteName } from '../dashboard';
 	import { layerAction, type Note } from '../notes';
+	import { describeWake } from '../wake';
 	import IconButton from './IconButton.svelte';
+	import AlarmClockIcon from '~icons/mage/alarm-clock';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import EyeIcon from '~icons/mage/eye';
 	import EyeOffIcon from '~icons/mage/eye-off';
@@ -56,6 +58,9 @@
 	const time = $derived(formatTime(when, now));
 	// What the time means, in full: the column's tooltip, and read with the row.
 	const described = $derived(describeTime(inTrash ? 'Deleted' : 'Edited', when));
+	// "Hide until…" (R-09): when a hidden note comes back. A shown note's
+	// leftover time means nothing (showing it cancels the wait).
+	const waking = $derived(hidden && note.wakeAt !== null ? describeWake(note.wakeAt, now) : '');
 	const id = $props.id();
 </script>
 
@@ -127,6 +132,11 @@
 			]}>
 			{line || 'Empty note'}
 		</span>
+		{#if waking}
+			<span class="shrink-0 text-ink-subtle" title={waking} aria-hidden="true">
+				<AlarmClockIcon class="size-3.5" />
+			</span>
+		{/if}
 		{#if !compact}
 			<span
 				class="w-18 shrink-0 text-right type-caption text-ink-subtle tabular-nums"
@@ -137,7 +147,7 @@
 		{/if}
 	</button>
 	<!-- Outside the button, so it describes the row without joining its name. -->
-	<span id="{id}-when" class="sr-only">{described}</span>
+	<span id="{id}-when" class="sr-only">{described}{waking ? `. ${waking}` : ''}</span>
 	{#if inTrash}
 		<IconButton label="Restore" onclick={onrestore}>
 			<ReloadReverseIcon class="size-4" />

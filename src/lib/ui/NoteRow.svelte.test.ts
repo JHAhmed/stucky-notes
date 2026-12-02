@@ -7,6 +7,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../routes/layout.css';
 import type { Note } from '../notes';
+import { describeWake } from '../wake';
 import { emulate, forcedColors, system } from './media.testing';
 import NoteRow from './NoteRow.svelte';
 
@@ -107,5 +108,40 @@ describe('NoteRow in a Contrast theme', () => {
 		await forcedColors();
 		await render(NoteRow, props(false));
 		expect(getComputedStyle(row().swatch).forcedColorAdjust).toBe('none');
+	});
+});
+
+// R-09: a note waiting to come back shows a clock, and says when.
+describe('NoteRow waiting', () => {
+	const now = new Date(2026, 11, 2, 14, 30).getTime();
+	const wakeAt = new Date(2026, 11, 3, 9).getTime();
+	const badge = () => document.querySelector('li [title^="Back"]');
+	const description = () =>
+		document.getElementById(
+			page
+				.getByRole('button', { name: /Groceries/ })
+				.element()
+				.getAttribute('aria-describedby')!
+		)!.textContent;
+
+	it('shows a clock with its time, and reads it with the row', async () => {
+		await render(NoteRow, { ...props(false), now, note: { ...note, visible: false, wakeAt } });
+		const waking = describeWake(wakeAt, now);
+		expect(badge()?.getAttribute('title')).toBe(waking);
+		expect(description()?.endsWith(`. ${waking}`)).toBe(true);
+	});
+
+	it('shows none for a shown note, a note not waiting, or one in the Trash', async () => {
+		const cases = [
+			{ note: { ...note, visible: true, wakeAt } },
+			{ note: { ...note, visible: false } },
+			{ note: { ...note, visible: false, wakeAt, deletedAt: now }, inTrash: true }
+		];
+		for (const changes of cases) {
+			const { unmount } = await render(NoteRow, { ...props(false), now, ...changes });
+			expect(badge()).toBeNull();
+			expect(description()).not.toMatch(/Back/);
+			await unmount();
+		}
 	});
 });
