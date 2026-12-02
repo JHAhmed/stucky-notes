@@ -2,8 +2,6 @@
 //! notes and the screen's edge. Physical pixels; the window code turns
 //! window rects into papers before asking.
 
-// Nothing calls this until the window code lands (the next commit).
-#![allow(dead_code)]
 // Snapping is Windows only, so on macOS nothing calls it.
 #![cfg_attr(not(windows), allow(dead_code))]
 
@@ -76,6 +74,145 @@ pub fn nudge(moving: Edges, others: &[Edges], area: Edges, gap: i32, reach: i32)
   );
   (dx, dy)
 }
+
+/// Windows moves a dragged note itself, in its own loop, so the page never
+/// sees the drag. Each note window is subclassed: when Windows says where
+/// it's about to move the note (`WM_MOVING`), the rect is nudged so the
+/// paper snaps. Alt held moves it freely.
+#[cfg(windows)]
+mod window {
+  use super::{Edges, GAP, MARGIN, REACH, nudge};
+  use std::sync::Mutex;
+  use tauri::WebviewWindow;
+  use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+  use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect,
+  };
+  use windows::Win32::UI::HiDpi::GetDpiForWindow;
+  use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_MENU};
+  use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+  use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowRect, IsWindowVisible, WM_MOVING, WM_NCDESTROY,
+  };
+
+  /// Our subclass's id among the window's subclasses (tao has its own).
+  const ID: usize = 0x5354_4b59;
+
+  /// Every note window's handle, as isize (HWND isn't Send). Kept here so
+  /// the handler never asks Tauri for its windows during Windows' move loop.
+  static NOTES: Mutex<Vec<isize>> = Mutex::new(Vec::new());
+
+  fn scale(hwnd: HWND) -> f64 {
+    f64::from(unsafe { GetDpiForWindow(hwnd) }) / 96.0
+  }
+
+  fn px(logical: f64, scale: f64) -> i32 {
+    (logical * scale).round() as i32
+  }
+
+  /// A window rect's paper: in by the margin on every side.
+  fn paper(rect: &RECT, scale: f64) -> Edges {
+    let m = px(MARGIN, scale);
+    Edges {
+      left: rect.left + m,
+      top: rect.top + m,
+      right: rect.right - m,
+      bottom: rect.bottom - m,
+    }
+  }
+
+  /// The other shown notes' papers.
+  fn others(moving: HWND) -> Vec<Edges> {
+    let handles = NOTES.lock().map(|notes| notes.clone()).unwrap_or_default();
+    handles
+      .into_iter()
+      .map(|handle| HWND(handle as *mut _))
+      .filter(|&hwnd| hwnd != moving && unsafe { IsWindowVisible(hwnd) }.as_bool())
+      .filter_map(|hwnd| {
+        let mut rect = RECT::default();
+        unsafe { GetWindowRect(hwnd, &mut rect) }.ok()?;
+        Some(paper(&rect, scale(hwnd)))
+      })
+      .collect()
+  }
+
+  /// The work area (no taskbar) of the monitor under `rect`.
+  fn work_area(rect: &RECT) -> Option<Edges> {
+    let mut info = MONITORINFO {
+      cbSize: size_of::<MONITORINFO>() as u32,
+      ..Default::default()
+    };
+    let found = unsafe {
+      let monitor = MonitorFromRect(rect, MONITOR_DEFAULTTONEAREST);
+      GetMonitorInfoW(monitor, &mut info)
+    };
+    found.as_bool().then(|| {
+      let work = info.rcWork;
+      Edges {
+        left: work.left,
+        top: work.top,
+        right: work.right,
+        bottom: work.bottom,
+      }
+    })
+  }
+
+  unsafe extern "system" fn on_message(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+  ) -> LRESULT {
+    match message {
+      // Windows is about to move the note to *lparam. Alt held: let it.
+      WM_MOVING if unsafe { GetKeyState(i32::from(VK_MENU.0)) } >= 0 => {
+        // SAFETY: for WM_MOVING, lparam points at the window's new RECT.
+        let rect = unsafe { &mut *(lparam.0 as *mut RECT) };
+        let s = scale(hwnd);
+        if let Some(area) = work_area(rect) {
+          let (dx, dy) = nudge(
+            paper(rect, s),
+            &others(hwnd),
+            area,
+            px(GAP, s),
+            px(REACH, s),
+          );
+          rect.left += dx;
+          rect.right += dx;
+          rect.top += dy;
+          rect.bottom += dy;
+        }
+        LRESULT(1)
+      }
+      WM_NCDESTROY => {
+        if let Ok(mut notes) = NOTES.lock() {
+          notes.retain(|&handle| handle != hwnd.0 as isize);
+        }
+        unsafe {
+          let _ = RemoveWindowSubclass(hwnd, Some(on_message), ID);
+          DefSubclassProc(hwnd, message, wparam, lparam)
+        }
+      }
+      _ => unsafe { DefSubclassProc(hwnd, message, wparam, lparam) },
+    }
+  }
+
+  /// Snaps this note while it's dragged.
+  pub fn attach(window: &WebviewWindow) {
+    let Ok(hwnd) = window.hwnd() else { return };
+    if let Ok(mut notes) = NOTES.lock() {
+      notes.push(hwnd.0 as isize);
+    }
+    if !unsafe { SetWindowSubclass(hwnd, Some(on_message), ID, 0) }.as_bool() {
+      log::warn!("Couldn't attach snapping to {}", window.label());
+    }
+  }
+}
+
+#[cfg(windows)]
+pub use window::attach;
 
 #[cfg(test)]
 mod tests {
