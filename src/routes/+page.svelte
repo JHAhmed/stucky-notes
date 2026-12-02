@@ -4,6 +4,7 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { innerWidth } from 'svelte/reactivity/window';
+	import { dailyStatus, NO_DAILY, onDailyStatus, type DailyStatus } from '#lib/daily-backup.ts';
 	import { db } from '#lib/db.ts';
 	import {
 		compactRows,
@@ -76,6 +77,7 @@
 		void hotkeyWorks().then((works) => (hotkeyTaken = !works));
 	});
 	let update: UpdateStatus = $state({ state: 'unknown' });
+	let daily: DailyStatus = $state(NO_DAILY);
 	// Your own choice, remembered on this PC.
 	let collapsedByYou = $state(readCollapsed());
 	const width = $derived(innerWidth.current ?? 1040);
@@ -215,6 +217,14 @@
 		closePane();
 		trashed = null;
 		view = next;
+	}
+
+	// The sidebar's "Daily backup failed": its row in Settings says why. Focus
+	// scrolls it into view.
+	async function showDailyBackup() {
+		showView('settings');
+		await tick();
+		document.querySelector<HTMLElement>('[data-daily-backup]')?.focus();
 	}
 
 	// The tray's Settings item asks Rust for a view; Rust holds it until we take
@@ -487,9 +497,11 @@
 		void loadSettings().then((saved) => (settings = saved));
 		void takeView().finally(() => (viewKnown = true));
 		void updateStatus().then((status) => (update = status));
+		void dailyStatus().then((status) => (daily = status));
 		const stops = [
 			onSettingsChanged((changes) => Object.assign(settings, changes)),
 			onUpdateStatus((status) => (update = status)),
+			onDailyStatus((status) => (daily = status)),
 			// Quit and Restart to update: save what's typed in the pane first.
 			// Rust waits for every window's answer, up to 2 s (C-15).
 			listen<number>('app:before-exit', ({ payload }) => {
@@ -527,10 +539,12 @@
 		hotkey={settings.hotkey}
 		hotkeyWorks={!hotkeyTaken}
 		{update}
+		backupFailed={daily.problem !== null}
 		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')}
 		onupdate={() => void installUpdate()}
+		onbackup={() => void showDailyBackup()}
 		onhelp={() => (shortcutsOpen = true)} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
 		{#if !viewKnown}
@@ -539,6 +553,7 @@
 			<SettingsView
 				{settings}
 				{update}
+				{daily}
 				onupdate={() => void installUpdate()}
 				oncheck={(status: UpdateStatus) => (update = status)}
 				onshortcuts={() => (shortcutsOpen = true)}

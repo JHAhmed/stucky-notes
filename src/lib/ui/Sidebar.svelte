@@ -6,6 +6,7 @@
 	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
 	import NavItem from './NavItem.svelte';
+	import ExclamationTriangleIcon from '~icons/mage/exclamation-triangle';
 	import LayoutLeftIcon from '~icons/mage/layout-left';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import PlusIcon from '~icons/mage/plus';
@@ -24,11 +25,15 @@
 		/** False while another app holds those keys: they aren't shown. */
 		hotkeyWorks: boolean;
 		update: UpdateStatus;
+		/** The last daily backup didn't work. */
+		backupFailed: boolean;
 		onview: (view: View) => void;
 		ontoggle: () => void;
 		onnew: () => void;
 		/** Restart to install the waiting update. */
 		onupdate: () => void;
+		/** Opens the daily backup's row in Settings, which says why. */
+		onbackup: () => void;
 		/** Opens the shortcuts dialog, which lists what the app can do. */
 		onhelp: () => void;
 	};
@@ -41,10 +46,12 @@
 		hotkey,
 		hotkeyWorks,
 		update,
+		backupFailed,
 		onview,
 		ontoggle,
 		onnew,
 		onupdate,
+		onbackup,
 		onhelp
 	}: Props = $props();
 	const keys = $derived(keysOf(hotkey));
@@ -97,6 +104,15 @@
 				</a>
 			</div>
 		{/if} -->
+		{#if backupFailed && collapsed}
+			<IconButton label="Daily backup failed" class="self-center" onclick={onbackup}>
+				<ExclamationTriangleIcon class="size-4 text-danger" />
+			</IconButton>
+		{:else if backupFailed}
+			<Button onclick={onbackup}>
+				<ExclamationTriangleIcon class="size-4 text-danger" /> Daily backup failed
+			</Button>
+		{/if}
 		{#if ready && collapsed}
 			<IconButton label="Restart to update to {ready}" class="self-center" onclick={onupdate}>
 				<RefreshIcon class="size-4 text-accent-ink" />

@@ -10,11 +10,13 @@
 		restorePreview,
 		restoreSummary
 	} from '../backup';
+	import { chooseDailyFolder, stopDailyBackups, type DailyStatus } from '../daily-backup';
 	import { db } from '../db';
 	import { openNoteWindows } from '../note-window';
 	import { listEverything, listNotes, restoreNotes, type Note } from '../notes';
 	import { announceChange } from '../sync';
 	import Button from './Button.svelte';
+	import DailyBackupRow from './DailyBackupRow.svelte';
 	import Dialog from './Dialog.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingsRow from './SettingsRow.svelte';
@@ -23,11 +25,11 @@
 
 	// Other windows hear the restore's announcement; this one doesn't hear its
 	// own, so the page reloads its list through this.
-	let { onrestored }: { onrestored: () => void } = $props();
+	let { onrestored, daily }: { onrestored: () => void; daily: DailyStatus } = $props();
 
 	// What a button did last, shown under its row. A path gets a "Show" link.
 	type Outcome = { ok: true; text: string; path?: string } | { ok: false; text: string };
-	type Action = 'export' | 'backup' | 'restore';
+	type Action = 'export' | 'backup' | 'daily' | 'restore';
 
 	let outcomes: Partial<Record<Action, Outcome>> = $state({});
 	// One file dialog at a time.
@@ -74,6 +76,15 @@
 			});
 			return path ? { ok: true, text: `Backed up ${plural(notes.length)}`, path } : null;
 		});
+
+	// Rust announces the new status, so success has nothing to say here.
+	function changeDaily(work: () => Promise<void>) {
+		delete outcomes.daily;
+		return run('daily', async () => {
+			await work();
+			return null;
+		});
+	}
 
 	const chooseBackup = () =>
 		run('restore', async () => {
@@ -156,6 +167,12 @@
 		{#snippet message()}{@render outcome('backup')}{/snippet}
 		<Button disabled={busy} onclick={() => void backUp()}>Back up…</Button>
 	</SettingsRow>
+	<DailyBackupRow
+		status={daily}
+		{busy}
+		error={outcomes.daily?.text}
+		onchoose={() => void changeDaily(chooseDailyFolder)}
+		onstop={() => void changeDaily(stopDailyBackups)} />
 	<SettingsRow
 		icon={FileUploadIcon}
 		name="Restore"
