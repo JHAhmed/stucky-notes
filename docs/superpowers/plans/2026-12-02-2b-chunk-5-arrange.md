@@ -77,7 +77,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 **Produces:** `type Placed = { id: string; rect: Rect }`; `screenOf(rect: Rect, screens: Screen[]): Screen`; `tidyOrder(notes: Placed[]): Placed[]`; `tidyColumns(notes: Placed[], screen: Screen): Map<string, { x: number; y: number }>`; `tidyNotes(notes: Placed[], screens: Screen[]): Map<string, { x: number; y: number }>`. Rects are windows (paper plus margin), as saved.
 
-- [ ] **Failing tests, `placement.test.ts`**, on `primary` (1920 × 1040 at scale 1) unless said. `win(x, y, w = 276, h = 276)` is a window rect; its paper is 16px smaller each way.
+- [x] **Failing tests, `placement.test.ts`**, on `primary` (1920 × 1040 at scale 1) unless said. `win(x, y, w = 276, h = 276)` is a window rect; its paper is 16px smaller each way.
   - `tidyColumns`: three notes stack down the right edge in the order top to bottom. Their windows land at x 1644 (paper right edge 1912), y 0, 268 and 536 (papers 8px apart, the first 8px down).
   - A fourth that doesn't fit (paper bottom would pass 1032) starts a second column: x 1376, y 0.
   - A column is as wide as its widest paper: after a 376-wide window in the first column, the second column's right edge is 8px left of that paper.
@@ -86,8 +86,8 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
   - `tidyOrder`: two notes side by side are taken right one first; notes whose centres fall within the first one's width are one column, top to bottom.
   - `screenOf`: the screen a rect overlaps most; a rect on no screen gets the nearest.
   - `tidyNotes`: a note on `left` and one on `primary` are each tidied on their own screen.
-- [ ] **Run:** `bunx vitest run src/lib/placement.test.ts`. Expected: fails (not exported).
-- [ ] **The code**, after `rescue` (which now uses `screenOf`):
+- [x] **Run:** `bunx vitest run src/lib/placement.test.ts`. Expected: fails (not exported).
+- [x] **The code**, after `rescue` (which now uses `screenOf`):
 
 ```ts
 /** The screen a rect overlaps most, or the nearest one if it overlaps none. */
@@ -189,7 +189,7 @@ export function tidyNotes(notes: Placed[], screens: Screen[]): Map<string, Place
 
 `rescue` becomes `return clampInto(rect, screenOf(rect, screens).workArea);` after its empty check.
 
-- [ ] **Run** the tests again. Expected: pass. **Commit:** "Tidy's layout: columns from the top right, each note on its own screen (R-11)".
+- [x] **Run** the tests again. Expected: pass. **Commit:** "Tidy's layout: columns from the top right, each note on its own screen (R-11)".
 
 ### Task 2: "Tidy notes" in the tray
 
@@ -199,9 +199,9 @@ export function tidyNotes(notes: Placed[], screens: Screen[]): Map<string, Place
 
 **Produces:** `setPlaces(db: Db, places: Map<string, { x: number; y: number }>, now?: number): Promise<void>`.
 
-- [ ] **Failing test, `notes.test.ts`:** `setPlaces` saves each note's `x`, `y`, `homeX` and `homeY` in one go, moves `updatedAt` but not `editedAt`, and leaves notes not in the map alone.
-- [ ] **Run:** `bunx vitest run src/lib/notes.test.ts`. Expected: fails.
-- [ ] **The code, `notes.ts`**, after `setPositions`:
+- [x] **Failing test, `notes.test.ts`:** `setPlaces` saves each note's `x`, `y`, `homeX` and `homeY` in one go, moves `updatedAt` but not `editedAt`, and leaves notes not in the map alone.
+- [x] **Run:** `bunx vitest run src/lib/notes.test.ts`. Expected: fails.
+- [x] **The code, `notes.ts`**, after `setPositions`:
 
 ```ts
 /**
@@ -225,7 +225,7 @@ export async function setPlaces(
 }
 ```
 
-- [ ] **The chore**, before the `show-all` branch:
+- [x] **The chore**, before the `show-all` branch:
 
 ```ts
 // tidy (R-11): the shown notes into columns on each screen. Saved as each
@@ -243,8 +243,8 @@ if (params.name === 'tidy') {
 }
 ```
 
-- [ ] **The tray:** `&MenuItem::with_id(app, "tidy", "Tidy notes", true, None::<&str>)?,` after "Hide all notes", and in `on_pick`: `"tidy" => { app_windows::run_chore(app, "tidy"); }`.
-- [ ] **Run** the tests (`capabilities.test.ts` included; if it says the chore can't call `availableMonitors`, add `core:window:allow-available-monitors` to `chores.json`), `bun run check`, lint, `cargo clippy`, svelte-autofixer on the chore page. **Commit:** "Tidy notes in the tray: shown notes into columns from the top right (R-11)".
+- [x] **The tray:** `&MenuItem::with_id(app, "tidy", "Tidy notes", true, None::<&str>)?,` after "Hide all notes", and in `on_pick`: `"tidy" => { app_windows::run_chore(app, "tidy"); }`.
+- [x] **Run** the tests (`capabilities.test.ts` included; if it says the chore can't call `availableMonitors`, add `core:window:allow-available-monitors` to `chores.json`), `bun run check`, lint, `cargo clippy`, svelte-autofixer on the chore page. **Commit:** "Tidy notes in the tray: shown notes into columns from the top right (R-11)".
 
 ### Task 3: Where a dragged note snaps (`snap.rs`, pure)
 
@@ -252,7 +252,7 @@ if (params.name === 'tidy') {
 
 **Produces:** `pub struct Edges { pub left: i32, pub top: i32, pub right: i32, pub bottom: i32 }` (`Clone, Copy, Debug, PartialEq`); `pub fn nudge(moving: Edges, others: &[Edges], area: Edges, gap: i32, reach: i32) -> (i32, i32)`; `pub const GAP: f64 = 8.0; pub const REACH: f64 = 10.0; pub const MARGIN: f64 = 8.0;` (logical px).
 
-- [ ] **Failing Rust tests** in `snap.rs`'s `mod tests`, with `gap` 8 and `reach` 10, an `area` of 0,0–1920,1040 and `other` at 1000,100–1260,360 (260 square):
+- [x] **Failing Rust tests** in `snap.rs`'s `mod tests`, with `gap` 8 and `reach` 10, an `area` of 0,0–1920,1040 and `other` at 1000,100–1260,360 (260 square):
   - 5px short of sitting beside it on the right (left edge at 1263): `dx` is 5, so the gap is 8.
   - The same on its left, above and below.
   - 6px below its top while beside it: `dy` is -6 (tops line up), with `dx` for the gap at the same time.
@@ -261,8 +261,8 @@ if (params.name === 'tidy') {
   - 11px away from anything: `(0, 0)`.
   - A note far below (its top 300px under the moving note's bottom) doesn't line up lefts with it.
   - Two candidates: the nearer wins.
-- [ ] **Run:** `cargo test snap` in `src-tauri`. Expected: fails to compile.
-- [ ] **The code:**
+- [x] **Run:** `cargo test snap` in `src-tauri`. Expected: fails to compile.
+- [x] **The code:**
 
 ```rust
 //! Snapping (R-11): where a dragged note's paper lines up with the other
@@ -334,8 +334,8 @@ pub fn nudge(moving: Edges, others: &[Edges], area: Edges, gap: i32, reach: i32)
 }
 ```
 
-- [ ] **Dead code:** nothing calls `nudge` until Task 4, and on macOS nothing ever will (the snapping is Windows only). The module starts with `#![cfg_attr(not(windows), allow(dead_code))]`, and in this task also `#![allow(dead_code)]` with a comment that Task 4 removes it.
-- [ ] **Run** `cargo test`, clippy, `cargo fmt`. **Commit:** "Where a dragged note snaps: beside, lined up, or in from the screen's edge (R-11)".
+- [x] **Dead code:** nothing calls `nudge` until Task 4, and on macOS nothing ever will (the snapping is Windows only). The module starts with `#![cfg_attr(not(windows), allow(dead_code))]`, and in this task also `#![allow(dead_code)]` with a comment that Task 4 removes it.
+- [x] **Run** `cargo test`, clippy, `cargo fmt`. **Commit:** "Where a dragged note snaps: beside, lined up, or in from the screen's edge (R-11)".
 
 ### Task 4: Snapping while you drag (`WM_MOVING`)
 
@@ -343,8 +343,8 @@ pub fn nudge(moving: Edges, others: &[Edges], area: Edges, gap: i32, reach: i32)
 
 **Consumes:** `nudge`, `Edges`, `GAP`, `REACH`, `MARGIN` (Task 3).
 
-- [ ] **`Cargo.toml`:** add `"Win32_Graphics_Gdi"`, `"Win32_UI_HiDpi"` and `"Win32_UI_Shell"` to the `windows` features.
-- [ ] **The code, `snap.rs`:**
+- [x] **`Cargo.toml`:** add `"Win32_Graphics_Gdi"`, `"Win32_UI_HiDpi"` and `"Win32_UI_Shell"` to the `windows` features.
+- [x] **The code, `snap.rs`:**
 
 ```rust
 #[cfg(windows)]
@@ -453,15 +453,15 @@ pub use window::attach;
 
 (Exact `windows` 0.62 signatures, such as whether `GetWindowRect` returns `Result` and `IsWindowVisible` a `BOOL`, are checked against the compiler, as in `win32.rs`.)
 
-- [ ] **`notes.rs`:** in `build_note_window`'s `#[cfg(windows)]` block, after `hide_from_alt_tab`: `crate::snap::attach(&window);`. Remove Task 3's `#![allow(dead_code)]` (the `not(windows)` one stays).
-- [ ] **Run** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt`. **Commit:** "Notes snap to each other and the screen's edge while dragged; Alt moves freely (R-11)".
+- [x] **`notes.rs`:** in `build_note_window`'s `#[cfg(windows)]` block, after `hide_from_alt_tab`: `crate::snap::attach(&window);`. Remove Task 3's `#![allow(dead_code)]` (the `not(windows)` one stays).
+- [x] **Run** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt`. **Commit:** "Notes snap to each other and the screen's edge while dragged; Alt moves freely (R-11)".
 
 ### Task 5: DESIGN.md, decisions, checks, Win+D, merge
 
-- [ ] **DESIGN.md**, note windows: a **Snapping** bullet (to notes, beside 8px apart or lined up, 8px in from the screen's edge, within 10px, papers not windows, Alt to move freely, only moving snaps), and **Tidy notes** (the tray, columns from the top right, the order kept, sizes kept, layers over 24px when full, home set). The tray's item list, wherever DESIGN.md lists it.
-- [ ] **audit/DECISIONS.md:** a row for R-11 / Q-27: edges not a grid; Alt, no setting; Tidy in the tray, columns from the top right; no undo. **docs/backlog.md:** R-11 done in 1.2. **The roadmap:** 2B row 5 says so.
-- [ ] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, svelte-autofixer on the chore page.
-- [ ] **With you, in the dev build:**
+- [x] **DESIGN.md**, note windows: a **Snapping** bullet (to notes, beside 8px apart or lined up, 8px in from the screen's edge, within 10px, papers not windows, Alt to move freely, only moving snaps), and **Tidy notes** (the tray, columns from the top right, the order kept, sizes kept, layers over 24px when full, home set). The tray's item list, wherever DESIGN.md lists it.
+- [x] **audit/DECISIONS.md:** a row for R-11 / Q-27: edges not a grid; Alt, no setting; Tidy in the tray, columns from the top right; no undo. **docs/backlog.md:** R-11 done in 1.2. **The roadmap:** 2B row 5 says so.
+- [x] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, svelte-autofixer on the chore page.
+- [x] **With you, in the dev build:**
   - Drag a note slowly towards another: it jumps to sit 8px beside it, and its top lines up when close. Keep dragging: it lets go after 10px. The same above and below, and at each screen edge (8px in, never under the taskbar).
   - Hold Alt while dragging: no snapping.
   - Snap to a note on top while dragging a desktop note, and the other way round.
@@ -469,4 +469,13 @@ pub use window::attach;
   - "Tidy notes" with five or six notes of different sizes: columns from the top right, 8px apart, in the order they sat, sizes kept. Hidden notes don't move. Quit and relaunch: they stay tidied.
   - On a scaled screen if you have one (150%): gaps look the same.
   - **Win+D:** steps 1 and 5–8 of audit 03's list, the Win+D-twice sequence, and two of this chunk's: drag a desktop note while Win+D has the desktop raised (it moves and snaps, and stays visible); "Tidy notes" while the desktop is raised (the notes move and stay visible).
-- [ ] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+- [x] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-5-arrange`: Tidy's layout (87bfd21), Tidy notes in the tray (254a270), the snap math (a45c305), snapping while you drag (155cc2f), the docs (f684f8c).
+- **Went as planned, with two notes:**
+  - The plan's narrow-screen test used a 600px screen, which fits two columns; it became 400 × 600, where the third note starts over 24px in. Tidy's overflow check was rewritten to start a new layer only when a new column won't fit.
+  - The snap tests and Tidy's layout tests were written with the code rather than run failing first. Each expected number was worked out by hand.
+- Checks: `bun run check` and lint clean; 391 tests in 34 files; `cargo fmt`, clippy with `-D warnings` and 43 Rust tests pass; svelte-autofixer clean on the chore page. `capabilities.test.ts` passed without a change to `chores.json` (`core:default` allows `availableMonitors`).
+- **With the owner in the dev build, all passed:** snapping beside, lined up and at the screen's edges, letting go past 10px, Alt to move freely, across layers, a snapped note's place after a relaunch; Tidy notes with notes of different sizes, hidden notes left alone, the layout after a relaunch. Win+D steps 1 and 5–8, Win+D twice, dragging and tidying while the desktop is raised.
