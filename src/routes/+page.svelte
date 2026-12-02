@@ -301,6 +301,12 @@
 		await persist(selected.id, { color });
 	}
 
+	async function rename(title: string) {
+		if (!selected) return;
+		selected.title = title;
+		await persist(selected.id, { title });
+	}
+
 	async function setHideCompleted(hideCompleted: boolean) {
 		if (!selected) return;
 		selected.hideCompleted = hideCompleted;
@@ -612,6 +618,7 @@
 					onrestore={(snapshot: Snapshot) => void restoreStep(snapshot)}
 					ontogglekind={() => void toggleKind()}
 					onpickcolor={(color: NoteColor) => void pickColor(color)}
+					onrename={(title: string) => void rename(title)}
 					onhidecompleted={(hide: boolean) => void setHideCompleted(hide)}
 					onfront={() => {
 						if (selected) void bringToFront(selected);

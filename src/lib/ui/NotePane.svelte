@@ -8,6 +8,7 @@
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import NoteMenu from './NoteMenu.svelte';
+	import NoteTitle from './NoteTitle.svelte';
 	import ArrowUpRightSquareIcon from '~icons/mage/arrow-up-right-square';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import MultiplyIcon from '~icons/mage/multiply';
@@ -23,6 +24,8 @@
 		onrestore: (snapshot: Snapshot) => void;
 		ontogglekind: () => void;
 		onpickcolor: (color: NoteColor) => void;
+		/** A new title, trimmed; '' removes it (O-01). */
+		onrename: (title: string) => void;
 		/** Hide or show a checklist's ticked items: the note's own setting. */
 		onhidecompleted: (hide: boolean) => void;
 		/** The note's window, forward (shown first if it was hidden). */
@@ -40,12 +43,15 @@
 		onrestore,
 		ontogglekind,
 		onpickcolor,
+		onrename,
 		onhidecompleted,
 		onfront,
 		onclose,
 		onuntrash
 	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
+	// The title's text field is open (a double-click, or More actions).
+	let editingTitle = $state(false);
 
 	// For the page, to keep the caret when it remounts the editor.
 	export const caret = () => editor?.caret() ?? null;
@@ -77,8 +83,9 @@
 	{onkeydown}
 	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note selection-note"
 	style:--paper="var(--paper-{note.color})">
-	<header class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
-		<div class="flex gap-1">
+	<header
+		class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
+		<div class="flex gap-1 justify-self-start">
 			{#if !readonly}
 				<NoteHeaderButton
 					label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
@@ -92,18 +99,32 @@
 				<ColorPicker value={note.color} onpick={onpickcolor} />
 			{/if}
 		</div>
-		<div class="flex gap-1">
+		<!-- The title, centred as on the note (O-01). In the Trash it shows but
+		     can't be renamed. -->
+		<div class="flex min-w-0 justify-center">
+			{#if readonly}
+				<span class="truncate type-note-title text-note-ink">{note.title}</span>
+			{:else}
+				<NoteTitle
+					title={note.title}
+					bind:editing={editingTitle}
+					{onrename}
+					ondone={() => editor?.placeCaret({ index: 0, offset: 0 })} />
+			{/if}
+		</div>
+		<div class="flex gap-1 justify-self-end">
 			{#if !readonly}
 				<NoteHeaderButton label="Bring to front" onclick={onfront}>
 					<ArrowUpRightSquareIcon class="size-3.5" />
 				</NoteHeaderButton>
-			{/if}
-			{#if !readonly && note.kind === 'checklist'}
 				<NoteMenu
-					completed={{
-						hidden: note.hideCompleted,
-						ontoggle: () => onhidecompleted(!note.hideCompleted)
-					}} />
+					title={{ has: note.title !== '', onedit: () => (editingTitle = true) }}
+					completed={note.kind === 'checklist'
+						? {
+								hidden: note.hideCompleted,
+								ontoggle: () => onhidecompleted(!note.hideCompleted)
+							}
+						: undefined} />
 			{/if}
 			<NoteHeaderButton label="Close" onclick={onclose}>
 				<MultiplyIcon class="size-3.5" />
