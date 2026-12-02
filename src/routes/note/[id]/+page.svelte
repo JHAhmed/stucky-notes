@@ -38,6 +38,7 @@
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { onTextSizeKey } from '#lib/text-size.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
 	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import type { EditorHandle } from '#lib/editor/handle.ts';
@@ -322,6 +323,7 @@
 	// (the header, after a kind switch): the text handles its own and marks the
 	// event, so it isn't done twice.
 	function onkeydown(event: KeyboardEvent) {
+		if (onTextSizeKey(event)) return;
 		if (!event.ctrlKey || event.altKey) return;
 		if (event.code === 'KeyW' && !event.shiftKey) {
 			// Ctrl+W hides the note, like ×.

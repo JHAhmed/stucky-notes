@@ -48,6 +48,7 @@
 		type Settings
 	} from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { onTextSizeKey } from '#lib/text-size.ts';
 	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import { installUpdate, onUpdateStatus, updateStatus, type UpdateStatus } from '#lib/updates.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -436,6 +437,7 @@
 
 	// event.code, so the keys work with Caps Lock on and on any layout.
 	function onkeydown(event: KeyboardEvent) {
+		if (onTextSizeKey(event)) return;
 		const ctrlOnly = event.ctrlKey && !event.altKey && !event.shiftKey;
 		if (ctrlOnly && event.code === 'KeyF') {
 			event.preventDefault();
