@@ -13,6 +13,7 @@ mod settings;
 mod show_desktop;
 mod tray;
 mod updates;
+mod wake;
 #[cfg(windows)]
 mod win32;
 
@@ -137,7 +138,8 @@ pub fn run() {
       updates::check_for_updates,
       updates::install_update,
       logs::report_error,
-      logs::open_log_folder
+      logs::open_log_folder,
+      wake::schedule_wake
     ])
     .setup(move |app| {
       logs::start(app.handle())?;
@@ -150,7 +152,9 @@ pub fn run() {
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
       tray::create(app.handle())?;
-      // Reopen every visible note.
+      // "Hide until…" times, handed over by the restore chore below (R-09).
+      wake::watch(app.handle());
+      // Reopen every visible note, and any that came due while the app was closed.
       app_windows::run_chore(app.handle(), "restore");
       // The first launch: say hello, with a sample note.
       if !settings::welcomed(app.handle()) {

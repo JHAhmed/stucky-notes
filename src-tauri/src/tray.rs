@@ -81,7 +81,9 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
     "new-note" => notes::new_note(app),
     "dashboard" => app_windows::open_main(app, None),
     "settings" => app_windows::open_main(app, Some("settings")),
-    "show-all" => app_windows::run_chore(app, "show-all"),
+    "show-all" => {
+      app_windows::run_chore(app, "show-all");
+    }
     // Each note window hides itself, saving as it goes.
     "hide-all" => {
       if let Err(error) = app.emit("notes:hide-all", ()) {
