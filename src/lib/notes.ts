@@ -188,6 +188,8 @@ export async function updateNote(
 	changes: NoteChanges,
 	now = Date.now()
 ): Promise<void> {
+	// Showing a note, by any route, cancels its "Hide until…" (R-09).
+	if (changes.visible === true && !('wakeAt' in changes)) changes = { ...changes, wakeAt: null };
 	const fields = changedFields(changes);
 	if (fields.length === 0) return;
 	// $1 is the id and $2 the time, so the changed fields start at $3.
@@ -226,7 +228,8 @@ export async function listTrash(db: Db): Promise<Note[]> {
 
 export async function trashNote(db: Db, id: string, now = Date.now()): Promise<void> {
 	await db.execute(
-		'UPDATE notes SET deleted_at = $2, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL',
+		// A note restored from the Trash comes back hidden, not later on its own.
+		'UPDATE notes SET deleted_at = $2, wake_at = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL',
 		[id, now]
 	);
 }
@@ -241,9 +244,23 @@ export async function restoreNote(db: Db, id: string, now = Date.now()): Promise
 /** "Show all notes" in the tray: every hidden note outside the Trash becomes visible. */
 export async function showAllNotes(db: Db, now = Date.now()): Promise<void> {
 	await db.execute(
-		'UPDATE notes SET visible = 1, updated_at = $1 WHERE visible = 0 AND deleted_at IS NULL',
+		'UPDATE notes SET visible = 1, wake_at = NULL, updated_at = $1 WHERE visible = 0 AND deleted_at IS NULL',
 		[now]
 	);
+}
+
+/**
+ * "Hide until…" (R-09): shows every hidden note whose time has come, outside
+ * the Trash, and returns their ids. One statement, so a note wakes once.
+ */
+export async function wakeDueNotes(db: Db, now = Date.now()): Promise<string[]> {
+	const rows = await db.select<{ id: string }[]>(
+		`UPDATE notes SET visible = 1, wake_at = NULL, updated_at = $1
+		 WHERE wake_at IS NOT NULL AND wake_at <= $1 AND visible = 0 AND deleted_at IS NULL
+		 RETURNING id`,
+		[now]
+	);
+	return rows.map((row) => row.id);
 }
 
 /** Only notes already in the Trash can be deleted for good. */
