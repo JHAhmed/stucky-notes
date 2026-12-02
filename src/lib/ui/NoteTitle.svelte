@@ -10,20 +10,10 @@
 		/** Enter or Escape: the page puts focus back in the text. Not after a
 		 *  click away, which already put focus where you clicked. */
 		ondone: () => void;
-		/** A note window: a single press drags the window. The title isn't part
-		 *  of Tauri's drag region, so it can tell a double press apart. */
-		ondrag?: () => void;
 		class?: ClassValue;
 	};
 
-	let {
-		title,
-		editing = $bindable(false),
-		onrename,
-		ondone,
-		ondrag,
-		class: className
-	}: Props = $props();
+	let { title, editing = $bindable(false), onrename, ondone, class: className }: Props = $props();
 
 	// The field opens with the whole title selected, ready to type over.
 	function selectAll(input: HTMLInputElement) {
@@ -47,17 +37,12 @@
 		finish(event.currentTarget, event.key === 'Enter');
 		ondone();
 	}
-
-	function onmousedown(event: MouseEvent) {
-		if (!ondrag || event.button !== 0) return;
-		if (event.detail === 2) editing = true;
-		else ondrag();
-	}
 </script>
 
 <!-- DESIGN.md note-title: Parkinsans 12px/500 in note ink, one line, centred
-     in the header. Editing, it's a field of the same size on a chip of 8% ink,
-     like a header button's hover (O-01). -->
+     in the header. Editing, it's a field of the same size on a chip of 8% ink
+     with a hairline edge of 25%, like a header button's hover; the owner
+     dropped the marigold ring, which shouted on the paper (O-01). -->
 {#if editing}
 	<input
 		{@attach selectAll}
@@ -67,19 +52,18 @@
 		spellcheck="false"
 		autocomplete="off"
 		class={[
-			'h-5 w-full min-w-0 rounded-xs bg-note-ink/8 px-1 text-center type-note-title text-note-ink outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring focus-visible:outline-solid',
+			'h-4 w-full min-w-0 rounded-xs bg-note-ink/8 px-1 text-center type-note-title text-note-ink inset-ring inset-ring-note-ink/25 outline-hidden',
 			className
 		]}
 		{onkeydown}
 		onblur={(event) => finish(event.currentTarget, true)} />
 {:else if title}
+	<!-- A double-click renames; the header does the same on its free space. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<span
-		data-tauri-drag-region="false"
 		{title}
 		class={['cursor-default truncate type-note-title text-note-ink select-none', className]}
-		{onmousedown}
-		ondblclick={ondrag ? undefined : () => (editing = true)}>
+		ondblclick={() => (editing = true)}>
 		{title}
 	</span>
 {/if}

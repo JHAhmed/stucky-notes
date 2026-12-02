@@ -349,3 +349,42 @@ describe('note page: Duplicate', () => {
 		);
 	});
 });
+
+// O-01: Tauri's drag region started Windows' move loop on the press, which
+// ate the second click, so the header drags only once the pointer moves.
+describe('note page: its header', () => {
+	const header = () => document.querySelector('header')!;
+	const mouse = (target: Element, type: string, init: MouseEventInit = {}) =>
+		target.dispatchEvent(
+			new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, ...init })
+		);
+
+	it('drags the window once a press moves, not on the press', async () => {
+		await open(savedNote());
+		mouse(header(), 'mousedown', { screenX: 100, screenY: 10 });
+		mouse(window as never, 'mousemove', { screenX: 102, screenY: 10 });
+		expect(fake.window.startDragging).not.toHaveBeenCalled();
+		mouse(window as never, 'mousemove', { screenX: 110, screenY: 12 });
+		expect(fake.window.startDragging).toHaveBeenCalledOnce();
+	});
+
+	it('doesn’t drag after the button is let go', async () => {
+		await open(savedNote());
+		mouse(header(), 'mousedown', { screenX: 100, screenY: 10 });
+		mouse(window as never, 'mouseup', { buttons: 0 });
+		mouse(window as never, 'mousemove', { screenX: 140, screenY: 10, buttons: 0 });
+		expect(fake.window.startDragging).not.toHaveBeenCalled();
+	});
+
+	it('opens the title on a double-click, with or without one', async () => {
+		await open(savedNote());
+		mouse(header(), 'dblclick');
+		await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+	});
+
+	it('doesn’t open the title from a double-click on a button', async () => {
+		await open(savedNote());
+		mouse(page.getByRole('button', { name: 'Hide note' }).element(), 'dblclick');
+		await expect.element(page.getByRole('textbox', { name: 'Title' })).not.toBeInTheDocument();
+	});
+});

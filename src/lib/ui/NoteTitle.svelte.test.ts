@@ -6,17 +6,13 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import NoteTitle from './NoteTitle.svelte';
 
-function setUp(props: { title: string; editing?: boolean; ondrag?: () => void }) {
+function setUp(props: { title: string; editing?: boolean }) {
 	const onrename = vi.fn();
 	const ondone = vi.fn();
 	return { onrename, ondone, rendered: render(NoteTitle, { ...props, onrename, ondone }) };
 }
 
 const field = () => page.getByRole('textbox', { name: 'Title' });
-
-function press(element: Element, detail: number) {
-	element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, detail }));
-}
 
 describe('NoteTitle', () => {
 	it('shows the title', async () => {
@@ -82,17 +78,5 @@ describe('NoteTitle', () => {
 		setUp({ title: '', editing: true });
 		await expect.element(field()).toHaveFocus();
 		expect((field().element() as HTMLInputElement).value).toBe('');
-	});
-
-	it('in a note window, drags on a press and edits on a double press', async () => {
-		const ondrag = vi.fn();
-		setUp({ title: 'Groceries', ondrag });
-		const title = page.getByText('Groceries').element();
-		press(title, 1);
-		expect(ondrag).toHaveBeenCalledOnce();
-		await expect.element(field()).not.toBeInTheDocument();
-		press(title, 2);
-		expect(ondrag).toHaveBeenCalledOnce();
-		await expect.element(field()).toHaveFocus();
 	});
 });

@@ -55,6 +55,43 @@ describe('NoteMenu', () => {
 		await expect.element(page.getByRole('button', { name: 'Add title' })).not.toBeInTheDocument();
 	});
 
+	// A note can be shorter than its menu: the menu stops at the window's
+	// bottom and scrolls, rather than being cut off.
+	it('fits a short window, and scrolls', async () => {
+		await page.viewport(300, 160);
+		try {
+			await render(NoteMenu, {
+				color: { value: 'yellow', onpick: vi.fn() },
+				title: { has: false, onedit: vi.fn() },
+				onduplicate: vi.fn(),
+				ondashboard: vi.fn(),
+				ontrash: vi.fn()
+			});
+			await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+			const panel = document.getElementById('note-menu')!;
+			await expect.poll(() => panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(160 - 8);
+			expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+			const button = page.getByRole('button', { name: 'More actions' }).element();
+			expect(panel.getBoundingClientRect().top).toBeCloseTo(
+				button.getBoundingClientRect().bottom + 4,
+				0
+			);
+		} finally {
+			await page.viewport(414, 896);
+		}
+	});
+
+	it('sits under its button, no taller than it needs, where there’s room', async () => {
+		await render(NoteMenu, { ontrash: vi.fn() });
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		const panel = document.getElementById('note-menu')!;
+		const button = page.getByRole('button', { name: 'More actions' }).element();
+		await expect
+			.poll(() => panel.getBoundingClientRect().top)
+			.toBeCloseTo(button.getBoundingClientRect().bottom + 4, 0);
+		expect(panel.scrollHeight).toBe(panel.clientHeight);
+	});
+
 	it('has no swatches without a colour', async () => {
 		await render(NoteMenu, { ontrash: vi.fn() });
 		await userEvent.click(page.getByRole('button', { name: 'More actions' }));

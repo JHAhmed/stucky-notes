@@ -15,7 +15,7 @@
 
 **Not in this chunk:**
 
-- Collapsing a note (chunk 5). Its double-click goes on the header outside the title; see Decisions.
+- Collapsing a note (chunk 5). It needs its own gesture: the header's double-click now opens the title (owner's hand check); see Decisions.
 - A title in the tray, or in the "Hide until…" menu (chunk 4).
 - Undo for a title. The text field has its own undo while you type; a saved rename isn't a step in the note's Ctrl+Z history.
 
@@ -52,7 +52,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 - **The title's look:** Parkinsans, the note's own family, 12px, weight 500, in note ink, one line, cut with an ellipsis. It doesn't follow Settings' text size, since the header is a fixed 20px. A new `{typography.note-title}` token in DESIGN.md.
 - **The header becomes a three-column grid:** the left group, the title, the right group. The sides share the space evenly, so the title is truly centred until it is too long for that, when it slides towards the narrower side rather than being cut short early.
 - **Dragging by the title still works.** The title leaves Tauri's drag region (`data-tauri-drag-region="false"`) and handles its own press: a single press calls `startDragging()`, the second press of a double-click starts editing. That's how Tauri's own drag script tells a double-click apart, so the double-click should reach the page. If it doesn't in the dev build, I'll stop and come back to you.
-- **Chunk 5's collapse** will take a double-click on the header outside the title. On an untitled note, that's the whole header.
+- **Chunk 5's collapse** was to take a double-click on the header outside the title. At the hand check the owner asked for a double-click to add a title, so the whole header's double-click is the title's now, and chunk 5 needs another way in.
 - **The window title:** "{name} - Stucky Notes", where the name is the title, else the first line, else "Empty note". D-44's copy table asks for this form. It's set when the note opens and 300ms after the title or the first line stops changing. The Rust default stays "Note" until the page sets it.
 - **One name everywhere.** A new `noteName(note)` in `dashboard.ts` gives the title, or the first line when there's no title. The Dashboard row, A–Z, the window title and the Markdown export's file names all use it.
 - **Search** matches the title as well as every line.

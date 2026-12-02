@@ -13,13 +13,11 @@
 </script>
 
 <!-- The browser's popover: it closes on Escape and on a click outside, and
-     sits above everything. Inside a note's drag region, "false" keeps a press
-     on the panel from dragging the window. -->
+     sits above everything. -->
 <div
 	bind:this={element}
 	{id}
 	popover="auto"
-	data-tauri-drag-region="false"
 	class="popover m-0 rounded-lg bg-surface p-1.5 text-ink shadow-floating"
 	style:position-anchor={anchor}>
 	{@render children()}
@@ -32,6 +30,15 @@
 		top: anchor(bottom);
 		right: anchor(right);
 		margin-top: 4px;
+		/* A note can be shorter than its menu: stop 8px from the window's
+		   bottom (the paper's edge in a note) and scroll. The height stays the
+		   popover's fit-content; bottom only sets the space it may stretch to. */
+		bottom: 8px;
+		max-height: -webkit-fill-available;
+		max-height: stretch;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
 		/* DESIGN.md: 160ms fade plus 4px rise in, 100ms fade out. */
 		transition:
 			opacity 100ms ease-out,

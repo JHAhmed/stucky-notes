@@ -87,6 +87,14 @@ describe('NotePane title', () => {
 		expect(pane.onrename).toHaveBeenCalledExactlyOnceWith('Shopping');
 	});
 
+	it('adds a title with a double-click on the header', async () => {
+		await render(NotePane, props(false));
+		await userEvent.dblClick(
+			page.getByRole('complementary', { name: 'Note' }).element().querySelector('header')!
+		);
+		await expect.element(field()).toHaveFocus();
+	});
+
 	it('offers Add title in More actions, for a text note too', async () => {
 		await render(NotePane, props(false));
 		await userEvent.click(page.getByRole('button', { name: 'More actions' }));

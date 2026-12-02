@@ -42,6 +42,7 @@
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
 	import NoteTitle from '#lib/ui/NoteTitle.svelte';
+	import { dragsWindow, onHeaderSpace } from '#lib/ui/note-header.ts';
 	import ResizeGrip from '#lib/ui/ResizeGrip.svelte';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
@@ -480,14 +481,17 @@ ${error.stack ?? ''}`
 			class="relative flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
-			<!-- "deep": a press anywhere in the header drags the window; the
-			     buttons inside still click. -->
-			<!-- Escape from a header button returns to the text. -->
+			<!-- A press anywhere in the header but its buttons drags the window
+			     once it moves; a double-click there opens the title (O-01).
+			     Escape from a header button returns to the text. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<header
 				bind:this={header}
+				{@attach dragsWindow(() => void appWindow.startDragging())}
 				onkeydown={onHeaderKeydown}
-				data-tauri-drag-region="deep"
+				ondblclick={(event) => {
+					if (onHeaderSpace(event)) editingTitle = true;
+				}}
 				class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
@@ -504,15 +508,13 @@ ${error.stack ?? ''}`
 				</div>
 				<!-- The title, centred between the button groups (O-01). The sides
 				     share the space evenly, so it's truly centred until it's too
-				     long, when it slides towards the narrower side and then cuts off.
-				     The title handles its own press: one drags, two rename it. -->
+				     long, when it slides towards the narrower side and then cuts off. -->
 				<div class="flex min-w-0 justify-center">
 					<NoteTitle
 						title={note.title}
 						bind:editing={editingTitle}
 						onrename={(title: string) => void rename(title)}
-						ondone={backToText}
-						ondrag={() => void appWindow.startDragging()} />
+						ondone={backToText} />
 				</div>
 				<div class={['flex gap-1 justify-self-end', fade]}>
 					<!-- Says what a click does, like the Dashboard's layer button (D-34). -->

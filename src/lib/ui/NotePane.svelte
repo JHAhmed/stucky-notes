@@ -9,6 +9,7 @@
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import NoteMenu from './NoteMenu.svelte';
 	import NoteTitle from './NoteTitle.svelte';
+	import { onHeaderSpace } from './note-header';
 	import ArrowUpRightSquareIcon from '~icons/mage/arrow-up-right-square';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import MultiplyIcon from '~icons/mage/multiply';
@@ -83,7 +84,13 @@
 	{onkeydown}
 	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note selection-note"
 	style:--paper="var(--paper-{note.color})">
+	<!-- A double-click on the header's free space opens the title, as on the
+	     note (O-01). -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<header
+		ondblclick={(event) => {
+			if (!readonly && onHeaderSpace(event)) editingTitle = true;
+		}}
 		class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
 		<div class="flex gap-1 justify-self-start">
 			{#if !readonly}
