@@ -33,6 +33,12 @@ fn migrations() -> Vec<Migration> {
       sql: include_str!("../migrations/0002_edited_and_hide_completed.sql"),
       kind: MigrationKind::Up,
     },
+    Migration {
+      version: 3,
+      description: "title, wake_at and position",
+      sql: include_str!("../migrations/0003_title_wake_and_position.sql"),
+      kind: MigrationKind::Up,
+    },
   ]
 }
 

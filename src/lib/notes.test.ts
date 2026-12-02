@@ -190,6 +190,26 @@ describe('migration 0002', () => {
 	});
 });
 
+describe('migration 0003', () => {
+	it('gives notes from 1.1 no title, no wake time, and today’s order', () => {
+		const sqlite = new DatabaseSync(':memory:');
+		const files = readdirSync(migrations).sort();
+		for (const file of files.slice(0, 2)) {
+			sqlite.exec(readFileSync(new URL(file, migrations), 'utf8'));
+		}
+		sqlite.exec(
+			"INSERT INTO notes (id, created_at, updated_at, edited_at) VALUES ('old', 1000, 9000, 2000), ('new', 1000, 3000, 3000)"
+		);
+		sqlite.exec(readFileSync(new URL(files[2], migrations), 'utf8'));
+		expect(
+			sqlite.prepare('SELECT id, title, wake_at, position FROM notes ORDER BY position').all()
+		).toEqual([
+			{ id: 'new', title: '', wake_at: null, position: -3000 },
+			{ id: 'old', title: '', wake_at: null, position: -2000 }
+		]);
+	});
+});
+
 describe('the Trash', () => {
 	it('moves a note to the Trash and back', async () => {
 		const note = await createNote(db, {}, 1000);
