@@ -37,6 +37,8 @@
 		bottom: 8px;
 		max-height: -webkit-fill-available;
 		max-height: stretch;
+		/* A menu's scrollbar sits quieter than a page's: it's a short list. */
+		--scrollbar-rest: 25%;
 		/* DESIGN.md: 160ms fade plus 4px rise in, 100ms fade out. */
 		transition:
 			opacity 100ms ease-out,

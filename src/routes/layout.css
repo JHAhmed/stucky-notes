@@ -159,8 +159,10 @@ textarea {
 	&::-webkit-scrollbar-thumb {
 		border: 4px solid transparent;
 		border-radius: 9999px;
-		/* 1.8:1 on the light canvas, 2:1 on dark. */
-		background: color-mix(in srgb, var(--ink-subtle) 45%, transparent) padding-box;
+		/* 1.8:1 on the light canvas, 2:1 on dark. A menu sets
+		   --scrollbar-rest lower, so its thumb nearly blends in. */
+		background: color-mix(in srgb, var(--ink-subtle) var(--scrollbar-rest, 45%), transparent)
+			padding-box;
 		min-height: 40px;
 	}
 	&::-webkit-scrollbar-thumb:hover,
