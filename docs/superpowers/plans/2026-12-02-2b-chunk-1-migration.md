@@ -70,7 +70,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 - Modify: `src-tauri/src/lib.rs` (`migrations()`)
 - Test: `src/lib/notes.test.ts` (a new `migration 0003` block after `migration 0002`)
 
-- [ ] **Write the failing test.** In `notes.test.ts`, after the `migration 0002` block:
+- [x] **Write the failing test.** In `notes.test.ts`, after the `migration 0002` block:
 
 ```ts
 describe('migration 0003', () => {
@@ -94,8 +94,8 @@ describe('migration 0003', () => {
 });
 ```
 
-- [ ] **Run it:** `bun run test src/lib/notes.test.ts -t "migration 0003"`. Expected: it fails, because `files[2]` is undefined.
-- [ ] **Write the migration:**
+- [x] **Run it:** `bun run test src/lib/notes.test.ts -t "migration 0003"`. Expected: it fails, because `files[2]` is undefined.
+- [x] **Write the migration:**
 
 ```sql
 -- Version 3 (1.2). Never edit this file once it has run on a real database;
@@ -117,9 +117,9 @@ ALTER TABLE notes ADD COLUMN position REAL NOT NULL DEFAULT 0;
 UPDATE notes SET position = -edited_at;
 ```
 
-- [ ] **Run the test again.** Expected: it passes. The whole `notes.test.ts` file still passes, since `createTestDb` runs every file and nothing reads the new columns yet.
-- [ ] **Run the Rust test:** `cargo test --manifest-path src-tauri/Cargo.toml every_migration_file_is_listed`. Expected: it fails with "migrations() and … differ".
-- [ ] **List the migration** in `migrations()`, after version 2:
+- [x] **Run the test again.** Expected: it passes. The whole `notes.test.ts` file still passes, since `createTestDb` runs every file and nothing reads the new columns yet.
+- [x] **Run the Rust test:** `cargo test --manifest-path src-tauri/Cargo.toml every_migration_file_is_listed`. Expected: it fails with "migrations() and … differ".
+- [x] **List the migration** in `migrations()`, after version 2:
 
 ```rust
     Migration {
@@ -130,8 +130,8 @@ UPDATE notes SET position = -edited_at;
     },
 ```
 
-- [ ] **Run the Rust test again.** Expected: it passes. Then `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`.
-- [ ] **Commit:** "Migration 0003: a title, a wake time and a list position for each note".
+- [x] **Run the Rust test again.** Expected: it passes. Then `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`.
+- [x] **Commit:** "Migration 0003: a title, a wake time and a list position for each note".
 
 ### Task 2: The fields in `notes.ts`
 
@@ -143,7 +143,7 @@ UPDATE notes SET position = -edited_at;
 
 **Produces** (what chunks 2–4 use): `Note.title: string`, `Note.wakeAt: number | null` and `Note.position: number`. All three are changeable through `updateNote(db, id, { title, wakeAt, position })`, and only `title` moves `editedAt`.
 
-- [ ] **Write the failing tests** in `notes.test.ts`:
+- [x] **Write the failing tests** in `notes.test.ts`:
   - In "makes a visible, yellow text note on the desktop by default", add `title: '', wakeAt: null, position: -1000` to the `toMatchObject`.
   - In `createNote`:
 
@@ -183,8 +183,8 @@ it('leaves editedAt alone for a new wake time or place in the list', async () =>
 ```
 
 - In `restoreNotes`, "overwrites every field of a note it has, times included": add `title: 'Renamed', wakeAt: 7000, position: 4` to `newer`.
-- [ ] **Run them:** `bun run test src/lib/notes.test.ts`. Expected: they fail, because `title`, `wakeAt` and `position` are undefined on the notes.
-- [ ] **Change `notes.ts`:**
+- [x] **Run them:** `bun run test src/lib/notes.test.ts`. Expected: they fail, because `title`, `wakeAt` and `position` are undefined on the notes.
+- [x] **Change `notes.ts`:**
   - In `Note`, after `hideCompleted`:
 
 ```ts
@@ -201,10 +201,10 @@ position: number;
 - In `fromRow`, add `title: row.title, wakeAt: row.wake_at, position: row.position`.
 - `const EDITS: readonly Field[] = ['content', 'kind', 'title'];`, with its comment saying the fields that count as editing a note are the words, the kind and the title.
 - In `createNote`: `const fields = changedFields({ hideCompleted: true, position: -now, ...init });`. Its comment says new notes hide their ticked items (notes from before 1.1 don't) and go to the top of your order.
-- [ ] **Run them again.** Expected: `notes.test.ts` passes.
-- [ ] **Fix the fixtures.** Run `bun run check`, and add `title: ''`, `wakeAt: null` and `position: 0` after `hideCompleted` in each full `Note` it reports (the files listed above). Then `bun run check` is clean.
-- [ ] **Run everything:** `bun run test` and lint. Expected: all pass.
-- [ ] **Commit:** "Notes have a title, a wake time and a list position; a new title counts as an edit".
+- [x] **Run them again.** Expected: `notes.test.ts` passes.
+- [x] **Fix the fixtures.** Run `bun run check`, and add `title: ''`, `wakeAt: null` and `position: 0` after `hideCompleted` in each full `Note` it reports (the files listed above). Then `bun run check` is clean.
+- [x] **Run everything:** `bun run test` and lint. Expected: all pass.
+- [x] **Commit:** "Notes have a title, a wake time and a list position; a new title counts as an edit".
 
 ### Task 3: Backups
 
@@ -213,7 +213,7 @@ position: number;
 - Modify: `src/lib/backup.ts` (`readNote`)
 - Test: `src/lib/backup.test.ts`
 
-- [ ] **Write the failing tests** in `backup.test.ts`, under `makeBackup and parseBackup`:
+- [x] **Write the failing tests** in `backup.test.ts`, under `makeBackup and parseBackup`:
   - In "round-trips every note, the Trash included", give the first note `title: 'Groceries', wakeAt: 5000, position: -3.5`.
   - Add:
 
@@ -235,8 +235,8 @@ it('reads a 1.1 backup, which has no title, wake time or position', () => {
 				{ ...good, id: 'i', position: null },
 ```
 
-- [ ] **Run them:** `bun run test src/lib/backup.test.ts`. Expected: the round trip fails (`readNote` drops the new fields), and so do the 1.1 and 1.0 reads and the skip count.
-- [ ] **Change `readNote`:**
+- [x] **Run them:** `bun run test src/lib/backup.test.ts`. Expected: the round trip fails (`readNote` drops the new fields), and so do the 1.1 and 1.0 reads and the skip count.
+- [x] **Change `readNote`:**
   - Add to the `valid` checks, after 1.1's two fields:
 
 ```ts
@@ -256,13 +256,13 @@ it('reads a 1.1 backup, which has no title, wake time or position', () => {
 		position: note.position ?? -editedAt,
 ```
 
-- [ ] **Run them again.** Expected: `backup.test.ts` passes.
-- [ ] **Commit:** "Backups carry a note's title, wake time and position; older backups still restore".
+- [x] **Run them again.** Expected: `backup.test.ts` passes.
+- [x] **Commit:** "Backups carry a note's title, wake time and position; older backups still restore".
 
 ### Task 4: Checks and merge
 
-- [ ] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
-- [ ] **The dev database.** Start `bun tauri dev`. It upgrades `notes-dev.db` to version 3 at launch. Then, from my shell, which sees the same data folder as a dev app it started, use `node:sqlite` to check:
+- [x] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
+- [x] **The dev database.** Start `bun tauri dev`. It upgrades `notes-dev.db` to version 3 at launch. Then, from my shell, which sees the same data folder as a dev app it started, use `node:sqlite` to check:
   - `_sqlx_migrations` lists versions 1, 2 and 3, all with `success` 1.
   - The notes table has `title`, `wake_at` and `position`.
   - Every note has `title = ''`, `wake_at IS NULL` and `position = -edited_at`.
@@ -273,3 +273,10 @@ it('reads a 1.1 backup, which has no title, wake time or position', () => {
   - I run 0003 on the copy with `node:sqlite` and check that the note count is the same and that ordering by `position` matches ordering by `edited_at DESC`.
   - Then you delete the copy, and I don't keep any of its contents.
 - [ ] **Merge.** Push, CI green, merge into `1.2` locally with `--no-ff`, push `1.2`. Results go below.
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-1-migration`: the migration (e0b3533), then the fields, backups and fixtures (54cfb04).
+- **Tasks 2 and 3 went in as one commit.** `readNote` in `backup.ts` builds a whole `Note`, so it stops type-checking as soon as `Note` gains fields. Task 2 alone would have left a commit with a type error and two failing backup tests. The plan should have put `readNote` in task 2.
+- Checks: `bun run check` and lint clean; 300 tests in 29 files; `cargo fmt --check`, clippy with `-D warnings` and 35 Rust tests pass. Each new test failed before its change.
+- **The dev database:** `bun tauri dev` upgraded `notes-dev.db` at launch. `_sqlx_migrations` lists versions 1 to 3, all successful. All 14 dev notes have `title = ''`, `wake_at IS NULL` and `position = -edited_at`, and ordering by `position` gives the same list as ordering by `edited_at DESC`.
