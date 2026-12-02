@@ -82,7 +82,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 **Produces:** `Sort` with `'position'`, `placeNote(notes, shown, id, to): Map<string, number>`, `setPositions(db, positions, now?)`.
 
-- [ ] **Failing tests, `dashboard.test.ts`** (the file's `note(changes)` helper builds a note):
+- [x] **Failing tests, `dashboard.test.ts`** (the file's `note(changes)` helper builds a note):
   - `SORTS.at(-1)` is `{ value: 'position', label: 'Your order' }`, and `isSort('position')` is true.
   - `sortNotes` with `'position'`: positions 2, 0, 1 come out 0, 1, 2; two notes at the same position come newest edit first.
   - `placeNote`, with `a, b, c, d` at positions 0, 10, 20, 30 and `shown = ['a','b','c','d']`:
@@ -91,11 +91,11 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
     - Moving `b` to 1 (where it is) gives an empty map.
     - With a filter: `shown = ['a','c','d']` (b hidden by the filter). Moving `d` to 1 puts it right after `a`: `{ d → 5 }`, between `a` and `b`, so `b` keeps its place.
     - When the gap has run out: `a, b, c, d` at `2 ** 53`, `2 ** 53 + 2`, `+ 4`, `+ 6`, where the midpoint of `a` and `b` can't be stored and rounds onto `a`. Moving `c` to 1 renumbers every note in the new order: `{ a → 0, c → 1, b → 2, d → 3 }`.
-- [ ] **Failing tests, `notes.test.ts`**:
+- [x] **Failing tests, `notes.test.ts`**:
   - `setPositions(db, new Map([['a', 5], ['b', -1]]), 9000)` saves both positions. Their `updatedAt` is 9000 and `editedAt` is unchanged. Another note is untouched.
   - An empty map does nothing (no statement runs).
-- [ ] **Run them:** `bunx vitest run src/lib/dashboard.test.ts src/lib/notes.test.ts`. Expected: they fail (`placeNote` and `setPositions` aren't exported; `'position'` isn't a sort).
-- [ ] **The code, `dashboard.ts`:**
+- [x] **Run them:** `bunx vitest run src/lib/dashboard.test.ts src/lib/notes.test.ts`. Expected: they fail (`placeNote` and `setPositions` aren't exported; `'position'` isn't a sort).
+- [x] **The code, `dashboard.ts`:**
 
 ```ts
 export type Sort = 'edited' | 'created' | 'title' | 'position';
@@ -144,7 +144,7 @@ export function placeNote(
 }
 ```
 
-- [ ] **The code, `notes.ts`** (beside `restoreNotes`, with the same comment about the pool):
+- [x] **The code, `notes.ts`** (beside `restoreNotes`, with the same comment about the pool):
 
 ```ts
 /** Your order (2B chunk 3): every given note's new position, in one statement. */
@@ -165,8 +165,8 @@ export async function setPositions(
 }
 ```
 
-- [ ] **Run them again.** Expected: pass. Then `bun run check`.
-- [ ] **Commit:** "Your order: a sort by position, and where a moved note goes".
+- [x] **Run them again.** Expected: pass. Then `bun run check`.
+- [x] **Commit:** "Your order: a sort by position, and where a moved note goes".
 
 ### Task 2: The list as its own component, with row keys
 
@@ -174,14 +174,14 @@ export async function setPositions(
 
 **Consumes:** `NoteRow` as it is. **Produces:** `NoteList` with the props in Architecture (`reorderable` and `onmove` are accepted but unused until task 3).
 
-- [ ] **Failing tests, new `NoteList.svelte.test.ts`** (Chromium). A `setUp(rows, props)` renders `NoteList` with three notes `a`, `b`, `c` (named "Apples", "Bread", "Cheese"), `vi.fn()` callbacks, `now: 0`, `compact: false`, `inTrash: false`, `reorderable: false`, `selectedId: null`. A `row(name)` helper returns `page.getByRole('button', { name: … })` for the row's main button (its name starts with the note's name).
+- [x] **Failing tests, new `NoteList.svelte.test.ts`** (Chromium). A `setUp(rows, props)` renders `NoteList` with three notes `a`, `b`, `c` (named "Apples", "Bread", "Cheese"), `vi.fn()` callbacks, `now: 0`, `compact: false`, `inTrash: false`, `reorderable: false`, `selectedId: null`. A `row(name)` helper returns `page.getByRole('button', { name: … })` for the row's main button (its name starts with the note's name).
   - It's a list with one item per note.
   - Focus on Bread, `{ArrowDown}`: Cheese has focus. `{ArrowUp}` twice: Apples. `{ArrowUp}` on Apples stays on Apples.
   - `{End}` from Apples: Cheese. `{Home}`: Apples.
   - Arrow keys on a row's Hide button do nothing (focus stays there).
   - Clicking a row calls `onselect` with that note; double-clicking calls `onshow`.
-- [ ] **Run:** `bunx vitest run src/lib/ui/NoteList.svelte.test.ts`. Expected: fails (no component).
-- [ ] **The component.** Move the `ul` and its `{#each}` from the Dashboard page into `NoteList.svelte` unchanged, with the callbacks taking the note (`onselect={() => onselect(note)}` and so on). The keys, on the `ul`:
+- [x] **Run:** `bunx vitest run src/lib/ui/NoteList.svelte.test.ts`. Expected: fails (no component).
+- [x] **The component.** Move the `ul` and its `{#each}` from the Dashboard page into `NoteList.svelte` unchanged, with the callbacks taking the note (`onselect={() => onselect(note)}` and so on). The keys, on the `ul`:
 
 ```ts
 // The rows' main buttons, in order: what Up, Down, Home and End move between.
@@ -203,9 +203,9 @@ function onkeydown(event: KeyboardEvent) {
 }
 ```
 
-- [ ] **The page:** replace the `ul` with `<NoteList rows={rows} … onselect={select} onshow={(note) => void bringToFront(note)} … />`, `reorderable={view === 'notes' && sort === 'position'}`, `onmove={() => {}}` for now. `focusRow` keeps working: the rows still render `li[data-note-id] > button`.
-- [ ] **Run** the new tests and `bun run check`, then svelte-autofixer on `NoteList.svelte`. In the browser pane or the dev build, the Dashboard's list looks and behaves as before.
-- [ ] **Commit:** "The Notes list is its own component, and Up, Down, Home and End move between rows (L-01)".
+- [x] **The page:** replace the `ul` with `<NoteList rows={rows} … onselect={select} onshow={(note) => void bringToFront(note)} … />`, `reorderable={view === 'notes' && sort === 'position'}`, `onmove={() => {}}` for now. `focusRow` keeps working: the rows still render `li[data-note-id] > button`.
+- [x] **Run** the new tests and `bun run check`, then svelte-autofixer on `NoteList.svelte`. In the browser pane or the dev build, the Dashboard's list looks and behaves as before.
+- [x] **Commit:** "The Notes list is its own component, and Up, Down, Home and End move between rows (L-01)".
 
 ### Task 3: Moving a row with Alt+Up and Alt+Down
 
@@ -213,13 +213,13 @@ function onkeydown(event: KeyboardEvent) {
 
 **Consumes:** `placeNote`, `setPositions` (task 1), `NoteList` (task 2).
 
-- [ ] **Failing tests, `NoteList.svelte.test.ts`:**
+- [x] **Failing tests, `NoteList.svelte.test.ts`:**
   - With `reorderable: true`, focus on Bread, `{Alt>}{ArrowDown}{/Alt}`: `onmove` is called once with `('b', 2)`. `{Alt>}{ArrowUp}{/Alt}` calls `('b', 0)`.
   - Alt+Up on the first row and Alt+Down on the last don't call `onmove`.
   - After rerendering with the new order (`rerender({ rows: [a, c, b] })`), the live region (`role="status"`) reads "Moved to 3 of 3", and Bread's button has focus.
   - With `reorderable: false`, Alt+Down doesn't call `onmove`, and the live region reads "Sort by Your order to move notes."
-- [ ] **Run.** Expected: fail.
-- [ ] **The code, `NoteList.svelte`:** in `onkeydown`, before the plain keys:
+- [x] **Run.** Expected: fail.
+- [x] **The code, `NoteList.svelte`:** in `onkeydown`, before the plain keys:
 
 ```ts
 if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
@@ -238,7 +238,7 @@ if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
 
 A `$state` `moving: string | null` and `said: string`. An effect on `rows`: when `moving` is set and its row has moved, focus its button and set `said` to `Moved to ${index + 1} of ${rows.length}`, then clear `moving`. The live region: `<p role="status" class="sr-only">{said}</p>` after the `ul`.
 
-- [ ] **The page:**
+- [x] **The page:**
 
 ```ts
 // Your order (L-02): the new place, on screen first, then saved.
@@ -259,8 +259,8 @@ async function move(id: string, to: number) {
 
 Pass `onmove={(id, to) => void move(id, to)}`.
 
-- [ ] **Run** the tests, `bun run check`, svelte-autofixer. In the dev build: sort by Your order, Alt+Down a few rows, reopen the Dashboard, and the order holds.
-- [ ] **Commit:** "Alt+Up and Alt+Down move a note in Your order, and say where it went (L-02)".
+- [x] **Run** the tests, `bun run check`, svelte-autofixer. In the dev build: sort by Your order, Alt+Down a few rows, reopen the Dashboard, and the order holds.
+- [x] **Commit:** "Alt+Up and Alt+Down move a note in Your order, and say where it went (L-02)".
 
 ### Task 4: Dragging by the grip
 
@@ -268,17 +268,17 @@ Pass `onmove={(id, to) => void move(id, to)}`.
 
 **Consumes:** `NoteList`'s `onmove` (tasks 2 and 3).
 
-- [ ] **Failing tests, `row-drag.test.ts`** (unit): `dropIndex(from, dy, rowHeight, count)`:
+- [x] **Failing tests, `row-drag.test.ts`** (unit): `dropIndex(from, dy, rowHeight, count)`:
   - `dropIndex(1, 0, 52, 4)` is 1; `dropIndex(1, 25, 52, 4)` is 1; `dropIndex(1, 27, 52, 4)` is 2 (past half a row).
   - `dropIndex(1, -60, 52, 4)` is 0; `dropIndex(1, -500, 52, 4)` is 0; `dropIndex(1, 500, 52, 4)` is 3.
-- [ ] **Failing tests, `NoteRow.svelte.test.ts`:** with `grip: true` the row has a `[data-grip]` element, `aria-hidden`, titled "Drag to reorder"; without it, none.
-- [ ] **Failing tests, `NoteList.svelte.test.ts`** (pointer events dispatched on the grip, like the note header's `mouse` helper: `new PointerEvent(type, { bubbles: true, button: 0, buttons, clientX, clientY, pointerId: 1 })`):
+- [x] **Failing tests, `NoteRow.svelte.test.ts`:** with `grip: true` the row has a `[data-grip]` element, `aria-hidden`, titled "Drag to reorder"; without it, none.
+- [x] **Failing tests, `NoteList.svelte.test.ts`** (pointer events dispatched on the grip, like the note header's `mouse` helper: `new PointerEvent(type, { bubbles: true, button: 0, buttons, clientX, clientY, pointerId: 1 })`):
   - With `reorderable: true`, every row has a grip; with `false`, none do. The Trash (`inTrash: true`) has none.
   - Press Apples' grip, move 2px, release: no `onmove`, no row moved (under the 4px slop).
   - Press Apples' grip, move down 1.5 rows (78px) in a few steps, release: `onmove('a', 1)`. While held, Apples' `li` has `data-dragging` and a `translateY` transform; after release, no row has either.
   - Press, move 78px, press Escape, release: no `onmove`, and the transforms are gone.
-- [ ] **Run.** Expected: fail.
-- [ ] **The grip, `NoteRow.svelte`** (inside the `li`, before the main button, so the press never reaches the button's click):
+- [x] **Run.** Expected: fail.
+- [x] **The grip, `NoteRow.svelte`** (inside the `li`, before the main button, so the press never reaches the button's click):
 
 ```svelte
 {#if grip}
@@ -308,7 +308,7 @@ Pass `onmove={(id, to) => void move(id, to)}`.
 
 The `li` gains `group`, and while dragged (`data-dragging`) `bg-surface shadow-floating` and `z-2`.
 
-- [ ] **The drag, `row-drag.ts`:**
+- [x] **The drag, `row-drag.ts`:**
 
 ```ts
 // Drag to reorder (L-02): a press on a row's grip lifts the row once it moves
@@ -445,26 +445,37 @@ export function dragRows(onmove: (id: string, to: number) => void) {
 
 In `NoteList.svelte`: `{@attach dragRows((id, to) => onmove(id, to))}` on the `ul`, and `grip={reorderable && !inTrash}` on each row. The transforms are cleared before `onmove`, with no transition, so the rows don't animate back when Svelte reorders them.
 
-- [ ] **Run** the tests, `bun run check`, svelte-autofixer on `NoteRow` and `NoteList`.
-- [ ] **In the dev build, with you:** in Your order, hover a row and see the grip; drag a note down and up; drag past the list's bottom edge and it scrolls; Escape mid-drag puts it back; a click on a row still selects it and a double-click still opens it; the other sorts show no grip; light, dark and a Contrast theme.
-- [ ] **Commit:** "Drag a note by its grip to reorder Your order (L-02)".
+- [x] **Run** the tests, `bun run check`, svelte-autofixer on `NoteRow` and `NoteList`.
+- [x] **In the dev build, with you:** in Your order, hover a row and see the grip; drag a note down and up; drag past the list's bottom edge and it scrolls; Escape mid-drag puts it back; a click on a row still selects it and a double-click still opens it; the other sorts show no grip; light, dark and a Contrast theme.
+- [x] **Commit:** "Drag a note by its grip to reorder Your order (L-02)".
 
 ### Task 5: DESIGN.md, decisions and backlog
 
 **Files:** `DESIGN.md`, `audit/DECISIONS.md`, `docs/backlog.md`, `docs/superpowers/plans/2026-12-01-phase-2-roadmap.md`.
 
-- [ ] **DESIGN.md**, in the Dashboard section:
+- [x] **DESIGN.md**, in the Dashboard section:
   - `note-row`: in Your order, a six-dot grip in the start padding on hover (12px, `{colors.ink-subtle}`, `grab` cursor, "Drag to reorder"). While dragged: `{colors.surface}`, the floating shadow, above the other rows, which slide aside in 160ms.
   - A new **Keys in the list** bullet: Up, Down, Home and End move between rows; Alt+Up and Alt+Down move a note in Your order and say "Moved to 3 of 12"; in another sort they say how to.
   - The sort menu's options: Last edited, Created, A–Z, Your order.
   - Motion: "Rows making room for a dragged row: 160ms ease-out."
-- [ ] **audit/DECISIONS.md**, a row for L-01 and L-02: no virtualising in 1.2; drag only in Your order; a grip on hover; Alt+Up and Alt+Down (owner, 2026-12-02).
-- [ ] **docs/backlog.md**, L-01: arrow keys done in 1.2; virtualising left out until a list is slow. L-02: done in 1.2.
-- [ ] **The roadmap's** 2B row 3: "The list takes arrow keys (virtualising left out, 2026-12-02)."
-- [ ] Prettier on all four. **Commit:** "DESIGN.md and decisions: Your order, the grip and the list's keys".
+- [x] **audit/DECISIONS.md**, a row for L-01 and L-02: no virtualising in 1.2; drag only in Your order; a grip on hover; Alt+Up and Alt+Down (owner, 2026-12-02).
+- [x] **docs/backlog.md**, L-01: arrow keys done in 1.2; virtualising left out until a list is slow. L-02: done in 1.2.
+- [x] **The roadmap's** 2B row 3: "The list takes arrow keys (virtualising left out, 2026-12-02)."
+- [x] Prettier on all four. **Commit:** "DESIGN.md and decisions: Your order, the grip and the list's keys".
 
 ### Task 6: Checks and merge
 
-- [ ] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and svelte-autofixer on `NoteRow`, `NoteList` and the Dashboard page.
-- [ ] **With you, in the dev build:** Narrator reads a row as "Bread, 2 of 3" in the list, and "Moved to 3 of 12" after Alt+Down. Restore a backup made before this chunk: notes keep their order.
-- [ ] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+- [x] `bun run check`, lint, `bun run test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and svelte-autofixer on `NoteRow`, `NoteList` and the Dashboard page.
+- [x] **With you, in the dev build:** Narrator reads a row as "Bread, 2 of 3" in the list, and "Moved to 3 of 12" after Alt+Down. Restore a backup made before this chunk: notes keep their order.
+- [x] Results written below; tick the tasks. Push, CI green, merge into `1.2` with `--no-ff`, push `1.2`.
+
+## Results (2026-12-02)
+
+- Commits on `2b-chunk-3-list`: Your order and positions (cad5574), the list component and row keys (a841dd2), Alt+Up and Alt+Down (4b6561e), the grip and drag (66b9fc7), the docs (3b3b770).
+- **Went as planned, with three changes found while building:**
+  - The row keys matched `li > button`, which also caught each row's icon buttons. They match the main button only (`button[aria-pressed]`).
+  - Task 2 left `reorderable` and `onmove` out of `NoteList` until task 3, so no commit has unused props (lint).
+  - Focus after Alt+Up or Alt+Down: the plan's `$effect` was replaced by a `tick()` after `onmove`, since the Dashboard reorders its notes before it saves. svelte-autofixer had flagged state written in the effect.
+  - The list's drag tests load `layout.css`, so rows are 52px there as in the app.
+- Checks: `bun run check` and lint clean; 360 tests in 33 files; `cargo fmt`, clippy with `-D warnings` and 35 Rust tests pass; svelte-autofixer clean on `NoteRow` and `NoteList`.
+- **With the owner in the dev build:** Your order, the grip, dragging, Escape, scrolling at the edge, the row keys and Alt+Up/Down all work, and the order holds after reopening.
