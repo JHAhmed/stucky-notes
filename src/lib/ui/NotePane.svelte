@@ -31,6 +31,8 @@
 		onhidecompleted: (hide: boolean) => void;
 		/** The note's window, forward (shown first if it was hidden). */
 		onfront: () => void;
+		/** "Hide until…" (R-09): hide the note until `at` (ms). */
+		onhideuntil: (at: number) => void;
 		onclose: () => void;
 		/** Read-only (the Trash): Restore, from the pane's own line. */
 		onuntrash?: () => void;
@@ -47,6 +49,7 @@
 		onrename,
 		onhidecompleted,
 		onfront,
+		onhideuntil,
 		onclose,
 		onuntrash
 	}: Props = $props();
@@ -131,7 +134,8 @@
 								hidden: note.hideCompleted,
 								ontoggle: () => onhidecompleted(!note.hideCompleted)
 							}
-						: undefined} />
+						: undefined}
+					{onhideuntil} />
 			{/if}
 			<NoteHeaderButton label="Close" onclick={onclose}>
 				<MultiplyIcon class="size-3.5" />

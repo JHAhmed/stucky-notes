@@ -30,7 +30,13 @@
 		type NoteChanges,
 		type NoteColor
 	} from '#lib/notes.ts';
-	import { closeNoteWindow, debounce, openNoteWindow, otherLayer } from '#lib/note-window.ts';
+	import {
+		closeNoteWindow,
+		debounce,
+		openNoteWindow,
+		otherLayer,
+		scheduleWake
+	} from '#lib/note-window.ts';
 	import { hotkeyWorks, keysOf } from '#lib/hotkey.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import {
@@ -319,6 +325,16 @@
 		await updateNote(db, note.id, { visible });
 		await (visible ? openNoteWindow(note.id, true) : closeNoteWindow(note.id));
 		await announceChange(note.id);
+		await load();
+	}
+
+	// "Hide until…" (R-09), from the pane's More actions: hidden as the eye
+	// hides it, and Rust told when to bring it back.
+	async function hideUntil(note: Note, at: number) {
+		await updateNote(db, note.id, { visible: false, wakeAt: at });
+		await closeNoteWindow(note.id);
+		await announceChange(note.id);
+		await scheduleWake(at);
 		await load();
 	}
 
@@ -626,6 +642,9 @@
 					onhidecompleted={(hide: boolean) => void setHideCompleted(hide)}
 					onfront={() => {
 						if (selected) void bringToFront(selected);
+					}}
+					onhideuntil={(at: number) => {
+						if (selected) void hideUntil(selected, at);
 					}}
 					onclose={closePaneToRow}
 					onuntrash={() => {

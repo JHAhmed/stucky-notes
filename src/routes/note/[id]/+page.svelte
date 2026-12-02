@@ -30,6 +30,7 @@
 		savedPlacement,
 		setNoteLayer,
 		bringBack,
+		scheduleWake,
 		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
@@ -368,6 +369,16 @@
 		await appWindow.destroy();
 	}
 
+	// "Hide until…" (R-09): hidden as × hides it, and Rust told when to bring
+	// it back.
+	async function hideUntil(at: number) {
+		if (!note) return;
+		saveContent.cancel();
+		await persist({ visible: false, wakeAt: at, content: note.content });
+		await scheduleWake(at);
+		await appWindow.destroy();
+	}
+
 	async function moveToTrash() {
 		if (!note) return;
 		saveContent.cancel();
@@ -532,6 +543,7 @@ ${error.stack ?? ''}`
 								}
 							: undefined}
 						onduplicate={() => void duplicate()}
+						onhideuntil={(at: number) => void hideUntil(at)}
 						ontrash={() => void moveToTrash()} />
 					<NoteHeaderButton label="Hide note" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />
