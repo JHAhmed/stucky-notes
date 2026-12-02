@@ -39,7 +39,14 @@ const a = note('a', 'Apples', 0);
 const b = note('b', 'Bread', 1);
 const c = note('c', 'Cheese', 2);
 
-async function setUp(props: { inTrash?: boolean; rows?: Note[] } = {}) {
+type Options = {
+	reorderable?: boolean;
+	inTrash?: boolean;
+	rows?: Note[];
+	onmove?: (id: string, to: number) => void;
+};
+
+async function setUp(props: Options = {}) {
 	const calls = {
 		onselect: vi.fn(),
 		onshow: vi.fn(),
@@ -47,7 +54,8 @@ async function setUp(props: { inTrash?: boolean; rows?: Note[] } = {}) {
 		onlayer: vi.fn(),
 		ontrash: vi.fn(),
 		onrestore: vi.fn(),
-		ondelete: vi.fn()
+		ondelete: vi.fn(),
+		onmove: vi.fn()
 	};
 	const rendered = await render(NoteList, {
 		rows: [a, b, c],
@@ -55,8 +63,9 @@ async function setUp(props: { inTrash?: boolean; rows?: Note[] } = {}) {
 		inTrash: false,
 		compact: false,
 		now: 0,
-		...props,
-		...calls
+		reorderable: false,
+		...calls,
+		...props
 	});
 	return { ...calls, rendered };
 }
@@ -105,5 +114,47 @@ describe('NoteList: keys', () => {
 		expect(onselect).toHaveBeenCalledExactlyOnceWith(b);
 		await userEvent.dblClick(row('Cheese'));
 		expect(onshow).toHaveBeenCalledExactlyOnceWith(c);
+	});
+});
+
+describe('NoteList: moving a row with Alt+Up and Alt+Down', () => {
+	const status = () => page.getByRole('status');
+
+	it('moves the focused row down and up in Your order', async () => {
+		const { onmove } = await setUp({ reorderable: true });
+		(row('Bread').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+		expect(onmove).toHaveBeenLastCalledWith('b', 2);
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+		expect(onmove).toHaveBeenLastCalledWith('b', 0);
+	});
+
+	it('goes no further than the first and last rows', async () => {
+		const { onmove } = await setUp({ reorderable: true });
+		(row('Apples').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+		(row('Cheese').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+		expect(onmove).not.toHaveBeenCalled();
+	});
+
+	it('keeps focus on the moved row, and says where it went', async () => {
+		// Like the Dashboard: the new order goes in at once, before saving.
+		const { rendered } = await setUp({
+			reorderable: true,
+			onmove: () => void rendered.rerender({ rows: [a, c, b] })
+		});
+		(row('Bread').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+		await expect.element(status()).toHaveTextContent('Moved to 3 of 3');
+		await expect.element(row('Bread')).toHaveFocus();
+	});
+
+	it('says how, in another sort, and moves nothing', async () => {
+		const { onmove } = await setUp();
+		(row('Bread').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+		expect(onmove).not.toHaveBeenCalled();
+		await expect.element(status()).toHaveTextContent('Sort by Your order to move notes.');
 	});
 });
