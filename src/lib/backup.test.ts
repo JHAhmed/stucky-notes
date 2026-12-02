@@ -44,6 +44,10 @@ describe('markdownFiles', () => {
 		expect(names([note({ content: 'Groceries\nmilk' })])).toEqual(['Groceries']);
 	});
 
+	it('names a titled note’s file after its title', () => {
+		expect(names([note({ title: 'Shopping', content: 'Groceries' })])).toEqual(['Shopping']);
+	});
+
 	it('drops characters Windows forbids in names, and control characters', () => {
 		expect(names([note({ content: 'a<b>c:d"e/f\\g|h?i*j\u0007k' })])).toEqual(['abcdefghijk']);
 	});

@@ -63,6 +63,14 @@ function row() {
 	};
 }
 
+describe('NoteRow', () => {
+	it('shows a titled note by its title, not its first line', async () => {
+		await render(NoteRow, { ...props(false), note: { ...note, title: 'Shopping' } });
+		await expect.element(page.getByText('Shopping')).toBeInTheDocument();
+		expect(page.getByText('Groceries').elements()).toHaveLength(0);
+	});
+});
+
 describe('NoteRow in a Contrast theme', () => {
 	it('fills a selected row with Highlight and its text with HighlightText', async () => {
 		await forcedColors();
