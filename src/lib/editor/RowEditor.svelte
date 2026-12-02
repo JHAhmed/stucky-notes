@@ -87,6 +87,12 @@
 	const hidden = $derived(rows.map((row, i) => hiding && completed[i] && !lingering.has(row.id)));
 	const hiddenCount = $derived(hidden.filter(Boolean).length);
 	const shownCount = $derived(rows.length - hiddenCount);
+	// Each row's place among the rows that show, from 1: its name says "Task 2
+	// of 5", and hidden ticked items don't count (D-44).
+	const places = $derived.by(() => {
+		let place = 0;
+		return hidden.map((isHidden) => (isHidden ? 0 : ++place));
+	});
 
 	// Rows completed when the editor opens, or when hiding is switched on, hide
 	// at once. Ones that become completed while you work (a tick) linger first.
@@ -579,10 +585,16 @@
 	}
 </script>
 
-<div bind:this={list} class="flex flex-col select-text">
+<!-- D-44: a list Narrator can name and count. -->
+<div
+	bind:this={list}
+	role="list"
+	aria-label={checklist ? 'Tasks' : 'Lines'}
+	class="flex flex-col select-text">
 	{#each rows as row, i (row.id)}
 		{@const count = checklist ? progress(rows, i) : null}
 		<div
+			role="listitem"
 			hidden={hidden[i]}
 			class={[
 				'flex items-start gap-2 py-0.5',
@@ -625,7 +637,7 @@
 						: undefined}
 					contenteditable="plaintext-only"
 					role="textbox"
-					aria-label={checklist ? 'Task' : 'Line'}
+					aria-label="{checklist ? 'Task' : 'Line'} {places[i]} of {shownCount}"
 					tabindex="0"
 					bind:textContent={row.text}
 					class={[
