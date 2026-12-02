@@ -11,6 +11,7 @@ mod monitors;
 mod notes;
 mod settings;
 mod show_desktop;
+mod snap;
 mod tray;
 mod updates;
 mod wake;
