@@ -167,7 +167,7 @@ textarea {
 	}
 	&::-webkit-scrollbar-thumb:hover,
 	&::-webkit-scrollbar-thumb:active {
-		border-width: 3px;
+		/* Brighter only, not wider: the owner's call. */
 		background: var(--ink-subtle) padding-box;
 	}
 }
