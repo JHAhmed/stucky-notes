@@ -73,9 +73,15 @@ function readNote(raw: unknown): Note | null {
 		isNumber(n.updatedAt) &&
 		// 1.1's fields; a 1.0 backup has neither.
 		(n.editedAt === undefined || isNumber(n.editedAt)) &&
-		(n.hideCompleted === undefined || typeof n.hideCompleted === 'boolean');
+		(n.hideCompleted === undefined || typeof n.hideCompleted === 'boolean') &&
+		// 1.2's fields; a 1.0 or 1.1 backup has none of them.
+		(n.title === undefined || typeof n.title === 'string') &&
+		(n.wakeAt === undefined || numberOrNull(n.wakeAt)) &&
+		(n.position === undefined || isNumber(n.position));
 	if (!valid) return null;
-	const note = n as Partial<Note> & Omit<Note, 'editedAt' | 'hideCompleted'>;
+	const note = n as Partial<Note> &
+		Omit<Note, 'editedAt' | 'hideCompleted' | 'title' | 'wakeAt' | 'position'>;
+	const editedAt = note.editedAt ?? note.updatedAt;
 	return {
 		id: note.id,
 		kind: note.kind,
@@ -92,9 +98,13 @@ function readNote(raw: unknown): Note | null {
 		homeY: note.homeY,
 		homeMonitor: note.homeMonitor,
 		hideCompleted: note.hideCompleted ?? false,
+		title: note.title ?? '',
+		wakeAt: note.wakeAt ?? null,
+		// Where the migration starts notes: in order of their last edit.
+		position: note.position ?? -editedAt,
 		createdAt: note.createdAt,
 		updatedAt: note.updatedAt,
-		editedAt: note.editedAt ?? note.updatedAt,
+		editedAt,
 		deletedAt: note.deletedAt
 	};
 }

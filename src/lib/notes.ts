@@ -39,6 +39,12 @@ export type Note = {
 	homeMonitor: string | null;
 	/** A checklist hides its ticked items. New notes start with it on. */
 	hideCompleted: boolean;
+	/** A short title for the header. Empty means none. */
+	title: string;
+	/** When a note hidden with "Hide until…" comes back. Null while it isn't waiting. */
+	wakeAt: number | null;
+	/** Its place in the Dashboard's "Your order": smaller comes first. New notes take -now. */
+	position: number;
 	createdAt: number;
 	/** Any change at all, a drag or a hide included. */
 	updatedAt: number;
@@ -78,6 +84,9 @@ type NoteRow = {
 	home_y: number | null;
 	home_monitor: string | null;
 	hide_completed: number;
+	title: string;
+	wake_at: number | null;
+	position: number;
 	created_at: number;
 	updated_at: number;
 	edited_at: number;
@@ -99,7 +108,10 @@ const COLUMNS = {
 	homeX: 'home_x',
 	homeY: 'home_y',
 	homeMonitor: 'home_monitor',
-	hideCompleted: 'hide_completed'
+	hideCompleted: 'hide_completed',
+	title: 'title',
+	wakeAt: 'wake_at',
+	position: 'position'
 } as const satisfies Record<keyof NoteChanges, string>;
 
 type Field = keyof typeof COLUMNS;
@@ -121,6 +133,9 @@ function fromRow(row: NoteRow): Note {
 		homeY: row.home_y,
 		homeMonitor: row.home_monitor,
 		hideCompleted: row.hide_completed === 1,
+		title: row.title,
+		wakeAt: row.wake_at,
+		position: row.position,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 		editedAt: row.edited_at,
@@ -147,8 +162,9 @@ export async function createNote(
 	// Rust picks the id when it opens a new note's window (Ctrl+Alt+N).
 	id: string = crypto.randomUUID()
 ): Promise<Note> {
-	// New notes hide their ticked items; notes from before 1.1 don't.
-	const fields = changedFields({ hideCompleted: true, ...init });
+	// New notes hide their ticked items (notes from before 1.1 don't) and go
+	// to the top of your order.
+	const fields = changedFields({ hideCompleted: true, position: -now, ...init });
 	const columns = [
 		'id',
 		'created_at',
@@ -191,8 +207,8 @@ export async function updateNote(
 	]);
 }
 
-// The fields that count as editing a note.
-const EDITS: readonly Field[] = ['content', 'kind'];
+// The fields that count as editing a note: its words, its kind and its title.
+const EDITS: readonly Field[] = ['content', 'kind', 'title'];
 
 export async function listNotes(db: Db): Promise<Note[]> {
 	const rows = await db.select<NoteRow[]>(
