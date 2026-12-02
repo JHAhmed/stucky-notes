@@ -15,6 +15,7 @@ import {
 	updateNote,
 	restoreNotes,
 	setPositions,
+	wakeDueNotes,
 	type Db,
 	type NoteColor,
 	type NoteKind
@@ -387,6 +388,60 @@ describe('setPositions', () => {
 		const a = await createNote(db, { content: 'A' }, 1000);
 		await setPositions(db, new Map(), 9000);
 		expect(await getNote(db, a.id)).toEqual(a);
+	});
+});
+
+// R-09: "Hide until…". Showing a note, any way, cancels its wait.
+describe('waiting notes', () => {
+	it('cancels the wait when a note is shown', async () => {
+		const note = await createNote(db, { visible: false, wakeAt: 5000 });
+		await updateNote(db, note.id, { visible: true });
+		expect((await getNote(db, note.id))?.wakeAt).toBeNull();
+	});
+
+	it('saves a wait given with the hide, and keeps it through other changes', async () => {
+		const note = await createNote(db);
+		await updateNote(db, note.id, { visible: false, wakeAt: 5000 });
+		await updateNote(db, note.id, { color: 'mint' });
+		expect(await getNote(db, note.id)).toMatchObject({ visible: false, wakeAt: 5000 });
+	});
+
+	it('cancels the wait for Show all notes, and for the Trash', async () => {
+		const shown = await createNote(db, { visible: false, wakeAt: 5000 });
+		const trashed = await createNote(db, { visible: false, wakeAt: 5000 });
+		await trashNote(db, trashed.id);
+		await showAllNotes(db);
+		expect((await getNote(db, shown.id))?.wakeAt).toBeNull();
+		expect((await getNote(db, trashed.id))?.wakeAt).toBeNull();
+	});
+
+	it('wakes every hidden note that is due, outside the Trash, and says which', async () => {
+		const early = await createNote(db, { visible: false, wakeAt: 4000 });
+		const onTime = await createNote(db, { visible: false, wakeAt: 5000 });
+		const later = await createNote(db, { visible: false, wakeAt: 6000 });
+		const trashed = await createNote(db, { visible: false });
+		await trashNote(db, trashed.id);
+		await updateNote(db, trashed.id, { wakeAt: 3000 });
+		const visible = await createNote(db, { wakeAt: 3000 });
+
+		const woken = await wakeDueNotes(db, 5000);
+
+		expect(woken.toSorted()).toEqual([early.id, onTime.id].toSorted());
+		for (const id of woken) {
+			expect(await getNote(db, id)).toMatchObject({
+				visible: true,
+				wakeAt: null,
+				updatedAt: 5000
+			});
+		}
+		expect(await getNote(db, later.id)).toEqual(later);
+		expect((await getNote(db, trashed.id))?.visible).toBe(false);
+		expect((await getNote(db, visible.id))?.wakeAt).toBe(3000);
+	});
+
+	it('wakes nothing when nothing is due', async () => {
+		await createNote(db, { visible: false, wakeAt: 6000 });
+		expect(await wakeDueNotes(db, 5000)).toEqual([]);
 	});
 });
 

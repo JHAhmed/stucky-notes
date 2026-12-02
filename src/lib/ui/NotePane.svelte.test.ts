@@ -47,6 +47,7 @@ function props(readonly: boolean, onuntrash = vi.fn()) {
 		onfront: vi.fn(),
 		onclose: vi.fn(),
 		onrename: vi.fn(),
+		onhideuntil: vi.fn(),
 		onuntrash
 	};
 }
@@ -106,5 +107,21 @@ describe('NotePane title', () => {
 		await render(NotePane, { ...props(true), note: { ...note, title: 'Groceries' } });
 		await userEvent.dblClick(page.getByText('Groceries'));
 		await expect.element(field()).not.toBeInTheDocument();
+	});
+});
+
+// R-09: the pane's More actions hides the note until a time, as the note's does.
+describe('NotePane Hide until…', () => {
+	it('offers the times and passes the one picked', async () => {
+		const pane = props(false);
+		await render(NotePane, pane);
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await userEvent.click(page.getByRole('button', { name: 'Hide until…' }));
+		const before = Date.now();
+		await userEvent.click(page.getByRole('button', { name: /^In 1 hour/ }));
+		expect(pane.onhideuntil).toHaveBeenCalledOnce();
+		const [at] = pane.onhideuntil.mock.calls[0] as [number];
+		expect(at - before).toBeGreaterThan(3_590_000);
+		expect(at - before).toBeLessThanOrEqual(3_600_000);
 	});
 });

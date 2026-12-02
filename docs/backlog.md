@@ -61,12 +61,12 @@ From [ideas.md](ideas.md) and the "Not in 1.1" list. No phase yet.
 
 1.2 never happened: Phase 1 ended with 1.1. These need a new home.
 
-| #    | Item                           | Notes                                                                                                                                | Decision |
-| ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| R-08 | Row selection (Q-13)           | Shift+Up/Down at a row's edge selects whole rows, which then copy, cut, delete, indent, move and tick as a group. Lighter than R-02. | Phase 2  |
-| R-09 | "Hide until…" reminders (Q-24) | A hidden note with a `wake_at` comes back at that time. Needs a column.                                                              | Phase 2  |
-| R-10 | Light formatting (Q-26)        | Bold and strikethrough as Markdown-ish marks, drawn with CSS Highlights like the links. Stored text unchanged.                       | Roadmap  |
-| R-11 | Arrange and snap (Q-27)        | Align to a grid, "tidy notes on this screen".                                                                                        | Phase 2  |
+| #    | Item                           | Notes                                                                                                                                                               | Decision |
+| ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| R-08 | Row selection (Q-13)           | Shift+Up/Down at a row's edge selects whole rows, which then copy, cut, delete, indent, move and tick as a group. Lighter than R-02.                                | Phase 2  |
+| R-09 | "Hide until…" reminders (Q-24) | A hidden note with a `wake_at` comes back at that time. Done in 1.2 (2B chunk 4): "Hide until…" in More actions; the note comes back in front without taking focus. | Phase 2  |
+| R-10 | Light formatting (Q-26)        | Bold and strikethrough as Markdown-ish marks, drawn with CSS Highlights like the links. Stored text unchanged.                                                      | Roadmap  |
+| R-11 | Arrange and snap (Q-27)        | Align to a grid, "tidy notes on this screen".                                                                                                                       | Phase 2  |
 
 ## 5. Phase 3 and after
 

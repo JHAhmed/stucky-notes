@@ -1,7 +1,7 @@
 // D-34 and the owner's call: the note header's menu is "More actions", and
 // it holds the colour swatches the header's own colour button used to.
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import NoteMenu from './NoteMenu.svelte';
@@ -99,5 +99,89 @@ describe('NoteMenu', () => {
 		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
 		await expect.element(page.getByRole('button', { name: 'Move to Trash' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Yellow' })).not.toBeInTheDocument();
+	});
+});
+
+// R-09: "Hide until…", a page of its own inside the menu.
+describe('NoteMenu: Hide until…', () => {
+	// Wednesday 2 Dec 2026, 2:30 pm. Only Date is faked, so the browser's own
+	// timers (and Playwright's clicks) run as usual.
+	const now = new Date(2026, 11, 2, 14, 30);
+	const local = (day: number, hours: number) => new Date(2026, 11, day, hours).getTime();
+	const button = (name: string | RegExp) => page.getByRole('button', { name });
+
+	// The menu hangs left from the button's right edge. As in a note, put the
+	// button on the right, so the wider page of times stays on screen.
+	beforeEach(() => {
+		document.body.style.cssText = 'display: flex; justify-content: flex-end';
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		document.body.style.cssText = '';
+	});
+
+	async function openPage() {
+		vi.useFakeTimers({ toFake: ['Date'], now });
+		const onhideuntil = vi.fn();
+		await render(NoteMenu, { onduplicate: vi.fn(), onhideuntil, ontrash: vi.fn() });
+		await userEvent.click(button('More actions'));
+		await userEvent.click(button('Hide until…'));
+		return onhideuntil;
+	}
+
+	it('sits after Duplicate, only when asked', async () => {
+		await render(NoteMenu, { onduplicate: vi.fn(), onhideuntil: vi.fn(), ontrash: vi.fn() });
+		await userEvent.click(button('More actions'));
+		const labels = [...document.querySelectorAll('#note-menu button')].map((b) =>
+			b.textContent?.trim()
+		);
+		expect(labels).toEqual(['Duplicate', 'Hide until…', 'Move to Trash']);
+	});
+
+	it('has none without onhideuntil', async () => {
+		await render(NoteMenu, { ontrash: vi.fn() });
+		await userEvent.click(button('More actions'));
+		await expect.element(button('Move to Trash')).toBeVisible();
+		await expect.element(button('Hide until…')).not.toBeInTheDocument();
+	});
+
+	it('opens a page of times in place of the actions', async () => {
+		await openPage();
+		await expect.element(button('Back')).toBeVisible();
+		for (const name of ['In 1 hour', 'This evening', 'Tomorrow morning', 'Next week']) {
+			await expect.element(button(new RegExp(`^${name}`))).toBeVisible();
+		}
+		await expect.element(button('Pick a date and time…')).toBeVisible();
+		await expect.element(button('Duplicate')).not.toBeInTheDocument();
+	});
+
+	it('hides until the time picked, and closes', async () => {
+		const onhideuntil = await openPage();
+		await userEvent.click(button(/^Tomorrow morning/));
+		expect(onhideuntil).toHaveBeenCalledExactlyOnceWith(local(3, 9));
+		await expect.poll(menuOpen).toBe(false);
+	});
+
+	it('takes a date and time of your own, never one already past', async () => {
+		const onhideuntil = await openPage();
+		await userEvent.click(button('Pick a date and time…'));
+		const field = page.getByLabelText('Date and time');
+		await expect.element(field).toHaveValue('2026-12-03T09:00');
+		await userEvent.fill(field, '2026-12-01T09:00');
+		await expect.element(button('Hide')).toBeDisabled();
+		await userEvent.fill(field, '2026-12-05T15:00');
+		await userEvent.click(button('Hide'));
+		expect(onhideuntil).toHaveBeenCalledExactlyOnceWith(new Date(2026, 11, 5, 15).getTime());
+	});
+
+	it('goes back to the actions, and opens on them again', async () => {
+		await openPage();
+		await userEvent.click(button('Back'));
+		await expect.element(button('Duplicate')).toBeVisible();
+		await userEvent.click(button('Hide until…'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(menuOpen).toBe(false);
+		await userEvent.click(button('More actions'));
+		await expect.element(button('Duplicate')).toBeVisible();
 	});
 });
