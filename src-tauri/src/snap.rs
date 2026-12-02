@@ -168,6 +168,8 @@ mod window {
     match message {
       // Windows is about to move the note to *lparam. Alt held: let it.
       WM_MOVING if unsafe { GetKeyState(i32::from(VK_MENU.0)) } >= 0 => {
+        // wry's own handler first: it tells WebView2 the window is moving.
+        unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
         // SAFETY: for WM_MOVING, lparam points at the window's new RECT.
         let rect = unsafe { &mut *(lparam.0 as *mut RECT) };
         let s = scale(hwnd);
@@ -199,14 +201,25 @@ mod window {
     }
   }
 
-  /// Snaps this note while it's dragged.
+  /// Snaps this note while it's dragged. Windows lets only the thread that
+  /// owns a window subclass it, and notes are built off the main thread that
+  /// owns them, so this hops over (A-01).
   pub fn attach(window: &WebviewWindow) {
-    let Ok(hwnd) = window.hwnd() else { return };
-    if let Ok(mut notes) = NOTES.lock() {
-      notes.push(hwnd.0 as isize);
-    }
-    if !unsafe { SetWindowSubclass(hwnd, Some(on_message), ID, 0) }.as_bool() {
-      log::warn!("Couldn't attach snapping to {}", window.label());
+    let note = window.clone();
+    let sent = window.run_on_main_thread(move || {
+      // Gone already.
+      let Ok(hwnd) = note.hwnd() else { return };
+      if !unsafe { SetWindowSubclass(hwnd, Some(on_message), ID, 0) }.as_bool() {
+        log::warn!("Couldn't attach snapping to {}", note.label());
+        return;
+      }
+      // Only once it's attached: WM_NCDESTROY is what takes it out again.
+      if let Ok(mut notes) = NOTES.lock() {
+        notes.push(hwnd.0 as isize);
+      }
+    });
+    if let Err(error) = sent {
+      log::warn!("Couldn't attach snapping to {}: {error}", window.label());
     }
   }
 }
