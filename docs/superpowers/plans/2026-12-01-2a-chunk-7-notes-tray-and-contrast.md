@@ -64,7 +64,7 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 - **Header labels:** "More actions" and "Hide note". The pin says what a click does, like the Dashboard's layer button: "Keep on top" when the note is on the desktop, "Put on the desktop" when it's on top. `aria-pressed` goes: a button whose name changes with its state shouldn't also be a toggle. One function names it for both places, so they can't drift.
 - **Tray:** "Open Dashboard" and "Quit Stucky Notes". "Settings" stays; it's a place you open, and "Open Settings" under "Open Dashboard" reads as a stutter.
 - **Focus ring in the header:** `NoteHeaderButton` draws its ring inside itself (`focus-visible:-outline-offset-2`). The 2px ring then sits on the 20px button's edge.
-- **The switch:** 150ms, per DESIGN.md. Under reduced motion, neither the track nor the thumb animates.
+- **The switch:** 150ms, per DESIGN.md. Under reduced motion the thumb jumps but the track's colour still fades: DESIGN.md's motion rule keeps colour changes and drops movement (changed while building).
 - **Contrast themes** (Tailwind's `forced-colors:` variant):
   - **Switch:** a `CanvasText` border on the track. When on, the track fills with `Highlight`. The thumb keeps its own colour (`forced-color-adjust-none`) as `ButtonText` when off and `HighlightText` when on, so it shows against either track.
   - **Swatches** (the picker and the Dashboard rows): `forced-color-adjust-none`, so the paper colour shows. The current picker swatch gets a 2px `CanvasText` outline, since its ring is a shadow and Contrast themes drop shadows.
@@ -98,27 +98,27 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
 
 ## Tasks
 
-- [ ] **Labels (D-34, D-43).** Failing tests first:
+- [x] **Labels (D-34, D-43).** Failing tests first:
   - In `notes.test.ts`: `layerAction('top')` is "Put on the desktop", `layerAction('desktop')` is "Keep on top".
   - New `NoteMenu.svelte.test.ts`: the button's name is "More actions". With a `color` prop, the open menu shows the six swatches with the current one pressed; clicking another calls `onpick` with it and closes the menu. Without the prop, no swatches.
   - Then the components, the note page (the colour button goes and the menu gets `color`, the pin uses `layerAction`, `aria-pressed` goes, "Hide note"), `NoteRow.svelte` uses `layerAction`, the tray strings, DESIGN.md's Header section, and a row in audit/DECISIONS.md for the colour move. `cargo test` and clippy for the tray.
-- [ ] **Focus ring, motion and drift (D-47, D-48, D-49 build side).** Failing Chromium tests first, each importing `src/routes/layout.css`:
+- [x] **Focus ring, motion and drift (D-47, D-48, D-49 build side).** Failing Chromium tests first, each importing `src/routes/layout.css`:
   - New `NoteHeaderButton.svelte.test.ts`: after a keyboard focus (`userEvent.tab()`), the button's `outline-offset` is `-2px`.
   - New `Switch.svelte.test.ts`: the thumb's `transition-duration` is `0.15s`; with `prefers-reduced-motion: reduce` emulated, the thumb's and the track's are `0s`. Reset the emulation in `afterEach` (`features: []`).
   - New `Kbd.svelte.test.ts`: the key's colour is `--ink-muted`'s value.
   - `Dialog.svelte.test.ts`: the dialog's padding is 24px.
   - Then the classes. In the dev build: Tab into a note's header with the keyboard and zoom on the hide button and the kind toggle; the whole ring shows.
-- [ ] **Contrast themes (D-20).** Failing Chromium tests first, with `forced-colors: active` emulated (and reset after):
+- [x] **Contrast themes (D-20).** Failing Chromium tests first, with `forced-colors: active` emulated (and reset after):
   - `Switch.svelte.test.ts`: the track's `border-color` is the system `CanvasText`, and on, its background is `Highlight`. The thumb's `forced-color-adjust` is `none`.
   - New `Swatches.svelte.test.ts`: each swatch's `forced-color-adjust` is `none`; the current one has a 2px solid outline.
   - In `NoteRow` (new `NoteRow.svelte.test.ts`): selected, the row's background is `Highlight`; not selected, it isn't. The swatch's `forced-color-adjust` is `none`.
   - Compare against the browser's own value for a system colour (read `getComputedStyle` of a probe element styled `color: CanvasText`), not a hard-coded RGB, since the emulation doesn't change the palette.
   - Then the classes, and the note paper's border. Then a real Contrast theme: the owner turns on Night sky, then Desert (Settings, Accessibility, Contrast themes), and we look at the Dashboard (selected row, swatches), Settings (switches on and off, the colour picker) and a note (its edge, the header, the grip). Screenshots of each.
-- [ ] **The grip (D-30).** Failing tests first:
+- [x] **The grip (D-30).** Failing tests first:
   - `capabilities.test.ts`: add `startResizeDragging: ['core:window:allow-start-resize-dragging']` to its window methods, then call it from the note page. The test fails until `notes.json` allows it.
   - New `ResizeGrip.svelte.test.ts`: a primary-button `pointerdown` calls `onresize` once; a right-button one doesn't. It's `aria-hidden` and not focusable.
   - Then the component, the page wiring and DESIGN.md. In the dev build: the grip shows on hover at 40%, the cursor changes over it, dragging resizes down to the minimum size, and a click in the text just above it still places the caret.
-- [ ] **DESIGN.md and the design page (D-49 spec side, D-50, D-45).**
+- [x] **DESIGN.md and the design page (D-49 spec side, D-50, D-45).**
   - DESIGN.md: the sizes in the token block and the component list, the three middle-dot examples, and the grid sentence. Prettier on it.
   - The design page sections. Then open `http://localhost:1420/dev/design` in the browser pane, in light and dark, and screenshot it.
 - [ ] **Checks, Win+D, merge.**
@@ -126,3 +126,15 @@ Mine, small enough to state rather than ask. Say if you want any of them differe
   - The tray menu, with the owner: right-click the icon and read the two new labels.
   - **Win+D, with the owner:** steps 1 and 5–8 of audit 03's list, and the Win+D-twice sequence, on the dev build. Plus one grip check: resize a note that's on the desktop, then Win+D; it stays, at its new size.
   - Then push, CI green, merge into `1.2` locally, push `1.2`.
+
+## Results (2026-12-02, before the owner checks)
+
+- Commits on `2a-chunk-7-notes-tray-contrast`: labels and the colour move (36f9eaa), a page-test fix (5909936), the focus ring, motion and drift (a03adbc), Contrast themes (26c22eb), the grip (5846655), and DESIGN.md with the design page (4a96cc4).
+- Checks: `bun run check` and lint clean; 295 tests in 29 files; `cargo fmt --check`, clippy with `-D warnings` and 35 Rust tests pass. svelte-autofixer is clean on every changed component.
+- **Missed in task 1:** the note page test mocked `#lib/notes.ts` without `layerAction`. Its tests still passed, but Vitest reported 15 unhandled errors that I didn't see until task 2's full run. The mock now spreads the real module, like the `note-window` one.
+- **Switch, reduced motion:** the plan said neither part animates. DESIGN.md says keep colour changes and drop movement, so the track still fades and only the thumb jumps. Tested both ways.
+- **Contrast emulation:** Chromium's `forced-colors` emulation really forces colours (the switch's border went to CanvasText before any change), so the tests behave like a Contrast theme, just with Chromium's palette. `src/lib/ui/media.testing.ts` holds the emulate and system-colour helpers.
+- **One addition to the plan:** `forced-color-adjust: none` on the swatches also leaves their focus ring unforced, so it would have stayed marigold. A focused swatch gets a `Highlight` ring in a Contrast theme, with a test that fails without it.
+- **The design page:** new Controls, Rows, Note header, Sizes and named Icons sections. Measured in the browser: switch 36 by 20, kbd 20 tall with 4px radius and padding, note rows 52, the settings row 61 (its description line), header 20, paper 260, dialog padding 24. Screenshots in light and dark. The Buttons section's "Delete forever" now uses `trash-2`, as DESIGN.md says.
+- **Checked in the dev build:** the header focus ring sits inside the kind toggle and Hide note, uncut by the paper's edge.
+- **Still to do, with the owner:** a real Contrast theme (Night sky, then Desert) on the Dashboard, Settings and a note; the grip by hand (shows on hover, cursor, resize to the minimum, a click just above it places the caret); the tray labels; Win+D steps 1 and 5 to 8, Win+D twice, and resize-then-Win+D. Then push, CI, merge into `1.2`.
