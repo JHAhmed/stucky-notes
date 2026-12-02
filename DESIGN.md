@@ -661,10 +661,11 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 ### Popovers, menus and dialogs
 
-- **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills. It never runs past the window: in a note shorter than its menu, the menu stops 8px from the bottom (the paper's edge) and scrolls.
+- **`popover`**: floating level, 6px inner padding, menu items 32px tall with `{rounded.sm}` hover fills. It never runs past the window: in a note shorter than its menu, the menu stops 8px from the bottom (the paper's edge) and scrolls, with the app scrollbar.
 - **`toast`**: floating level, `{rounded.lg}`, 44px tall, at the bottom centre of the `content-card`, 16px up. One `{typography.body}` sentence and one secondary button (the sentence "Moved to Trash" and an Undo button). It stays 3s, waits while the pointer or focus is on it, and Ctrl+Z (outside a text field) presses its button. A polite live region that is always on the page announces it. Motion as popovers: 160ms fade plus 4px rise in, 100ms fade out; fade only under reduced motion. One at a time: a new one replaces the last.
 - **Shortcuts dialog**: a 480px `dialog` listing every shortcut by place (Anywhere, In a note, In a checklist, Dashboard), keys as `kbd`, one Done button. Ctrl+/ in the Dashboard opens it.
-- **App scrollbar** (`scrollbar-app`): the Dashboard's own scrollers (Settings, the note list, the shortcuts dialog). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` and 6px on hover. No arrows, no track. CanvasText in forced colours.
+- **Scrollbars, the rule**: nothing that scrolls shows Windows' default scrollbar. On the app's surfaces (the Dashboard, Settings, dialogs, menus and popovers, a note's More actions included) it's `scrollbar-app`; on a note's paper, `scrollbar-note`. Put the utility on the same element as its `overflow-auto` (or `overflow-y-auto`) class, and set overflow with the class, not in CSS. Never set `scrollbar-width` or `scrollbar-color`: Chromium then drops the custom scrollbar for the default one. `src/lib/scrollbars.test.ts` checks all three.
+- **App scrollbar** (`scrollbar-app`): the app's own scrollers (Settings, the note list, the dialogs, menus). A 4px thumb in `{colors.ink-subtle}` at 45% inside a 12px hit area, at least 40px long, visible at rest, full `ink-subtle` and 6px on hover. No arrows, no track. CanvasText in forced colours.
 - **`dialog`**: floating level on a `{colors.scrim}` overlay. `{typography.headline}` title, one or two sentences, buttons right-aligned with the confirm action last: `button-danger` when it can't be undone, `button-primary` otherwise (Restore).
 
 ### Landing page
@@ -724,7 +725,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **For screen readers** (D-44): the rows are a list named "Tasks" or "Lines", and each row's text box says where it is, "Task 2 of 5", counting only the rows that show.
 - **Links**: note ink, 1px underline at 2px offset; the underline thickens on hover. No blue. A plain click edits; **Ctrl+click opens** the link, and hovering one shows the tooltip "Ctrl+click to open".
 - **Keys**: Enter splits the row, Tab and Shift+Tab indent and outdent, Backspace at the start of a row outdents it or joins it to the row above, and **Ctrl+X with nothing selected cuts the whole line**.
-- **Scrollbar**: 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
+- **Scrollbar** (`scrollbar-note`; see the scrollbar rule): 6px wide with a 4px rounded thumb in note ink at 30%, turning 50% on hover or drag. No arrows, no track.
 - **Overflow fade**: while the body has more below, its bottom 16px fades out (`scroll-fade` in layout.css, a scroll timeline, no script). It goes in the last 32px of scrolling and isn't there when the note fits.
 - Focus inside a note uses the same 2px `{colors.focus-ring}` outline as the app. On a `note-header-button` it sits inside the button (a -2px offset), since the paper's edge would cut off a ring outside it (D-47).
 

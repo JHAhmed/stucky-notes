@@ -18,7 +18,7 @@
 	bind:this={element}
 	{id}
 	popover="auto"
-	class="popover m-0 rounded-lg bg-surface p-1.5 text-ink shadow-floating"
+	class="popover m-0 scrollbar-app overflow-y-auto overscroll-contain rounded-lg bg-surface p-1.5 text-ink shadow-floating"
 	style:position-anchor={anchor}>
 	{@render children()}
 </div>
@@ -32,13 +32,11 @@
 		margin-top: 4px;
 		/* A note can be shorter than its menu: stop 8px from the window's
 		   bottom (the paper's edge in a note) and scroll. The height stays the
-		   popover's fit-content; bottom only sets the space it may stretch to. */
+		   popover's fit-content; bottom only sets the space it may stretch to.
+		   The scroll and its scrollbar are the classes above. */
 		bottom: 8px;
 		max-height: -webkit-fill-available;
 		max-height: stretch;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
 		/* DESIGN.md: 160ms fade plus 4px rise in, 100ms fade out. */
 		transition:
 			opacity 100ms ease-out,
