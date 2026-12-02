@@ -14,7 +14,7 @@ Website: [stucky.wurks.studio](https://stucky.wurks.studio)
 - Ctrl+Alt+N opens a new note under the mouse cursor, from any app
 - A Dashboard that lists every note, with search, sorting, a colour filter, show and hide, an editor pane and a Trash you can undo from
 - Settings for theme, text size, note opacity, the new-note shortcut, colour and layer, and starting with Windows
-- Markdown export, and JSON backup and restore
+- Markdown export, JSON backup and restore, and a daily backup to a folder you pick
 - Keyboard shortcuts throughout, listed in the app (Ctrl+/ in the Dashboard)
 - Lives in the system tray; notes reopen where you left them, and move onto a screen you have when a monitor is unplugged
 - Updates itself from GitHub Releases

@@ -555,6 +555,8 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 | Theme                           | `sun` / `moon`                   |
 | Export                          | `file-download`                  |
 | Import / restore backup         | `file-upload`                    |
+| Daily backup                    | `calendar-check`                 |
+| Daily backup failed (sidebar)   | `exclamation-triangle`           |
 | Checked                         | `check`                          |
 | Disclosure                      | `chevron-down` / `chevron-right` |
 
@@ -568,7 +570,7 @@ Parkinsans has a slightly playful character. It earns its place in large headlin
 
 ### App windows
 
-- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey, and a help `icon-button` with `question-mark-circle` left of the hotkey that opens the shortcuts dialog), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square.
+- **Dashboard**: a 208px sidebar on `{colors.canvas}` (wordmark, nav, then a 40px "New note" pinned to the bottom with its hotkey, and a help `icon-button` with `question-mark-circle` left of the hotkey that opens the shortcuts dialog), and a `content-card` filling the rest with a 12px gap to the window's top, right and bottom edges. The sidebar folds to a 56px icon rail; every button in the rail is square. Above the help row, in this order when they apply: a secondary button "Daily backup failed" with `exclamation-triangle` in `{colors.danger}`, which opens Settings at its row, and the waiting update. In the rail each is an `icon-button`.
 - **Selection**: like a native app, interface text can't be selected. Only the note editor and text fields can.
 - **Settings**: a view inside the Dashboard (the sidebar's Settings item, or Settings in the tray menu), in place of the content card and pane. A single scrolling column on `{colors.canvas}` with the `{typography.title}` "Settings" on top and `settings-group` cards 24px apart, each preceded by a `{typography.label}` group label. Max width 560px, centred. Groups: Appearance, New notes, Keyboard, General, Backup, About. A two-way choice is a `switch`, worded as what On does ("Keep new notes on top").
 - **Welcome window**: 440 × 480, not resizable, with the native frame tinted like the Dashboard. A centred column: `{typography.display-md}` heading, the hotkey shown as `kbd` keys, the start-on-boot opt-in as a `switch` (off) labelled "Start with Windows" with the caption "Your notes come back after a restart", then two large buttons: "Open Dashboard" (secondary) and "Get started" (primary, focused), which focuses the sample note. Both close the window. The copy sends people to the Start menu, not the tray icon, which Windows 11 hides at first. Close is the only caption button. The sample note, a six-line checklist, opens at 260 × 360 of paper (taller than a new note, so all of it shows) 16px to its right (left if there's no room), level with its top.
@@ -667,6 +669,7 @@ Buttons are never pill-shaped. Nested corners shrink: a control inside a card us
 
 - **`settings-group`**: a card holding rows divided by hairlines. In order: Appearance, New notes, Keyboard (the new-note shortcut, and All shortcuts, which opens the shortcuts dialog), General, Backup, About (version and updates, Website, What's new, Report a problem with Log folder and Report…, and the GPL-3.0 licence as a caption).
 - **`settings-row`**: at least 56px tall with 16px padding. 20px icon, the setting name in `{typography.body-strong}` with an optional one-line description in `{typography.caption}` and `{colors.ink-subtle}`, and the control on the right. Under the description, an optional result line: `{typography.caption}` in `{colors.ink-muted}` with an underlined `{colors.accent-ink}` link (a result like "Exported 12 notes", followed by a "Show folder" link), or in `{colors.danger}` for an error.
+- **Daily backup** (a `settings-row` in Backup): off, its only button is "Choose folder…". On, the folder and "Last backup 2 Dec 2026, 09:05" (or "No backup yet") with a "Show folder" link sit under the description, and the buttons are "Turn off" and "Change…". After a failure, what went wrong and "Trying again every hour." follow in `{colors.danger}` until a backup works.
 
 ### Popovers, menus and dialogs
 
@@ -747,7 +750,7 @@ Six colours, in `note-colors`. Each has a light `paper` and a deep `paper-dark`.
 - **Colour picker**: six 20px swatches in one row. In a note it opens the "More actions" menu, under a `{typography.label}` "Colour" and above a hairline; picking one closes the menu. In the Dashboard pane it's a `popover` from the pane's own colour button. The swatches are `{rounded.sm}`, each ringed in its `swatch-ring-<colour>` (see the note list), the current one ringed in note ink at 1.5px with a `check` on top. Each swatch has its colour name as its label.
 - **Layer mode**: the header pin toggles it; the default for new notes is set in Settings, with the default colour.
 - **Kind**: the header toggle switches between Text and Checklist.
-- **Text size**: one setting for all notes (see Body).
+- **Text size**: one setting for all notes (see Body). Ctrl+= and Ctrl+- step through Small, Medium and Large, and Ctrl+0 goes back to Medium, in any note and in the Dashboard.
 - Any further note customisation is added to this section before it is built.
 
 ## Motion
