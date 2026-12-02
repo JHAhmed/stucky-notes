@@ -19,6 +19,8 @@
 		inTrash: boolean;
 		compact: boolean;
 		now: number;
+		/** Your order: a grip to drag the row by (L-02). */
+		grip?: boolean;
 		onselect: () => void;
 		/** A double-click: the note's window, forward. */
 		onshow: () => void;
@@ -36,6 +38,7 @@
 		inTrash,
 		compact,
 		now,
+		grip = false,
 		onselect,
 		onshow,
 		onvisible,
@@ -60,7 +63,9 @@
 <li
 	data-note-id={note.id}
 	class={[
-		'relative flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
+		'group relative flex h-13 items-center gap-1 border-b border-hairline pr-3 transition-colors duration-120 ease-out',
+		// Lifted while dragged (L-02): the floating level, above the other rows.
+		'data-dragging:z-2 data-dragging:bg-surface data-dragging:shadow-floating',
 		// D-35: hover is lighter than selected, and selected has a bar at its
 		// start edge, so a hovered row never looks like a second selection.
 		// Contrast themes (D-20): Highlight and HighlightText say it instead.
@@ -68,6 +73,30 @@
 			? 'bg-fill before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-accent forced-colors:bg-[color:Highlight] forced-colors:**:text-[color:HighlightText] forced-colors:before:hidden'
 			: 'hover:bg-fill/60'
 	]}>
+	{#if grip}
+		<!-- Mouse only, like the resize grip: Alt+Up and Alt+Down move a row from
+		     the keyboard. In the row's start padding, so the name keeps its width. -->
+		<span
+			data-grip
+			aria-hidden="true"
+			title="Drag to reorder"
+			class="absolute inset-y-0 start-1 z-1 flex w-3 cursor-grab items-center text-ink-subtle opacity-0 transition-opacity duration-120 ease-out group-hover:opacity-100 group-data-dragging:cursor-grabbing group-data-dragging:opacity-100">
+			<!-- Mage's dots, in two columns: Mage has no six-dot grip. -->
+			<svg
+				viewBox="0 0 24 24"
+				class="size-3"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round">
+				<path
+					d="M9 5.92A.96.96 0 1 0 9 4a.96.96 0 0 0 0 1.92m0 7.04a.96.96 0 1 0 0-1.92a.96.96 0 0 0 0 1.92M9 20a.96.96 0 1 0 0-1.92a.96.96 0 0 0 0 1.92" />
+				<path
+					d="M15 5.92A.96.96 0 1 0 15 4a.96.96 0 0 0 0 1.92m0 7.04a.96.96 0 1 0 0-1.92a.96.96 0 0 0 0 1.92M15 20a.96.96 0 1 0 0-1.92a.96.96 0 0 0 0 1.92" />
+			</svg>
+		</span>
+	{/if}
 	<button
 		type="button"
 		aria-pressed={selected}

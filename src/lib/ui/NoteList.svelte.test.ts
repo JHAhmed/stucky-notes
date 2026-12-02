@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Note } from '../notes';
+import '../../routes/layout.css';
 import NoteList from './NoteList.svelte';
 
 function note(id: string, content: string, position: number): Note {
@@ -156,5 +157,72 @@ describe('NoteList: moving a row with Alt+Up and Alt+Down', () => {
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
 		expect(onmove).not.toHaveBeenCalled();
 		await expect.element(status()).toHaveTextContent('Sort by Your order to move notes.');
+	});
+});
+
+describe('NoteList: dragging a row by its grip', () => {
+	const grips = () => [...document.querySelectorAll<HTMLElement>('[data-grip]')];
+	const item = (id: string) => document.querySelector<HTMLElement>(`li[data-note-id="${id}"]`)!;
+
+	/** A pointer event on the grip (press) or the window (move, release). */
+	function pointer(target: EventTarget, type: string, clientY: number) {
+		target.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				button: 0,
+				buttons: type === 'pointerup' ? 0 : 1,
+				clientX: 10,
+				clientY,
+				pointerId: 1
+			})
+		);
+	}
+
+	/** Presses Apples' grip and moves the pointer down `dy` px, in steps. */
+	function drag(dy: number) {
+		const grip = grips()[0];
+		const y = grip.getBoundingClientRect().top + 20;
+		pointer(grip, 'pointerdown', y);
+		for (let step = 1; step <= 4; step++) pointer(window, 'pointermove', y + (dy * step) / 4);
+		return y + dy;
+	}
+
+	it('has a grip on every row in Your order, and none otherwise', async () => {
+		const { rendered } = await setUp({ reorderable: true });
+		expect(grips()).toHaveLength(3);
+		await rendered.rerender({ reorderable: false });
+		expect(grips()).toHaveLength(0);
+		await rendered.rerender({ reorderable: true, inTrash: true });
+		expect(grips()).toHaveLength(0);
+	});
+
+	it('moves nothing for a press that barely moves', async () => {
+		const { onmove } = await setUp({ reorderable: true });
+		pointer(window, 'pointerup', drag(2));
+		expect(onmove).not.toHaveBeenCalled();
+		expect(item('a').dataset.dragging).toBeUndefined();
+	});
+
+	it('lifts the row as it moves, and drops it in the gap', async () => {
+		const { onmove } = await setUp({ reorderable: true });
+		const end = drag(78);
+		expect(item('a').dataset.dragging).toBe('');
+		expect(item('a').style.transform).toMatch(/translateY\(/);
+		pointer(window, 'pointerup', end);
+		expect(onmove).toHaveBeenCalledExactlyOnceWith('a', 2);
+		for (const id of ['a', 'b', 'c']) {
+			expect(item(id).dataset.dragging).toBeUndefined();
+			expect(item(id).style.transform).toBe('');
+		}
+	});
+
+	it('puts the row back on Escape', async () => {
+		const { onmove } = await setUp({ reorderable: true });
+		const end = drag(78);
+		await userEvent.keyboard('{Escape}');
+		pointer(window, 'pointerup', end);
+		expect(onmove).not.toHaveBeenCalled();
+		expect(item('a').style.transform).toBe('');
+		expect(item('b').style.transform).toBe('');
 	});
 });

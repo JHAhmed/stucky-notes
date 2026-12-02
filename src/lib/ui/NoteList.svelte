@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import type { Note } from '../notes';
 	import NoteRow from './NoteRow.svelte';
+	import { dragRows } from './row-drag';
 
 	type Props = {
 		rows: Note[];
@@ -87,13 +88,17 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<ul class="scrollbar-app min-h-0 flex-1 overflow-auto" {onkeydown}>
+<ul
+	class="scrollbar-app min-h-0 flex-1 overflow-auto"
+	{onkeydown}
+	{@attach dragRows((id, to) => onmove(id, to))}>
 	{#each rows as note (note.id)}
 		<NoteRow
 			{note}
 			{compact}
 			{now}
 			{inTrash}
+			grip={reorderable && !inTrash}
 			selected={note.id === selectedId}
 			onselect={() => onselect(note)}
 			onshow={() => onshow(note)}
