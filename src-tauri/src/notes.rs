@@ -106,13 +106,7 @@ pub fn create_note(app: AppHandle) {
   new_note(&app);
 }
 
-fn build_note_window(
-  app: &AppHandle,
-  id: &str,
-  path: String,
-  // Only Windows sets the memory level.
-  #[cfg_attr(not(windows), allow(unused_variables))] focus: bool,
-) -> tauri::Result<()> {
+fn build_note_window(app: &AppHandle, id: &str, path: String, focus: bool) -> tauri::Result<()> {
   let window = WebviewWindowBuilder::new(app, label(id), WebviewUrl::App(path.into()))
     .title("Note")
     .inner_size(NOTE_SIZE.0 + 2.0 * MARGIN, NOTE_SIZE.1 + 2.0 * MARGIN)
@@ -122,6 +116,9 @@ fn build_note_window(
     )
     .center()
     .visible(false)
+    // Building a focused webview takes the keyboard, even in a hidden window,
+    // from the note you're typing in (A-02).
+    .focused(focus)
     // Frameless and see-through: the page draws the note itself.
     .decorations(false)
     .transparent(true)

@@ -172,6 +172,9 @@ pub fn run_chore(app: &AppHandle, name: &'static str) -> bool {
     let url = WebviewUrl::App(format!("chore/{name}").into());
     let built = WebviewWindowBuilder::new(&app, label, url)
       .visible(false)
+      // Building a focused webview takes the keyboard, even in a hidden
+      // window. Chores run on timers, while you may be typing (A-02).
+      .focused(false)
       .skip_taskbar(true)
       .build();
     if let Err(error) = built {
