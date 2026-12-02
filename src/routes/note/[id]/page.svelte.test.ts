@@ -27,6 +27,7 @@ const fake = vi.hoisted(() => {
 		createNote: vi.fn(),
 		invoke: vi.fn(),
 		setNoteLayer: vi.fn(),
+		bringBack: vi.fn(() => Promise.resolve()),
 		window: {
 			minimized: false,
 			focused: false,
@@ -123,7 +124,8 @@ vi.mock('#lib/note-window.ts', async (original) => ({
 	...(await original<typeof import('#lib/note-window.ts')>()),
 	setNoteLayer: fake.setNoteLayer,
 	setNoteRaised: vi.fn(() => Promise.resolve()),
-	openNoteWindow: vi.fn(() => Promise.resolve())
+	openNoteWindow: vi.fn(() => Promise.resolve()),
+	bringBack: fake.bringBack
 }));
 
 // Imported after the mocks, which vi.mock hoists above every import anyway.
@@ -191,6 +193,22 @@ describe('note page: opening', () => {
 		expect(fake.window.setSize).toHaveBeenCalledWith(276, 276);
 		expect(fake.setNoteLayer).toHaveBeenCalledWith('top', false);
 		expect(fake.window.destroy).not.toHaveBeenCalled();
+	});
+
+	// R-09: a desktop note whose "Hide until…" came rises above your windows.
+	it('brings a woken desktop note back in front, once it’s shown', async () => {
+		await open(savedNote({ layer: 'desktop' }), '?wake');
+		expect(fake.bringBack).toHaveBeenCalledOnce();
+		expect(fake.setNoteLayer).toHaveBeenCalledWith('desktop', false);
+		expect(fake.bringBack.mock.invocationCallOrder[0]).toBeGreaterThan(
+			fake.setNoteLayer.mock.invocationCallOrder[0]
+		);
+	});
+
+	it('leaves a woken note on top, and any other note, as it is', async () => {
+		await open(savedNote({ layer: 'top' }), '?wake');
+		await open(savedNote({ layer: 'desktop' }));
+		expect(fake.bringBack).not.toHaveBeenCalled();
 	});
 
 	it('comes forward when opened on purpose', async () => {

@@ -123,6 +123,7 @@ pub fn run() {
       notes::exit_saved,
       notes::set_note_layer,
       notes::set_note_raised,
+      notes::bring_back,
       settings::set_theme,
       hotkey::hotkey_status,
       hotkey::set_hotkey,

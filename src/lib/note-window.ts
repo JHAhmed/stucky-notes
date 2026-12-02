@@ -60,19 +60,23 @@ export function debounce(fn: () => void | Promise<void>, ms: number): Debounced 
 	});
 }
 
-export function openNoteWindow(id: string, focus = false): Promise<void> {
-	return invoke('open_note', { id, focus });
+/** With `wake`, the note's "Hide until…" came: it comes back in front (R-09). */
+export function openNoteWindow(id: string, focus = false, wake = false): Promise<void> {
+	return invoke('open_note', { id, focus, wake });
 }
 
 /**
  * Opens each note's window in turn. One that fails is logged and skipped, so
  * a single broken note can't keep the rest closed. Returns how many failed.
  */
-export async function openNoteWindows(ids: string[]): Promise<number> {
+export async function openNoteWindows(
+	ids: string[],
+	{ wake = false }: { wake?: boolean } = {}
+): Promise<number> {
 	let failed = 0;
 	for (const id of ids) {
 		try {
-			await openNoteWindow(id);
+			await openNoteWindow(id, false, wake);
 		} catch (error) {
 			failed += 1;
 			const message = `Couldn't open note ${id}: ${String(error)}`;
@@ -93,6 +97,19 @@ export function closeNoteWindow(id: string): Promise<void> {
  */
 export function setNoteLayer(layer: NoteLayer, focus = false): Promise<void> {
 	return invoke('set_note_layer', { layer, focus });
+}
+
+/** Tells Rust's timer a hidden note is due back at `at` (R-09). */
+export function scheduleWake(at: number): Promise<void> {
+	return invoke('schedule_wake', { at });
+}
+
+/**
+ * A woken desktop note: raised above your windows without focus, and sunk
+ * again once you click anywhere else (R-09).
+ */
+export function bringBack(): Promise<void> {
+	return invoke('bring_back');
 }
 
 /** A desktop note rises while focused and sinks when it loses focus. */

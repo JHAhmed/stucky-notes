@@ -29,6 +29,7 @@
 		otherLayer,
 		savedPlacement,
 		setNoteLayer,
+		bringBack,
 		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
@@ -62,6 +63,8 @@
 	const isNew = new URLSearchParams(location.search).has('new');
 	// "?focus": opened on purpose (the Dashboard's Open), so come forward.
 	const wantsFocus = isNew || new URLSearchParams(location.search).has('focus');
+	// Its "Hide until…" came (R-09): Rust's wake chore opened it.
+	const woken = new URLSearchParams(location.search).has('wake');
 	// Set when the app moves the window, so that move doesn't become its home.
 	let movedByApp = false;
 	let header: HTMLElement | undefined = $state();
@@ -181,6 +184,8 @@
 		const rect = await targetRect();
 		if (rect) await moveTo(rect);
 		await setNoteLayer(note.layer, wantsFocus);
+		// A note on top is in front already.
+		if (woken && note.layer === 'desktop') await bringBack();
 		// Rescued: remember where it is now (its home stays as it was).
 		const moved =
 			rect &&
