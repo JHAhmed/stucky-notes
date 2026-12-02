@@ -14,6 +14,7 @@ import {
 	trashNote,
 	updateNote,
 	restoreNotes,
+	setPlaces,
 	setPositions,
 	wakeDueNotes,
 	type Db,
@@ -388,6 +389,41 @@ describe('setPositions', () => {
 		const a = await createNote(db, { content: 'A' }, 1000);
 		await setPositions(db, new Map(), 9000);
 		expect(await getNote(db, a.id)).toEqual(a);
+	});
+});
+
+// R-11: Tidy saves where each note goes as its place and its home.
+describe('setPlaces', () => {
+	it('saves each place as position and home in one go, moving updatedAt only', async () => {
+		const a = await createNote(db, { content: 'A', x: 10, y: 20, homeX: 10, homeY: 20 }, 1000);
+		const b = await createNote(db, { content: 'B' }, 2000);
+		const c = await createNote(db, { content: 'C', x: 5, y: 5 }, 3000);
+		await setPlaces(
+			db,
+			new Map([
+				[a.id, { x: 1644, y: 0 }],
+				[b.id, { x: -276, y: 268 }]
+			]),
+			9000
+		);
+		const place = { updatedAt: 9000 };
+		expect(await getNote(db, a.id)).toEqual({
+			...a,
+			...place,
+			x: 1644,
+			y: 0,
+			homeX: 1644,
+			homeY: 0
+		});
+		expect(await getNote(db, b.id)).toEqual({
+			...b,
+			...place,
+			x: -276,
+			y: 268,
+			homeX: -276,
+			homeY: 268
+		});
+		expect(await getNote(db, c.id)).toEqual(c);
 	});
 });
 

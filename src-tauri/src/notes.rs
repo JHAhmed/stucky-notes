@@ -142,6 +142,8 @@ fn build_note_window(
     if let Err(error) = crate::win32::hide_from_alt_tab(&window) {
       log::warn!("Couldn't hide a note from Alt+Tab: {error}");
     }
+    // Snaps to the other notes and the screen's edge while dragged (R-11).
+    crate::snap::attach(&window);
 
     // Low memory while unfocused, normal while you're using the note. A note
     // that opens without focus never gets a focus event, so start it low (C-25).
