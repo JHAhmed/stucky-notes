@@ -26,6 +26,9 @@ function note(changes: Partial<Note>): Note {
 		homeY: null,
 		homeMonitor: null,
 		hideCompleted: false,
+		title: '',
+		wakeAt: null,
+		position: 0,
 		createdAt: 0,
 		updatedAt: 0,
 		editedAt: 0,
@@ -95,7 +98,14 @@ describe('markdownFiles', () => {
 describe('makeBackup and parseBackup', () => {
 	it('round-trips every note, the Trash included', () => {
 		const notes = [
-			note({ content: 'A', x: 4, homeMonitor: '0,0,1920,1080' }),
+			note({
+				content: 'A',
+				x: 4,
+				homeMonitor: '0,0,1920,1080',
+				title: 'Groceries',
+				wakeAt: 5000,
+				position: -3.5
+			}),
 			note({ deletedAt: 9 })
 		];
 		const text = makeBackup(notes, 1234);
@@ -103,11 +113,24 @@ describe('makeBackup and parseBackup', () => {
 		expect(parseBackup(text)).toEqual({ notes, skipped: 0 });
 	});
 
-	it('reads a 1.0 backup, which has no editedAt or hideCompleted', () => {
-		const { editedAt, hideCompleted, ...old } = note({ updatedAt: 70 });
-		expect([editedAt, hideCompleted]).toEqual([0, false]);
+	it('reads a 1.0 backup, which has no editedAt, hideCompleted or 1.2’s fields', () => {
+		const { editedAt, hideCompleted, title, wakeAt, position, ...old } = note({ updatedAt: 70 });
+		expect([editedAt, hideCompleted, title, wakeAt, position]).toEqual([0, false, '', null, 0]);
 		const text = JSON.stringify({ app: 'stucky-notes', format: 1, exportedAt: 0, notes: [old] });
-		expect(parseBackup(text).notes[0]).toMatchObject({ editedAt: 70, hideCompleted: false });
+		expect(parseBackup(text).notes[0]).toMatchObject({
+			editedAt: 70,
+			hideCompleted: false,
+			title: '',
+			wakeAt: null,
+			position: -70
+		});
+	});
+
+	it('reads a 1.1 backup, which has no title, wake time or position', () => {
+		const { title, wakeAt, position, ...old } = note({ editedAt: 40, updatedAt: 70 });
+		expect([title, wakeAt, position]).toEqual(['', null, 0]);
+		const text = JSON.stringify({ app: 'stucky-notes', format: 1, exportedAt: 0, notes: [old] });
+		expect(parseBackup(text).notes[0]).toMatchObject({ title: '', wakeAt: null, position: -40 });
 	});
 
 	it('refuses a file that isn’t a backup', () => {
@@ -137,13 +160,16 @@ describe('makeBackup and parseBackup', () => {
 				{ ...good, id: 'd', updatedAt: null },
 				{ ...good, id: 'e', editedAt: 'today' },
 				{ ...good, id: 'f', hideCompleted: 1 },
+				{ ...good, id: 'g', title: 5 },
+				{ ...good, id: 'h', wakeAt: 'soon' },
+				{ ...good, id: 'i', position: null },
 				// Ids that can't name a window (C-12).
 				{ ...good, id: '' },
 				{ ...good, id: 'has space.v2' },
 				'nonsense'
 			]
 		});
-		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 9 });
+		expect(parseBackup(text)).toEqual({ notes: [good], skipped: 12 });
 	});
 });
 

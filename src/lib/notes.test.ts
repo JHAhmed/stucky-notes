@@ -60,7 +60,10 @@ describe('createNote', () => {
 			updatedAt: 1000,
 			editedAt: 1000,
 			deletedAt: null,
-			hideCompleted: true
+			hideCompleted: true,
+			title: '',
+			wakeAt: null,
+			position: -1000
 		});
 		expect(note.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 	});
@@ -95,6 +98,17 @@ describe('createNote', () => {
 		const a = await createNote(db);
 		const b = await createNote(db);
 		expect(a.id).not.toBe(b.id);
+	});
+
+	it('puts each new note at the top of your order', async () => {
+		const first = await createNote(db, {}, 1000);
+		const second = await createNote(db, {}, 2000);
+		expect(second.position).toBeLessThan(first.position);
+	});
+
+	it('takes a title, a wake time and a position', async () => {
+		const note = await createNote(db, { title: 'Groceries', wakeAt: 5000, position: 2.5 });
+		expect(note).toMatchObject({ title: 'Groceries', wakeAt: 5000, position: 2.5 });
 	});
 });
 
@@ -141,6 +155,19 @@ describe('updateNote', () => {
 		expect(await getNote(db, note.id)).toMatchObject({ editedAt: 2000, updatedAt: 2000 });
 		await updateNote(db, note.id, { kind: 'checklist' }, 3000);
 		expect((await getNote(db, note.id))?.editedAt).toBe(3000);
+		await updateNote(db, note.id, { title: 'Shopping' }, 4000);
+		expect((await getNote(db, note.id))?.editedAt).toBe(4000);
+	});
+
+	it('leaves editedAt alone for a new wake time or place in the list', async () => {
+		const note = await createNote(db, { content: 'milk' }, 1000);
+		await updateNote(db, note.id, { wakeAt: 9000, position: -0.5 }, 2000);
+		expect(await getNote(db, note.id)).toMatchObject({
+			wakeAt: 9000,
+			position: -0.5,
+			editedAt: 1000,
+			updatedAt: 2000
+		});
 	});
 
 	it('leaves editedAt alone for a drag, a hide, a recolour or the same words', async () => {
@@ -187,6 +214,26 @@ describe('migration 0002', () => {
 			edited_at: 5000,
 			hide_completed: 0
 		});
+	});
+});
+
+describe('migration 0003', () => {
+	it('gives notes from 1.1 no title, no wake time, and today’s order', () => {
+		const sqlite = new DatabaseSync(':memory:');
+		const files = readdirSync(migrations).sort();
+		for (const file of files.slice(0, 2)) {
+			sqlite.exec(readFileSync(new URL(file, migrations), 'utf8'));
+		}
+		sqlite.exec(
+			"INSERT INTO notes (id, created_at, updated_at, edited_at) VALUES ('old', 1000, 9000, 2000), ('new', 1000, 3000, 3000)"
+		);
+		sqlite.exec(readFileSync(new URL(files[2], migrations), 'utf8'));
+		expect(
+			sqlite.prepare('SELECT id, title, wake_at, position FROM notes ORDER BY position').all()
+		).toEqual([
+			{ id: 'new', title: '', wake_at: null, position: -3000 },
+			{ id: 'old', title: '', wake_at: null, position: -2000 }
+		]);
 	});
 });
 
@@ -260,6 +307,9 @@ describe('restoreNotes', () => {
 			layer: 'top' as const,
 			visible: false,
 			hideCompleted: false,
+			title: 'Renamed',
+			wakeAt: 7000,
+			position: 4,
 			editedAt: 3000,
 			updatedAt: 3000
 		};
