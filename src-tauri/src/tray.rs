@@ -61,6 +61,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
       &PredefinedMenuItem::separator(app)?,
       &MenuItem::with_id(app, "show-all", "Show all notes", true, None::<&str>)?,
       &MenuItem::with_id(app, "hide-all", "Hide all notes", true, None::<&str>)?,
+      &MenuItem::with_id(app, "tidy", "Tidy notes", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
       &MenuItem::with_id(app, "quit", "Quit Stucky Notes", true, None::<&str>)?,
     ],
@@ -83,6 +84,10 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
     "settings" => app_windows::open_main(app, Some("settings")),
     "show-all" => {
       app_windows::run_chore(app, "show-all");
+    }
+    // The chore lines the shown notes up; each note moves itself (R-11).
+    "tidy" => {
+      app_windows::run_chore(app, "tidy");
     }
     // Each note window hides itself, saving as it goes.
     "hide-all" => {

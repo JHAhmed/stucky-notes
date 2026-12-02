@@ -293,6 +293,26 @@ export async function setPositions(
 	);
 }
 
+/**
+ * Tidy (R-11): each note's window position, saved as where it is and where
+ * it lives, all in one statement.
+ */
+export async function setPlaces(
+	db: Db,
+	places: Map<string, { x: number; y: number }>,
+	now = Date.now()
+): Promise<void> {
+	if (places.size === 0) return;
+	const moves = JSON.stringify([...places].map(([id, { x, y }]) => ({ id, x, y })));
+	await db.execute(
+		`UPDATE notes SET x = p.x, y = p.y, home_x = p.x, home_y = p.y, updated_at = $2
+		 FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.x') AS x,
+		              json_extract(value, '$.y') AS y FROM json_each($1)) AS p
+		 WHERE notes.id = p.id`,
+		[moves, now]
+	);
+}
+
 /** A note as its database row, times and Trash state included. */
 function toRow(note: Note): Record<string, unknown> {
 	const row: Record<string, unknown> = { id: note.id };
