@@ -289,6 +289,15 @@ textarea {
 	line-height: 1;
 	letter-spacing: 0;
 }
+/* A note's title in its 20px header (O-01). Fixed: the header doesn't grow
+   with Settings' text size. */
+@utility type-note-title {
+	font-family: var(--font-display);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: 0;
+}
 @utility type-note-body {
 	font-family: var(--font-display);
 	/* Settings' note text size: 12, 14 (the default) or 16px. */

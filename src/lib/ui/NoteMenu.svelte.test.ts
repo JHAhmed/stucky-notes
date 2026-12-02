@@ -36,6 +36,25 @@ describe('NoteMenu', () => {
 		await expect.poll(menuOpen).toBe(false);
 	});
 
+	it('offers to add a title to a note without one, and to rename one that has it', async () => {
+		const onedit = vi.fn();
+		const { rerender } = await render(NoteMenu, { title: { has: false, onedit } });
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await userEvent.click(page.getByRole('button', { name: 'Add title' }));
+		expect(onedit).toHaveBeenCalledOnce();
+		await expect.poll(menuOpen).toBe(false);
+		await rerender({ title: { has: true, onedit } });
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await expect.element(page.getByRole('button', { name: 'Rename' })).toBeVisible();
+	});
+
+	it('has no title item unless asked', async () => {
+		await render(NoteMenu, { ontrash: vi.fn() });
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await expect.element(page.getByRole('button', { name: 'Move to Trash' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Add title' })).not.toBeInTheDocument();
+	});
+
 	it('has no swatches without a colour', async () => {
 		await render(NoteMenu, { ontrash: vi.fn() });
 		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
