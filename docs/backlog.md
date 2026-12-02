@@ -6,7 +6,7 @@ Everything still open after 1.1.0, in one place. Gathered on 2026-11-30 from THO
 
 - **Phase 2** (64 rows): goes into the [Phase 2 roadmap](superpowers/plans/2026-12-01-phase-2-roadmap.md), which names each row by ID.
 - **Phase 3** (5 rows): sign-in, sync, pricing, tombstones and a web editor. Decided after the pass, on 2026-12-01.
-- **Roadmap** (11 rows): worth doing, not in Phase 2 or 3 yet. It stays here until a release takes it.
+- **Roadmap** (12 rows): worth doing, not in Phase 2 or 3 yet. It stays here until a release takes it.
 - **Discard** (4 rows): Q-22, R-05, T-01 and D-31 left this file. They're recorded in [audit/DECISIONS.md](../audit/DECISIONS.md) and [ideas.md](ideas.md#decided-against), so they aren't raised again.
 
 **Phase 2 changed shape in the pass.** Sign-in, sync, pricing and tombstones (P-03 to P-06) are Phase 3, not Phase 2, with a web editor (W-01). Phase 2 is the macOS and Linux ports plus the clean-up, checks and smaller features below. P-15 (locking down the webviews) still comes first, before any sign-in.
@@ -48,14 +48,14 @@ Not written down as Phase 2 anywhere, but they come with the ports or with sync.
 
 From [ideas.md](ideas.md) and the "Not in 1.1" list. No phase yet.
 
-| #    | Item                               | Notes                                                                                                                                                | Decision |
-| ---- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| R-01 | Collapse a note to a strip (Q-25)  | Double-click the header, as Zhorn, Notezilla and macOS Stickies do. Changes window height: Win+D check.                                              | Phase 2  |
-| R-02 | Selecting and editing across rows  | Also THOUGHTS' "multi-line edit". Needs one editable surface or an editor engine. Undo, which it needed first, shipped in 1.1.                       | Phase 2  |
-| R-03 | Text size from the keyboard (Q-21) | Ctrl+= / Ctrl+- / Ctrl+0. If it comes back, it changes the one app-wide setting.                                                                     | Phase 2  |
-| R-04 | Scheduled automatic backups (Q-15) | A timer and a rotation on top of `backup.ts`. Sync isn't a backup (it carries deletions too), and people who never sign in have only the local copy. | Phase 2  |
-| R-06 | Code signing (Q-28)                | Set aside; the owner raises it again. SignPath Foundation was the pick, Certum the fallback. Now also P-12.                                          | Roadmap  |
-| R-07 | Frosted blur on Windows            | Two spikes failed: a faint border, and solid whenever the note loses focus.                                                                          | Roadmap  |
+| #    | Item                               | Notes                                                                                                                                                                                                                  | Decision |
+| ---- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| R-01 | Collapse a note to a strip (Q-25)  | As Zhorn, Notezilla and macOS Stickies do. Changes window height: Win+D check. Taken out of 1.2 (owner, 2026-12-02): it may not be needed. The header's double-click now opens the title, so it needs another gesture. | Roadmap  |
+| R-02 | Selecting and editing across rows  | Also THOUGHTS' "multi-line edit". Needs one editable surface or an editor engine. Undo, which it needed first, shipped in 1.1.                                                                                         | Phase 2  |
+| R-03 | Text size from the keyboard (Q-21) | Ctrl+= / Ctrl+- / Ctrl+0. If it comes back, it changes the one app-wide setting.                                                                                                                                       | Phase 2  |
+| R-04 | Scheduled automatic backups (Q-15) | A timer and a rotation on top of `backup.ts`. Sync isn't a backup (it carries deletions too), and people who never sign in have only the local copy.                                                                   | Phase 2  |
+| R-06 | Code signing (Q-28)                | Set aside; the owner raises it again. SignPath Foundation was the pick, Certum the fallback. Now also P-12.                                                                                                            | Roadmap  |
+| R-07 | Frosted blur on Windows            | Two spikes failed: a faint border, and solid whenever the note loses focus.                                                                                                                                            | Roadmap  |
 
 ## 4. Earmarked "1.2 and on"
 
