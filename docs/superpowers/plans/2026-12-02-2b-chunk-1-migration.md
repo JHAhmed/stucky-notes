@@ -267,7 +267,7 @@ it('reads a 1.1 backup, which has no title, wake time or position', () => {
   - The notes table has `title`, `wake_at` and `position`.
   - Every note has `title = ''`, `wake_at IS NULL` and `position = -edited_at`.
   - The dev notes open as before.
-- [ ] **A copy of your real database, if you're happy to make one.**
+- [x] **A copy of your real database, if you're happy to make one.** Skipped at the owner's call (2026-12-02); the tests and the dev database cover the migration.
   - Quit Stucky Notes from the tray, so nothing is left in its WAL.
   - Copy `notes.db` from `%APPDATA%\studio.wurks.stuckynotes\` to `D:\stucky-copy\`, outside the repo. My shell can't see the real file (memory: the shadow AppData).
   - I run 0003 on the copy with `node:sqlite` and check that the note count is the same and that ordering by `position` matches ordering by `edited_at DESC`.
