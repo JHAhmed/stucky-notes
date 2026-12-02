@@ -3,6 +3,7 @@
 // that record what the page asked for, and let a test fire window events.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Note } from '#lib/notes.ts';
 
@@ -23,6 +24,7 @@ const fake = vi.hoisted(() => {
 		noteChanged: null as ((id: string) => void) | null,
 		getNote: vi.fn(),
 		updateNote: vi.fn(),
+		createNote: vi.fn(),
 		invoke: vi.fn(),
 		setNoteLayer: vi.fn(),
 		window: {
@@ -34,6 +36,8 @@ const fake = vi.hoisted(() => {
 			setPosition: vi.fn(),
 			setSize: vi.fn(),
 			setFocus: vi.fn<() => void>(),
+			setTitle: vi.fn<(title: string) => void>(),
+			startDragging: vi.fn<() => void>(),
 			destroy: vi.fn<() => void>()
 		}
 	};
@@ -82,6 +86,8 @@ vi.mock('@tauri-apps/api/window', () => {
 				return ok();
 			},
 			setFocus: () => ok(w.setFocus()),
+			setTitle: (title: string) => ok(w.setTitle(title)),
+			startDragging: () => ok(w.startDragging()),
 			destroy: () => ok(w.destroy()),
 			onMoved: (h: never) => fake.on(fake.windowHandlers, 'moved', h),
 			onResized: (h: never) => fake.on(fake.windowHandlers, 'resized', h),
@@ -100,7 +106,7 @@ vi.mock('#lib/notes.ts', async (original) => ({
 	...(await original<typeof import('#lib/notes.ts')>()),
 	getNote: fake.getNote,
 	updateNote: fake.updateNote,
-	createNote: vi.fn(),
+	createNote: fake.createNote,
 	trashNote: vi.fn()
 }));
 vi.mock('#lib/sync.ts', () => ({
@@ -310,5 +316,36 @@ describe('note page: a restore', () => {
 		fake.window.setPosition.mockClear();
 		await restoreTo({ x: 500, y: 400, homeX: 500, homeY: 400 });
 		expect(fake.window.setPosition).not.toHaveBeenCalled();
+	});
+});
+
+// D-44: Narrator and window lists call a note by its name, not "Note".
+describe('note page: its window title', () => {
+	const titled = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+	it('names the window after the note’s title', async () => {
+		await open(savedNote({ title: 'Groceries' }));
+		await titled();
+		expect(fake.window.setTitle).toHaveBeenLastCalledWith('Groceries - Stucky Notes');
+	});
+
+	it('names an untitled note’s window after its first line', async () => {
+		await open(savedNote({ content: 'Milk\nEggs' }));
+		await titled();
+		expect(fake.window.setTitle).toHaveBeenLastCalledWith('Milk - Stucky Notes');
+	});
+});
+
+describe('note page: Duplicate', () => {
+	it('copies the title', async () => {
+		fake.createNote.mockResolvedValue(savedNote({ id: 'n2', title: 'Groceries' }));
+		await open(savedNote({ title: 'Groceries' }));
+		await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		await userEvent.click(page.getByRole('button', { name: 'Duplicate' }));
+		await settle();
+		expect(fake.createNote).toHaveBeenCalledWith(
+			{},
+			expect.objectContaining({ title: 'Groceries' })
+		);
 	});
 });

@@ -51,12 +51,13 @@ describe('NoteTitle', () => {
 		await expect.element(field()).not.toBeInTheDocument();
 	});
 
-	it('saves when you click away', async () => {
-		const { onrename } = setUp({ title: 'Groceries' });
+	it('saves when you click away, and leaves focus where you clicked', async () => {
+		const { onrename, ondone } = setUp({ title: 'Groceries' });
 		await userEvent.dblClick(page.getByText('Groceries'));
 		await userEvent.fill(field(), 'Shopping');
 		(field().element() as HTMLInputElement).blur();
 		await expect.poll(() => onrename.mock.calls).toEqual([['Shopping']]);
+		expect(ondone).not.toHaveBeenCalled();
 	});
 
 	it('cancels on Escape', async () => {

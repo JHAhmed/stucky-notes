@@ -7,7 +7,8 @@
 		editing?: boolean;
 		/** The new title, trimmed; '' removes it. Only called when it changed. */
 		onrename: (title: string) => void;
-		/** Saved or cancelled: the page puts focus back in the text. */
+		/** Enter or Escape: the page puts focus back in the text. Not after a
+		 *  click away, which already put focus where you clicked. */
 		ondone: () => void;
 		/** A note window: a single press drags the window. The title isn't part
 		 *  of Tauri's drag region, so it can tell a double press apart. */
@@ -36,7 +37,6 @@
 		const value = input.value.trim();
 		editing = false;
 		if (save && value !== title) onrename(value);
-		ondone();
 	}
 
 	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -45,6 +45,7 @@
 		event.preventDefault();
 		event.stopPropagation();
 		finish(event.currentTarget, event.key === 'Enter');
+		ondone();
 	}
 
 	function onmousedown(event: MouseEvent) {
