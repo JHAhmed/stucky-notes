@@ -5,7 +5,6 @@
 	import Popover from './Popover.svelte';
 	import Swatches from './Swatches.svelte';
 	import CopyIcon from '~icons/mage/copy';
-	import DashboardIcon from '~icons/mage/dashboard';
 	import DotsHorizontalIcon from '~icons/mage/dots-horizontal';
 	import EditIcon from '~icons/mage/edit';
 	import EyeIcon from '~icons/mage/eye';
@@ -24,11 +23,10 @@
 		/** Checklists only: whether ticked items are hidden, and the switch. */
 		completed?: { hidden: boolean; ontoggle: () => void };
 		onduplicate?: () => void;
-		ondashboard?: () => void;
 		ontrash?: () => void;
 	};
 
-	let { color, title, completed, onduplicate, ondashboard, ontrash }: Props = $props();
+	let { color, title, completed, onduplicate, ontrash }: Props = $props();
 
 	let panel: HTMLElement | undefined = $state();
 
@@ -81,9 +79,6 @@
 	{/if}
 	{#if onduplicate}
 		{@render item(CopyIcon, 'Duplicate', onduplicate)}
-	{/if}
-	{#if ondashboard}
-		{@render item(DashboardIcon, 'Show in Dashboard', ondashboard)}
 	{/if}
 	{#if ontrash}
 		{@render item(TrashIcon, 'Move to Trash', ontrash)}

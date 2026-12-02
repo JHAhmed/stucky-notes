@@ -408,15 +408,6 @@
 		await openNoteWindow(copy.id, true);
 	}
 
-	// The Dashboard, with this note open in its pane. Save first, so it
-	// shows what you just typed.
-	async function showInDashboard() {
-		if (!note) return;
-		saveContent.cancel();
-		await persist({ content: note.content });
-		await invoke('show_in_dashboard', { id: note.id });
-	}
-
 	// Escape in the text: to the header's first button. Escape there: back.
 	function toHeader() {
 		const selection = getSelection();
@@ -536,7 +527,6 @@ ${error.stack ?? ''}`
 								}
 							: undefined}
 						onduplicate={() => void duplicate()}
-						ondashboard={() => void showInDashboard()}
 						ontrash={() => void moveToTrash()} />
 					<NoteHeaderButton label="Hide note" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />

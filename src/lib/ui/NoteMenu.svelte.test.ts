@@ -64,7 +64,6 @@ describe('NoteMenu', () => {
 				color: { value: 'yellow', onpick: vi.fn() },
 				title: { has: false, onedit: vi.fn() },
 				onduplicate: vi.fn(),
-				ondashboard: vi.fn(),
 				ontrash: vi.fn()
 			});
 			await userEvent.click(page.getByRole('button', { name: 'More actions' }));

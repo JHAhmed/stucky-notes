@@ -209,23 +209,10 @@
 	}
 
 	// The tray's Settings item asks Rust for a view; Rust holds it until we take
-	// it. A note's "Show in Dashboard" asks for "note:<id>": Notes, with that
-	// note open in the pane.
+	// it.
 	async function takeView() {
 		const wanted = await invoke<string | null>('take_view');
 		if (wanted === 'notes' || wanted === 'trash' || wanted === 'settings') showView(wanted);
-		if (wanted?.startsWith('note:')) {
-			showView('notes');
-			show = 'all';
-			color = null;
-			query = '';
-			await load();
-			selectedId = wanted.slice('note:'.length);
-			await tick();
-			document
-				.querySelector('li > button[aria-pressed="true"]')
-				?.scrollIntoView({ block: 'nearest' });
-		}
 	}
 
 	async function changeSetting<K extends EditableSetting>(key: K, value: Settings[K]) {
