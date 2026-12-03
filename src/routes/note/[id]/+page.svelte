@@ -99,6 +99,16 @@
 	// Moves and resizes fire many events; save once the window settles.
 	const saveGeometry = debounce(saveRect, 400);
 
+	// The last rename's save. Hiding and Quit wait for it.
+	let renaming: Promise<void> = Promise.resolve();
+
+	// Before the window goes: a title still being typed (A-10) and a move made
+	// just before (A-11) are saved. Leaving the field saves the title.
+	async function finishUp() {
+		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+		await Promise.all([renaming, saveGeometry.flush()]);
+	}
+
 	// D-44: what Narrator and window lists call this window, once the title or
 	// the first line stops changing. Rust opens it as "Note".
 	const windowName = $derived(note ? windowTitle(note) : null);
@@ -141,6 +151,17 @@
 	async function moveTo(rect: Rect) {
 		await appWindow.setPosition(new PhysicalPosition(rect.x, rect.y));
 		await appWindow.setSize(new PhysicalSize(rect.width, rect.height));
+	}
+
+	async function isAt(rect: Rect): Promise<boolean> {
+		const position = await appWindow.outerPosition();
+		const size = await appWindow.innerSize();
+		return (
+			position.x === rect.x &&
+			position.y === rect.y &&
+			size.width === rect.width &&
+			size.height === rect.height
+		);
 	}
 
 	// A monitor came or went (Rust's watcher): go home, or get rescued.
@@ -226,7 +247,7 @@
 		// Quit and Restart to update: save now, before the app ends.
 		// Rust waits for every window's answer, up to 2 s (C-15).
 		await listen<number>('app:before-exit', ({ payload }) => {
-			void Promise.all([saveContent.flush(), saveGeometry.flush()]).finally(
+			void Promise.all([saveContent.flush(), finishUp()]).finally(
 				() => void invoke('exit_saved', { id: payload })
 			);
 		});
@@ -252,6 +273,8 @@
 			await appWindow.destroy();
 			return;
 		}
+		// You typed while it was being read: that wins, as it does before (A-09).
+		if (saveContent.pending()) return;
 		if (fresh.layer !== note?.layer) await setNoteLayer(fresh.layer);
 		const unchanged = note && fresh.content === note.content && fresh.kind === note.kind;
 		// Its home counts too: targetRect() sends a note home when it can.
@@ -265,7 +288,9 @@
 		// been saved yet wins, as typing does.
 		if (!placed && !saveGeometry.pending()) {
 			const rect = await targetRect();
-			if (rect) {
+			// In place already: no move would follow to clear movedByApp, and your
+			// next drag would count as the app's (A-12).
+			if (rect && !(await isAt(rect))) {
 				movedByApp = true;
 				await moveTo(rect);
 			}
@@ -353,7 +378,8 @@
 	async function rename(title: string) {
 		if (!note) return;
 		note.title = title;
-		await persist({ title });
+		renaming = persist({ title });
+		await renaming;
 	}
 
 	async function togglePin() {
@@ -371,6 +397,7 @@
 	// so it stops using memory. Unsaved text goes in the same write.
 	async function hide() {
 		if (!note) return;
+		await finishUp();
 		saveContent.cancel();
 		await persist({ visible: false, content: note.content });
 		await appWindow.destroy();
@@ -380,6 +407,7 @@
 	// it back.
 	async function hideUntil(at: number) {
 		if (!note) return;
+		await finishUp();
 		saveContent.cancel();
 		await persist({ visible: false, wakeAt: at, content: note.content });
 		await scheduleWake(at);
@@ -388,6 +416,7 @@
 
 	async function moveToTrash() {
 		if (!note) return;
+		await finishUp();
 		saveContent.cancel();
 		await updateNote(db, params.id, { content: note.content });
 		await trashNote(db, params.id);
