@@ -108,6 +108,14 @@ impl ShowDesktop {
     layers.desktop_notes.iter().cloned().collect()
   }
 
+  #[cfg(windows)]
+  pub fn is_on_desktop(&self, label: &str) -> bool {
+    self
+      .layers
+      .lock()
+      .is_ok_and(|layers| layers.desktop_notes.contains(label))
+  }
+
   /// The notes that sit on the desktop.
   #[cfg(windows)]
   fn desktop_notes(&self) -> Vec<String> {
@@ -327,6 +335,8 @@ mod tests {
     assert!(!state.record_layer("note-a", false));
     state.record_layer("note-b", false);
     state.record_layer("note-b", true);
+    assert!(state.is_on_desktop("note-a"));
+    assert!(!state.is_on_desktop("note-b"));
     assert_eq!(state.set_raised(true), vec!["note-a".to_owned()]);
     assert!(state.is_raised());
     // A note set to the desktop while it's raised hears that it should stay up.

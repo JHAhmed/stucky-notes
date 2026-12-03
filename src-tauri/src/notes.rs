@@ -222,6 +222,11 @@ pub fn set_note_raised(window: WebviewWindow, raised: bool) -> Result<(), String
   if window.state::<ShowDesktop>().is_raised() {
     return Ok(());
   }
+  // Its "Hide until…" just came: losing focus doesn't sink it yet (A-03).
+  #[cfg(windows)]
+  if !raised && crate::woken::is_held(&window) {
+    return Ok(());
+  }
   let result = if raised {
     // Clearing the bottom flag leaves the window where it is in the stack.
     // Setting and clearing "on top" lifts it above the other normal windows.
@@ -249,33 +254,8 @@ pub fn bring_back(window: WebviewWindow) -> Result<(), String> {
   }
   set_note_raised(window.clone(), true)?;
   #[cfg(windows)]
-  sink_on_next_click(window);
+  crate::woken::hold(window);
   Ok(())
-}
-
-/// Watches the foreground window. When it changes to anything but the note
-/// (you clicked somewhere), the note sinks to the desktop again. If it's the
-/// note itself, the page's own focus handling takes over from here.
-#[cfg(windows)]
-fn sink_on_next_click(window: WebviewWindow) {
-  // Window handles as numbers: HWND can't cross to another thread.
-  let id = |hwnd: windows::Win32::Foundation::HWND| hwnd.0 as isize;
-  let before = id(crate::win32::front());
-  std::thread::spawn(move || {
-    loop {
-      std::thread::sleep(std::time::Duration::from_millis(250));
-      // Gone: hidden or trashed meanwhile.
-      let Ok(note) = window.hwnd() else { return };
-      let now = id(crate::win32::front());
-      if now == before {
-        continue;
-      }
-      if now != id(note) {
-        let _ = set_note_raised(window, false);
-      }
-      return;
-    }
-  });
 }
 
 /// Which windows still owe an answer to Quit's "save now" (C-15).

@@ -19,6 +19,8 @@ mod updates;
 mod wake;
 #[cfg(windows)]
 mod win32;
+#[cfg(windows)]
+mod woken;
 
 // Schema versions, applied in order. The plugin records which versions a
 // database has had, so each runs once. include_str! copies the SQL file into
