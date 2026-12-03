@@ -13,6 +13,9 @@ const MAX_WAIT: Duration = Duration::from_secs(30);
 /// that one again this much later.
 const RETRY_MS: i64 = 2_000;
 
+/// And this much later after a wake chore that failed.
+const FAILED_RETRY_MS: i64 = 60_000;
+
 #[derive(Default)]
 pub struct Wakes {
   times: Mutex<Vec<i64>>,
@@ -53,6 +56,12 @@ pub fn schedule_wake(wakes: State<Wakes>, at: i64) {
   wakes.changed.notify_one();
 }
 
+/// The wake chore failed, and its time is gone from the list: look again soon,
+/// or the note stays hidden (A-06).
+pub fn retry(app: &AppHandle) {
+  schedule_wake(app.state::<Wakes>(), now() + FAILED_RETRY_MS);
+}
+
 /// The timer: sleeps until the earliest time, then runs the wake chore.
 pub fn watch(app: &AppHandle) {
   app.manage(Wakes::default());
@@ -63,7 +72,7 @@ pub fn watch(app: &AppHandle) {
       return;
     };
     loop {
-      if due(&mut times, now()) && !crate::app_windows::run_chore(&app, "wake") {
+      if due(&mut times, now()) && !crate::chores::run(&app, "wake") {
         times.push(now() + RETRY_MS);
       }
       let wait = wait_for(&times, now());

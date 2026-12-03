@@ -196,12 +196,12 @@ fn announce(app: &AppHandle, tries: &Tries) {
   }
 }
 
-/// Runs the backup chore if one is due. It answers with save_daily_backup or
-/// daily_backup_failed. If it never answers, the next try is an hour later.
+/// Runs the backup chore if one is due. It answers with save_daily_backup, or
+/// chore_failed is called. Either way a failed try waits an hour for the next.
 fn back_up_if_due(app: &AppHandle, tries: &mut Tries) {
   let now = now();
   if saved(app).is_some_and(|saved| due(&saved, tries.tried, now))
-    && crate::app_windows::run_chore(app, "backup")
+    && crate::chores::run(app, "backup")
   {
     tries.tried = Some(now);
   }
@@ -307,14 +307,16 @@ pub async fn save_daily_backup(
   Ok(())
 }
 
-/// The chore couldn't read the notes, or hand them over.
-#[tauri::command]
-pub async fn daily_backup_failed(app: AppHandle, message: String) {
-  log::warn!("The daily backup failed: {message}");
+/// The backup chore failed or never finished (chores.rs, which logs why).
+/// Says so, unless today's backup was written anyway (a slow network folder
+/// can outlast the chore's time limit) or backups are off by now.
+pub fn chore_failed(app: &AppHandle) {
   let daily = app.state::<Daily>();
   let mut tries = lock(&daily);
-  tries.problem = Some("Stucky Notes couldn't read your notes.".to_owned());
-  announce(&app, &tries);
+  if saved(app).is_some_and(|saved| due(&saved, None, now())) {
+    tries.problem = Some("The backup didn't finish.".to_owned());
+    announce(app, &tries);
+  }
 }
 
 #[cfg(test)]
