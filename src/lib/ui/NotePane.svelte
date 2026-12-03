@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isTextField } from '../browser-keys';
 	import { describeTime } from '../dashboard';
 	import RowEditor from '../editor/RowEditor.svelte';
 	import type { Caret, EditorHandle } from '../editor/handle';
@@ -66,6 +67,8 @@
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || !event.ctrlKey || event.altKey || readonly) return;
 		if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
+		// The title's field, or "Hide until…"'s: they undo their own typing (A-08).
+		if (isTextField(event.target)) return;
 		const redo = event.code === 'KeyY' || event.shiftKey;
 		if (redo ? editor?.redo() : editor?.undo()) event.preventDefault();
 	}

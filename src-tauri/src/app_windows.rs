@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+  AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 #[cfg(windows)]
-use tauri::{Theme, WindowEvent, window::Color};
+use tauri::{Theme, window::Color};
 
 /// The view the Dashboard should show next ("settings" from the tray), until
 /// the page takes it with take_view.
@@ -56,6 +58,12 @@ pub fn open_main(app: &AppHandle, view: Option<&str>) {
         return;
       }
     };
+    let handle = app.clone();
+    window.on_window_event(move |event| {
+      if let WindowEvent::Destroyed = event {
+        crate::hotkey::resume(&handle);
+      }
+    });
     present(&window);
   });
 }
@@ -157,26 +165,4 @@ fn tint(window: &WebviewWindow) {
   if let Err(error) = window.set_background_color(Some(canvas)) {
     log::warn!("Couldn't set the window background: {error}");
   }
-}
-
-/// Runs a chore: a hidden window at chore/{name} that does its database work
-/// in JS (Rust never touches the database), then destroys itself. False if
-/// that chore is already running, so this one didn't start.
-pub fn run_chore(app: &AppHandle, name: &'static str) -> bool {
-  let label = format!("chore-{name}");
-  if app.get_webview_window(&label).is_some() {
-    return false;
-  }
-  let app = app.clone();
-  tauri::async_runtime::spawn(async move {
-    let url = WebviewUrl::App(format!("chore/{name}").into());
-    let built = WebviewWindowBuilder::new(&app, label, url)
-      .visible(false)
-      .skip_taskbar(true)
-      .build();
-    if let Err(error) = built {
-      log::warn!("Couldn't run the {name} chore: {error}");
-    }
-  });
-  true
 }

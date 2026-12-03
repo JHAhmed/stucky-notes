@@ -406,3 +406,33 @@ describe('note page: its header', () => {
 		await expect.element(page.getByRole('textbox', { name: 'Title' })).not.toBeInTheDocument();
 	});
 });
+
+// A-08: Ctrl+Z in the title's field undid the note's text. The field undoes
+// its own typing, and only that.
+describe('note page: Ctrl+Z in the title', () => {
+	const row = () => document.querySelector<HTMLElement>('[data-row-id]')!;
+	const field = () => page.getByRole('textbox', { name: 'Title' });
+
+	async function typeThenRename() {
+		await open(savedNote({ title: 'Shop' }));
+		await userEvent.click(row());
+		await userEvent.keyboard('{End} and eggs');
+		expect(row().textContent).toBe('Milk and eggs');
+		await userEvent.dblClick(page.getByText('Shop', { exact: true }));
+	}
+
+	it('undoes the title’s typing, not the note’s', async () => {
+		await typeThenRename();
+		await userEvent.keyboard('Shopp');
+		await userEvent.keyboard('{Control>}z{/Control}');
+		expect(row().textContent).toBe('Milk and eggs');
+		await expect.element(field()).not.toHaveValue('Shopp');
+	});
+
+	it('leaves the note alone when the title has nothing to undo', async () => {
+		await typeThenRename();
+		await userEvent.keyboard('{Control>}z{/Control}{Control>}z{/Control}');
+		expect(row().textContent).toBe('Milk and eggs');
+		await expect.element(field()).toHaveValue('Shop');
+	});
+});

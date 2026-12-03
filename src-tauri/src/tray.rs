@@ -4,7 +4,7 @@ use tauri::{
   tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{app_windows, hotkey, notes, updates};
+use crate::{app_windows, chores, hotkey, notes, updates};
 
 /// The icon in the notification area: left-click opens the main window,
 /// right-click shows the menu.
@@ -83,11 +83,11 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
     "dashboard" => app_windows::open_main(app, None),
     "settings" => app_windows::open_main(app, Some("settings")),
     "show-all" => {
-      app_windows::run_chore(app, "show-all");
+      chores::run(app, "show-all");
     }
     // The chore lines the shown notes up; each note moves itself (R-11).
     "tidy" => {
-      app_windows::run_chore(app, "tidy");
+      chores::run(app, "tidy");
     }
     // Each note window hides itself, saving as it goes.
     "hide-all" => {

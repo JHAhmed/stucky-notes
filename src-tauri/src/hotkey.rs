@@ -234,16 +234,33 @@ pub fn pause_hotkey(app: AppHandle) {
 
 /// Recording is over: the hotkey in use (perhaps a new one) works again.
 #[tauri::command]
-pub fn resume_hotkey(app: AppHandle, state: State<Hotkey>) -> Result<(), String> {
-  let status = state.0.lock().map_err(|e| e.to_string())?;
+pub fn resume_hotkey(app: AppHandle) {
+  resume(&app);
+}
+
+/// Also when the Dashboard closes, since closing it mid-recording gives its
+/// page no chance to ask (A-04). If another app took the keys meanwhile, the
+/// status says so, for Settings and the tray.
+pub fn resume(app: &AppHandle) {
+  let state = app.state::<Hotkey>();
+  let Ok(mut status) = state.0.lock() else {
+    return;
+  };
   // Cleared first: set_hotkey may have registered the new keys already.
   let _ = app.global_shortcut().unregister_all();
+  let result = register(app, &status.accelerator);
+  // Not again on every close while another app has them.
   if status.registered
-    && let Err(error) = register(&app, &status.accelerator)
+    && let Err(error) = &result
   {
     log::warn!("Couldn't resume {}: {error}", status.accelerator);
   }
-  Ok(())
+  let changed = status.registered != result.is_ok();
+  status.registered = result.is_ok();
+  drop(status);
+  if changed && let Err(error) = crate::tray::refresh(app) {
+    log::warn!("Couldn't update the tray menu: {error}");
+  }
 }
 
 #[cfg(test)]

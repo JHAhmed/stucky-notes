@@ -11,6 +11,7 @@
 		PhysicalSize,
 		primaryMonitor
 	} from '@tauri-apps/api/window';
+	import { isTextField } from '#lib/browser-keys.ts';
 	import { windowTitle } from '#lib/dashboard.ts';
 	import { db } from '#lib/db.ts';
 	import {
@@ -321,7 +322,7 @@
 
 	// The note's own keys, anywhere in it. Ctrl+Z here is for outside the text
 	// (the header, after a kind switch): the text handles its own and marks the
-	// event, so it isn't done twice.
+	// event, so it isn't done twice. So does the title's field (A-08).
 	function onkeydown(event: KeyboardEvent) {
 		if (onTextSizeKey(event)) return;
 		if (!event.ctrlKey || event.altKey) return;
@@ -332,7 +333,11 @@
 		} else if (event.code === 'KeyP' && event.shiftKey) {
 			event.preventDefault();
 			void togglePin();
-		} else if ((event.code === 'KeyZ' || event.code === 'KeyY') && !event.defaultPrevented) {
+		} else if (
+			(event.code === 'KeyZ' || event.code === 'KeyY') &&
+			!event.defaultPrevented &&
+			!isTextField(event.target)
+		) {
 			event.preventDefault();
 			if (event.code === 'KeyY' || event.shiftKey) editor?.redo();
 			else editor?.undo();

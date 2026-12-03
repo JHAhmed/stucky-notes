@@ -3,6 +3,7 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod chores;
 mod daily;
 mod database;
 mod files;
@@ -18,6 +19,8 @@ mod updates;
 mod wake;
 #[cfg(windows)]
 mod win32;
+#[cfg(windows)]
+mod woken;
 
 // Schema versions, applied in order. The plugin records which versions a
 // database has had, so each runs once. include_str! copies the SQL file into
@@ -134,6 +137,7 @@ pub fn run() {
       app_windows::take_view,
       app_windows::show_welcome,
       app_windows::open_dashboard,
+      chores::finish_chore,
       files::export_markdown,
       files::save_backup,
       files::open_backup,
@@ -141,7 +145,6 @@ pub fn run() {
       daily::choose_daily_folder,
       daily::stop_daily_backups,
       daily::save_daily_backup,
-      daily::daily_backup_failed,
       updates::update_status,
       updates::check_for_updates,
       updates::install_update,
@@ -152,6 +155,7 @@ pub fn run() {
     .setup(move |app| {
       logs::start(app.handle())?;
       app.manage(app_windows::PendingView::default());
+      app.manage(chores::Chores::default());
       show_desktop::manage(app.handle());
       app.manage(notes::ExitSaves::default());
       app.manage(notes::Opening::default());
@@ -163,7 +167,7 @@ pub fn run() {
       // "Hide until…" times, handed over by the restore chore below (R-09).
       wake::watch(app.handle());
       // Reopen every visible note, and any that came due while the app was closed.
-      app_windows::run_chore(app.handle(), "restore");
+      chores::run(app.handle(), "restore");
       // The first launch: say hello, with a sample note.
       if !settings::welcomed(app.handle()) {
         app_windows::open_welcome(app.handle());
