@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+  AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 #[cfg(windows)]
-use tauri::{Theme, WindowEvent, window::Color};
+use tauri::{Theme, window::Color};
 
 /// The view the Dashboard should show next ("settings" from the tray), until
 /// the page takes it with take_view.
@@ -56,6 +58,12 @@ pub fn open_main(app: &AppHandle, view: Option<&str>) {
         return;
       }
     };
+    let handle = app.clone();
+    window.on_window_event(move |event| {
+      if let WindowEvent::Destroyed = event {
+        crate::hotkey::resume(&handle);
+      }
+    });
     present(&window);
   });
 }
