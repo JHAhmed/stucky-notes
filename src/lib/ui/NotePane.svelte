@@ -1,11 +1,16 @@
 <script lang="ts">
+	import { isTextField } from '../browser-keys';
+	import { describeTime } from '../dashboard';
 	import RowEditor from '../editor/RowEditor.svelte';
 	import type { Caret, EditorHandle } from '../editor/handle';
 	import { historyFor, type Snapshot } from '../editor/history';
 	import type { Note, NoteColor } from '../notes';
+	import Button from './Button.svelte';
 	import ColorPicker from './ColorPicker.svelte';
 	import NoteHeaderButton from './NoteHeaderButton.svelte';
 	import NoteMenu from './NoteMenu.svelte';
+	import NoteTitle from './NoteTitle.svelte';
+	import { onHeaderSpace } from './note-header';
 	import ArrowUpRightSquareIcon from '~icons/mage/arrow-up-right-square';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import MultiplyIcon from '~icons/mage/multiply';
@@ -21,11 +26,17 @@
 		onrestore: (snapshot: Snapshot) => void;
 		ontogglekind: () => void;
 		onpickcolor: (color: NoteColor) => void;
+		/** A new title, trimmed; '' removes it (O-01). */
+		onrename: (title: string) => void;
 		/** Hide or show a checklist's ticked items: the note's own setting. */
 		onhidecompleted: (hide: boolean) => void;
 		/** The note's window, forward (shown first if it was hidden). */
 		onfront: () => void;
+		/** "Hide until…" (R-09): hide the note until `at` (ms). */
+		onhideuntil: (at: number) => void;
 		onclose: () => void;
+		/** Read-only (the Trash): Restore, from the pane's own line. */
+		onuntrash?: () => void;
 	};
 
 	let {
@@ -36,11 +47,16 @@
 		onrestore,
 		ontogglekind,
 		onpickcolor,
+		onrename,
 		onhidecompleted,
 		onfront,
-		onclose
+		onhideuntil,
+		onclose,
+		onuntrash
 	}: Props = $props();
 	let editor: EditorHandle | undefined = $state();
+	// The title's text field is open (a double-click, or More actions).
+	let editingTitle = $state(false);
 
 	// For the page, to keep the caret when it remounts the editor.
 	export const caret = () => editor?.caret() ?? null;
@@ -51,6 +67,8 @@
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || !event.ctrlKey || event.altKey || readonly) return;
 		if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
+		// The title's field, or "Hide until…"'s: they undo their own typing (A-08).
+		if (isTextField(event.target)) return;
 		const redo = event.code === 'KeyY' || event.shiftKey;
 		if (redo ? editor?.redo() : editor?.undo()) event.preventDefault();
 	}
@@ -72,8 +90,15 @@
 	{onkeydown}
 	class="flex w-80 shrink-0 flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note selection-note"
 	style:--paper="var(--paper-{note.color})">
-	<header class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
-		<div class="flex gap-1">
+	<!-- A double-click on the header's free space opens the title, as on the
+	     note (O-01). -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<header
+		ondblclick={(event) => {
+			if (!readonly && onHeaderSpace(event)) editingTitle = true;
+		}}
+		class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
+		<div class="flex gap-1 justify-self-start">
 			{#if !readonly}
 				<NoteHeaderButton
 					label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
@@ -87,24 +112,52 @@
 				<ColorPicker value={note.color} onpick={onpickcolor} />
 			{/if}
 		</div>
-		<div class="flex gap-1">
+		<!-- The title, centred as on the note (O-01). In the Trash it shows but
+		     can't be renamed. -->
+		<div class="flex min-w-0 justify-center">
+			{#if readonly}
+				<span class="truncate type-note-title text-note-ink">{note.title}</span>
+			{:else}
+				<NoteTitle
+					title={note.title}
+					bind:editing={editingTitle}
+					{onrename}
+					ondone={() => editor?.placeCaret({ index: 0, offset: 0 })} />
+			{/if}
+		</div>
+		<div class="flex gap-1 justify-self-end">
 			{#if !readonly}
 				<NoteHeaderButton label="Bring to front" onclick={onfront}>
 					<ArrowUpRightSquareIcon class="size-3.5" />
 				</NoteHeaderButton>
-			{/if}
-			{#if !readonly && note.kind === 'checklist'}
 				<NoteMenu
-					completed={{
-						hidden: note.hideCompleted,
-						ontoggle: () => onhidecompleted(!note.hideCompleted)
-					}} />
+					title={{ has: note.title !== '', onedit: () => (editingTitle = true) }}
+					completed={note.kind === 'checklist'
+						? {
+								hidden: note.hideCompleted,
+								ontoggle: () => onhidecompleted(!note.hideCompleted)
+							}
+						: undefined}
+					{onhideuntil} />
 			{/if}
 			<NoteHeaderButton label="Close" onclick={onclose}>
 				<MultiplyIcon class="size-3.5" />
 			</NoteHeaderButton>
 		</div>
 	</header>
+	{#if readonly}
+		<!-- Why typing does nothing here, and the way out (D-42). -->
+		<div
+			class="flex shrink-0 items-center justify-between gap-3 border-b border-note-ink/10 px-3.5 py-2.5">
+			<div class="min-w-0 type-caption">
+				<p class="font-medium">In the Trash. Restore it to edit.</p>
+				{#if note.deletedAt !== null}
+					<p>{describeTime('Deleted', note.deletedAt)}</p>
+				{/if}
+			</div>
+			{#if onuntrash}<Button onclick={onuntrash}>Restore</Button>{/if}
+		</div>
+	{/if}
 	<!-- A press on the paper is the mouse-only way to reach a row the keyboard
 	     reaches with the arrows. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->

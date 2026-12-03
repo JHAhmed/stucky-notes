@@ -12,7 +12,7 @@
 	{#each keys as key, i (i)}
 		<kbd
 			aria-label={key in arrows ? key : undefined}
-			class="inline-grid h-5 min-w-5 place-items-center rounded-xs border border-b-2 border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom px-1 type-kbd text-ink-subtle shadow-raised">
+			class="inline-grid h-5 min-w-5 place-items-center rounded-xs border border-b-2 border-hairline-strong bg-linear-to-b from-raised-top to-raised-bottom px-1 type-kbd text-ink-muted shadow-raised">
 			{#if key === 'Up' || key === 'Down'}
 				{@const Arrow = arrows[key]}
 				<Arrow class="size-3" />

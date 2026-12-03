@@ -63,6 +63,15 @@ export function shortcutGroups(hotkey: string[]): ShortcutGroup[] {
 					detail: 'Esc again comes back',
 					combos: [['Esc']]
 				},
+				{
+					action: 'Bigger or smaller text',
+					detail: 'In every note. Works in the Dashboard too',
+					combos: [
+						['Ctrl', '+'],
+						['Ctrl', '-']
+					]
+				},
+				{ action: 'Medium text again', combos: [['Ctrl', '0']] },
 				{ action: 'Keep on top, or not', combos: [['Ctrl', 'Shift', 'P']] },
 				{ action: 'Hide the note', detail: 'Like ×', combos: [['Ctrl', 'W']] }
 			]

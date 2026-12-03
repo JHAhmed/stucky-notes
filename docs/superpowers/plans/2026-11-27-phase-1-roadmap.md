@@ -63,10 +63,20 @@ The order we build Stucky Notes Phase 1 in. Each chunk ends with something you c
   4. Chunk 6's docs once the update works: roadmap row 6, the updater-hosting and window-layers tickets, and DESIGN.md's layer line.
 - The old `v0.1.0` tag is still on GitHub. Its draft release was deleted.
 
-## Phase 1 is done (2026-11-29)
+## Phase 1 is done (2026-11-30)
+
+Phase 1 ends with 1.1, not 1.0:
+
+- **1.0.0** on 2026-11-29, after the pre-launch audit.
+- **1.0.1** on 2026-11-29. The installed 1.0.0 updated itself to it, which proved chunk 6 end to end.
+- **1.1.0** on 2026-11-30, from the [1.1 roadmap](2026-11-29-1.1-roadmap.md): undo across lines, hide completed, sorting and filtering the list, note shortcuts, robustness and contrast. The installed 1.0.1 updated itself to it.
+
+**Next is Phase 2:** [its roadmap](2026-12-01-phase-2-roadmap.md) (three releases: 1.2 is groundwork and note features, 1.3 macOS and Linux, 1.4 editing across rows). Sign-in and sync are Phase 3, in [Ideas](../../ideas.md).
+
+### At 1.0 (2026-11-29)
 
 - **v1.0.0 is released.** Before it, the pre-launch audit in [audit/](../../../audit/README.md) was worked through: all 30 items in its 1.0 ship list, plus the author's notes from trying the result. Two of its decisions changed the plan: Tailwind's spacing unit is 4px, so the app renders at DESIGN.md's sizes, and the default hotkey stays Ctrl+Alt+N for now.
-- **One step is left, and it needs the installed copy:** install 1.0.0, turn Start with Windows off and on in it (the startup entry still points at an old dev build), then cut 1.0.1 and check that 1.0.0 finds it, shows "update ready" and restarts into it. That proves chunk 6 end to end.
+- **Done in 1.0.1:** install 1.0.0, turn Start with Windows off and on in it (the startup entry still points at an old dev build), then cut 1.0.1 and check that 1.0.0 finds it, shows "update ready" and restarts into it. That proves chunk 6 end to end.
 - **What 1.0.1 should carry:**
   - **C-11 (done on `release-1.0.1`):** at first run, if Ctrl+Alt+N types a character with AltGr on any installed layout, the default becomes Ctrl+Alt+Shift+N, or Alt+Shift+N if that types one too, and it's saved. Settings warns when the chosen keys type a character.
   - **C-03, the Rust half (done on `release-1.0.1`):** the audit's `.focused(false)` doesn't work on tao 0.37, which drops the flag once the window exists, and `WS_EX_NOACTIVATE` doesn't stop `SW_SHOW` either (both tested). Instead, `set_note_layer` hands the front back to our own window that had it (the Dashboard) after a note's first show, unless the note asked for focus (`?new`, `?focus`). Run the Win+D checklist before tagging.

@@ -3,11 +3,5 @@
 	"identifier": "chores",
 	"description": "Permissions for hidden chore windows",
 	"windows": ["chore-*"],
-	"permissions": [
-		"core:default",
-		"sql:default",
-		"sql:allow-execute",
-		"store:default",
-		"core:window:allow-destroy"
-	]
+	"permissions": ["core:default", "sql:default", "sql:allow-execute", "store:default"]
 }

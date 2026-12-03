@@ -26,52 +26,65 @@ export function otherLayer(layer: NoteLayer): NoteLayer {
 	return layer === 'top' ? 'desktop' : 'top';
 }
 
-export type Debounced = (() => void) & { flush(): void; cancel(): void; pending(): boolean };
+export type Debounced = (() => void) & {
+	/** Runs a waiting call now. Resolves when every call is done, at once if there's none. */
+	flush(): Promise<void>;
+	/** Drops a waiting call. One already running carries on. */
+	cancel(): void;
+	/** A call is waiting, or still running: a save on its way isn't saved yet (A-09). */
+	pending(): boolean;
+};
 
-/** Wraps fn so it runs once, ms after the last call. flush() runs a waiting call now; cancel() drops it; pending() says whether one is waiting. */
-export function debounce(fn: () => void, ms: number): Debounced {
+/** Calls fn once the calls stop for ms. fn may return a promise (a save), which flush hands back. */
+export function debounce(fn: () => void | Promise<void>, ms: number): Debounced {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	const running = new Set<Promise<void>>();
 	const run = () => {
 		timer = undefined;
-		fn();
+		const result = fn();
+		if (!result) return;
+		const call: Promise<void> = result.finally(() => running.delete(call));
+		running.add(call);
 	};
 	const later = () => {
 		clearTimeout(timer);
 		timer = setTimeout(run, ms);
 	};
 	return Object.assign(later, {
-		flush() {
-			if (timer === undefined) return;
-			clearTimeout(timer);
-			run();
+		async flush() {
+			if (timer !== undefined) {
+				clearTimeout(timer);
+				run();
+			}
+			await Promise.all(running);
 		},
 		cancel() {
 			clearTimeout(timer);
 			timer = undefined;
 		},
 		pending() {
-			return timer !== undefined;
+			return timer !== undefined || running.size > 0;
 		}
 	});
 }
 
-// The Rust commands in src-tauri/src/notes.rs. invoke() calls a Rust command
-// by name; Tauri turns the argument object into the command's parameters.
-
-/** focus: bring the note forward (an explicit Open), not just show it. */
-export function openNoteWindow(id: string, focus = false): Promise<void> {
-	return invoke('open_note', { id, focus });
+/** With `wake`, the note's "Hide until…" came: it comes back in front (R-09). */
+export function openNoteWindow(id: string, focus = false, wake = false): Promise<void> {
+	return invoke('open_note', { id, focus, wake });
 }
 
 /**
  * Opens each note's window in turn. One that fails is logged and skipped, so
  * a single broken note can't keep the rest closed. Returns how many failed.
  */
-export async function openNoteWindows(ids: string[]): Promise<number> {
+export async function openNoteWindows(
+	ids: string[],
+	{ wake = false }: { wake?: boolean } = {}
+): Promise<number> {
 	let failed = 0;
 	for (const id of ids) {
 		try {
-			await openNoteWindow(id);
+			await openNoteWindow(id, false, wake);
 		} catch (error) {
 			failed += 1;
 			const message = `Couldn't open note ${id}: ${String(error)}`;
@@ -92,6 +105,19 @@ export function closeNoteWindow(id: string): Promise<void> {
  */
 export function setNoteLayer(layer: NoteLayer, focus = false): Promise<void> {
 	return invoke('set_note_layer', { layer, focus });
+}
+
+/** Tells Rust's timer a hidden note is due back at `at` (R-09). */
+export function scheduleWake(at: number): Promise<void> {
+	return invoke('schedule_wake', { at });
+}
+
+/**
+ * A woken desktop note: raised above your windows without focus, and sunk
+ * again once you click anywhere else (R-09).
+ */
+export function bringBack(): Promise<void> {
+	return invoke('bring_back');
 }
 
 /** A desktop note rises while focused and sinks when it loses focus. */

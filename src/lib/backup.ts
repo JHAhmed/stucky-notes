@@ -1,4 +1,4 @@
-import { firstLine } from './dashboard';
+import { noteName } from './dashboard';
 import { NOTE_COLORS, NOTE_KINDS, NOTE_LAYERS, type Note } from './notes';
 
 /** One Markdown file: its name without ".md", and its text. */
@@ -6,10 +6,11 @@ export type ExportFile = { name: string; content: string };
 
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
-// A name Windows accepts: no <>:"/\|?* or control characters, no trailing dots
-// or spaces, 60 characters at most.
+// The note's name (title, else first line), made one Windows accepts: no
+// <>:"/\|?* or control characters, no trailing dots or spaces, 60 characters
+// at most.
 function fileName(note: Note): string {
-	const name = firstLine(note)
+	const name = noteName(note)
 		// eslint-disable-next-line no-control-regex
 		.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '')
 		.replace(/\s+/g, ' ')
@@ -38,6 +39,12 @@ export function markdownFiles(notes: Note[]): ExportFile[] {
 
 /** A whole backup: every note, the Trash included, as one JSON file. */
 export type Backup = { app: 'stucky-notes'; format: 1; exportedAt: number; notes: Note[] };
+
+/** "2026-11-28", in your local time, for file names. */
+export function dayStamp(date: Date): string {
+	const two = (n: number) => String(n).padStart(2, '0');
+	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
 
 export function makeBackup(notes: Note[], now: number): string {
 	const backup: Backup = { app: 'stucky-notes', format: 1, exportedAt: now, notes };
@@ -73,9 +80,15 @@ function readNote(raw: unknown): Note | null {
 		isNumber(n.updatedAt) &&
 		// 1.1's fields; a 1.0 backup has neither.
 		(n.editedAt === undefined || isNumber(n.editedAt)) &&
-		(n.hideCompleted === undefined || typeof n.hideCompleted === 'boolean');
+		(n.hideCompleted === undefined || typeof n.hideCompleted === 'boolean') &&
+		// 1.2's fields; a 1.0 or 1.1 backup has none of them.
+		(n.title === undefined || typeof n.title === 'string') &&
+		(n.wakeAt === undefined || numberOrNull(n.wakeAt)) &&
+		(n.position === undefined || isNumber(n.position));
 	if (!valid) return null;
-	const note = n as Partial<Note> & Omit<Note, 'editedAt' | 'hideCompleted'>;
+	const note = n as Partial<Note> &
+		Omit<Note, 'editedAt' | 'hideCompleted' | 'title' | 'wakeAt' | 'position'>;
+	const editedAt = note.editedAt ?? note.updatedAt;
 	return {
 		id: note.id,
 		kind: note.kind,
@@ -92,27 +105,35 @@ function readNote(raw: unknown): Note | null {
 		homeY: note.homeY,
 		homeMonitor: note.homeMonitor,
 		hideCompleted: note.hideCompleted ?? false,
+		title: note.title ?? '',
+		wakeAt: note.wakeAt ?? null,
+		// Where the migration starts notes: in order of their last edit.
+		position: note.position ?? -editedAt,
 		createdAt: note.createdAt,
 		updatedAt: note.updatedAt,
-		editedAt: note.editedAt ?? note.updatedAt,
+		editedAt,
 		deletedAt: note.deletedAt
 	};
 }
 
-/** Throws "Not a Stucky Notes backup" or "Made by a newer version".
+const NOT_A_BACKUP = "That file isn't a Stucky Notes backup.";
+
+/** Throws a sentence you can act on when the file isn't a backup we can read.
  *  Broken notes are skipped and counted. */
 export function parseBackup(text: string): { notes: Note[]; skipped: number } {
 	let raw: unknown;
 	try {
 		raw = JSON.parse(text);
 	} catch {
-		throw new Error('Not a Stucky Notes backup');
+		throw new Error(NOT_A_BACKUP);
 	}
 	const file = (typeof raw === 'object' && raw !== null ? raw : {}) as Fields;
 	if (file.app !== 'stucky-notes' || !isNumber(file.format) || !Array.isArray(file.notes)) {
-		throw new Error('Not a Stucky Notes backup');
+		throw new Error(NOT_A_BACKUP);
 	}
-	if (file.format > 1) throw new Error('Made by a newer version');
+	if (file.format > 1) {
+		throw new Error('This backup is from a newer Stucky Notes. Update the app, then try again.');
+	}
 	const notes = file.notes.map(readNote).filter((note) => note !== null);
 	return { notes, skipped: file.notes.length - notes.length };
 }
@@ -144,4 +165,41 @@ export function mergeBackup(current: Note[], incoming: Note[]): Merge {
 		}
 	}
 	return merge;
+}
+
+const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
+
+/**
+ * A restore's result, without the parts that didn't happen (D-40):
+ * "Added 3 notes and updated 1. 1 note couldn't be read."
+ */
+export function restoreSummary(counts: {
+	added: number;
+	updated: number;
+	skipped: number;
+	unopened: number;
+}): string {
+	const { added, updated, skipped, unopened } = counts;
+	let text =
+		added > 0 && updated > 0
+			? `Added ${notes(added)} and updated ${updated}.`
+			: added > 0
+				? `Added ${notes(added)}.`
+				: `Updated ${notes(updated)}.`;
+	if (skipped > 0) text += ` ${notes(skipped)} couldn't be read.`;
+	if (unopened > 0) text += ` ${notes(unopened)} couldn't be opened.`;
+	return text;
+}
+
+/** The restore dialog's body: what will happen, before you confirm. */
+export function restorePreview(added: number, updated: number): string {
+	const copy = updated === 1 ? 'copy' : 'copies';
+	const update = `you already have will be updated to the backup's newer ${copy}`;
+	const parts =
+		added > 0 && updated > 0
+			? `${notes(added)} will be added, and ${updated} ${update}`
+			: added > 0
+				? `${notes(added)} will be added`
+				: `${notes(updated)} ${update}`;
+	return `${parts}. Nothing is deleted.`;
 }

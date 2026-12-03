@@ -1,12 +1,22 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { revealItemInDir } from '@tauri-apps/plugin-opener';
-	import { makeBackup, markdownFiles, mergeBackup, parseBackup, type Merge } from '../backup';
+	import {
+		dayStamp,
+		makeBackup,
+		markdownFiles,
+		mergeBackup,
+		parseBackup,
+		restorePreview,
+		restoreSummary
+	} from '../backup';
+	import { chooseDailyFolder, stopDailyBackups, type DailyStatus } from '../daily-backup';
 	import { db } from '../db';
 	import { openNoteWindows } from '../note-window';
-	import { listNotes, listTrash, upsertNote } from '../notes';
+	import { listEverything, listNotes, restoreNotes, type Note } from '../notes';
 	import { announceChange } from '../sync';
 	import Button from './Button.svelte';
+	import DailyBackupRow from './DailyBackupRow.svelte';
 	import Dialog from './Dialog.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingsRow from './SettingsRow.svelte';
@@ -15,28 +25,23 @@
 
 	// Other windows hear the restore's announcement; this one doesn't hear its
 	// own, so the page reloads its list through this.
-	let { onrestored }: { onrestored: () => void } = $props();
+	let { onrestored, daily }: { onrestored: () => void; daily: DailyStatus } = $props();
 
 	// What a button did last, shown under its row. A path gets a "Show" link.
 	type Outcome = { ok: true; text: string; path?: string } | { ok: false; text: string };
-	type Action = 'export' | 'backup' | 'restore';
+	type Action = 'export' | 'backup' | 'daily' | 'restore';
 
 	let outcomes: Partial<Record<Action, Outcome>> = $state({});
 	// One file dialog at a time.
 	let busy = $state(false);
-	// A restore waiting for the dialog's answer.
-	let pending: (Merge & { skipped: number }) | null = $state(null);
+	// A restore waiting for the dialog's answer: the backup's notes, and the
+	// counts the dialog shows. The merge is worked out again on confirm (C-27).
+	type Pending = { notes: Note[]; skipped: number; added: number; updated: number };
+	let pending: Pending | null = $state(null);
 
+	const ALREADY_HERE = 'Everything in this backup is already here.';
 	const plural = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
 	const two = (n: number) => String(n).padStart(2, '0');
-	// "2026-11-28", in your local time.
-	const day = (date: Date) =>
-		`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-
-	async function allNotes() {
-		const [notes, trash] = await Promise.all([listNotes(db), listTrash(db)]);
-		return [...notes, ...trash];
-	}
 
 	// Runs one button's work, and shows its error under the row if it fails.
 	async function run(action: Action, work: () => Promise<Outcome | null>) {
@@ -57,51 +62,56 @@
 		run('export', async () => {
 			const files = markdownFiles(await listNotes(db));
 			const now = new Date();
-			const stamp = `${day(now)} ${two(now.getHours())}${two(now.getMinutes())}`;
+			const stamp = `${dayStamp(now)} ${two(now.getHours())}${two(now.getMinutes())}`;
 			const folder = await invoke<string | null>('export_markdown', { files, stamp });
 			return folder ? { ok: true, text: `Exported ${plural(files.length)}`, path: folder } : null;
 		});
 
 	const backUp = () =>
 		run('backup', async () => {
-			const notes = await allNotes();
+			const notes = await listEverything(db);
 			const path = await invoke<string | null>('save_backup', {
 				contents: makeBackup(notes, Date.now()),
-				fileName: `stucky-notes-backup-${day(new Date())}.json`
+				fileName: `stucky-notes-backup-${dayStamp(new Date())}.json`
 			});
 			return path ? { ok: true, text: `Backed up ${plural(notes.length)}`, path } : null;
 		});
+
+	// Rust announces the new status, so success has nothing to say here.
+	function changeDaily(work: () => Promise<void>) {
+		delete outcomes.daily;
+		return run('daily', async () => {
+			await work();
+			return null;
+		});
+	}
 
 	const chooseBackup = () =>
 		run('restore', async () => {
 			const text = await invoke<string | null>('open_backup');
 			if (text === null) return null;
 			const { notes, skipped } = parseBackup(text);
-			const merge = mergeBackup(await allNotes(), notes);
-			if (merge.write.length === 0) {
-				return { ok: true, text: 'Everything in this backup is already here.' };
-			}
-			pending = { ...merge, skipped };
+			const { write, added, updated } = mergeBackup(await listEverything(db), notes);
+			if (write.length === 0) return { ok: true, text: ALREADY_HERE };
+			pending = { notes, skipped, added, updated };
 			return null;
 		});
 
-	const confirmBody = $derived.by(() => {
-		if (!pending) return '';
-		const { added, updated } = pending;
-		const parts = [
-			added > 0 && `${plural(added)} will be added`,
-			updated > 0 && `${added > 0 ? updated : plural(updated)} replaced by newer copies`
-		].filter(Boolean);
-		return `${parts.join(' and ')}. Nothing will be deleted.`;
-	});
+	const confirmBody = $derived.by(() =>
+		pending ? restorePreview(pending.added, pending.updated) : ''
+	);
 
 	function restore() {
-		const merge = pending;
+		const chosen = pending;
 		// Cleared first, so the dialog's close doesn't count as a cancel.
 		pending = null;
-		if (!merge) return;
+		if (!chosen) return;
 		void run('restore', async () => {
-			for (const note of merge.write) await upsertNote(db, note);
+			// Against the notes as they are now: you may have edited one while
+			// the dialog was open. restoreNotes checks again as it writes.
+			const merge = mergeBackup(await listEverything(db), chosen.notes);
+			if (merge.write.length === 0) return { ok: true, text: ALREADY_HERE };
+			await restoreNotes(db, merge.write);
 			// Every window reloads what it shows.
 			await announceChange('all');
 			onrestored();
@@ -109,11 +119,14 @@
 			const failed = await openNoteWindows(
 				merge.write.filter((note) => note.visible && note.deletedAt === null).map((note) => note.id)
 			);
-			const skipped = merge.skipped > 0 ? `, ${merge.skipped} skipped` : '';
-			const unopened = failed > 0 ? `. ${plural(failed)} couldn't be opened` : '';
 			return {
 				ok: true,
-				text: `Restored: ${merge.added} added, ${merge.updated} updated${skipped}${unopened}`
+				text: restoreSummary({
+					added: merge.added,
+					updated: merge.updated,
+					skipped: chosen.skipped,
+					unopened: failed
+				})
 			};
 		});
 	}
@@ -143,21 +156,27 @@
 	<SettingsRow
 		icon={FileDownloadIcon}
 		name="Export as Markdown"
-		description="Every note as a .md file, in a folder you pick">
+		description="Every note as a .md file, in a folder you pick. Notes in the Trash aren't included.">
 		{#snippet message()}{@render outcome('export')}{/snippet}
 		<Button disabled={busy} onclick={() => void exportMarkdown()}>Export…</Button>
 	</SettingsRow>
 	<SettingsRow
 		icon={FileDownloadIcon}
 		name="Back up"
-		description="Everything in one file you can restore from">
+		description="All your notes, including the Trash, in one file you can restore from">
 		{#snippet message()}{@render outcome('backup')}{/snippet}
 		<Button disabled={busy} onclick={() => void backUp()}>Back up…</Button>
 	</SettingsRow>
+	<DailyBackupRow
+		status={daily}
+		{busy}
+		error={outcomes.daily?.text}
+		onchoose={() => void changeDaily(chooseDailyFolder)}
+		onstop={() => void changeDaily(stopDailyBackups)} />
 	<SettingsRow
 		icon={FileUploadIcon}
 		name="Restore"
-		description="Adds notes from a backup; newer copies win">
+		description="Adds notes from a backup. If a note is in both, the newer copy is kept.">
 		{#snippet message()}{@render outcome('restore')}{/snippet}
 		<Button disabled={busy} onclick={() => void chooseBackup()}>Restore…</Button>
 	</SettingsRow>

@@ -11,10 +11,13 @@
 		PhysicalSize,
 		primaryMonitor
 	} from '@tauri-apps/api/window';
+	import { isTextField } from '#lib/browser-keys.ts';
+	import { windowTitle } from '#lib/dashboard.ts';
 	import { db } from '#lib/db.ts';
 	import {
 		createNote,
 		getNote,
+		layerAction,
 		trashNote,
 		updateNote,
 		type Note,
@@ -27,19 +30,24 @@
 		otherLayer,
 		savedPlacement,
 		setNoteLayer,
+		bringBack,
+		scheduleWake,
 		setNoteRaised,
 		toScreen
 	} from '#lib/note-window.ts';
-	import { newNoteRect, placeNote, type Rect } from '#lib/placement.ts';
+	import { newNoteRect, placeNote, usableSize, type Rect } from '#lib/placement.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import { loadSettings } from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { onTextSizeKey } from '#lib/text-size.ts';
 	import RowEditor from '#lib/editor/RowEditor.svelte';
 	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import type { EditorHandle } from '#lib/editor/handle.ts';
 	import NoteHeaderButton from '#lib/ui/NoteHeaderButton.svelte';
-	import ColorPicker from '#lib/ui/ColorPicker.svelte';
 	import NoteMenu from '#lib/ui/NoteMenu.svelte';
+	import NoteTitle from '#lib/ui/NoteTitle.svelte';
+	import { dragsWindow, onHeaderSpace } from '#lib/ui/note-header.ts';
+	import ResizeGrip from '#lib/ui/ResizeGrip.svelte';
 	import NoteTextIcon from '~icons/mage/note-text';
 	import ChecklistNoteIcon from '~icons/mage/checklist-note';
 	import PinIcon from '~icons/mage/pin';
@@ -58,9 +66,13 @@
 	const isNew = new URLSearchParams(location.search).has('new');
 	// "?focus": opened on purpose (the Dashboard's Open), so come forward.
 	const wantsFocus = isNew || new URLSearchParams(location.search).has('focus');
+	// Its "Hide until…" came (R-09): Rust's wake chore opened it.
+	const woken = new URLSearchParams(location.search).has('wake');
 	// Set when the app moves the window, so that move doesn't become its home.
 	let movedByApp = false;
 	let header: HTMLElement | undefined = $state();
+	// The title's text field is open (a double-click, or More actions).
+	let editingTitle = $state(false);
 	let editor: EditorHandle | undefined = $state();
 	// The last text/checklist switch, so switching straight back restores it.
 	let lastSwitch: KindSwitch | null = null;
@@ -81,14 +93,36 @@
 	}
 
 	const saveContent = debounce(() => {
-		if (note) void persist({ content: note.content });
+		if (note) return persist({ content: note.content });
 	}, 300);
 
 	// Moves and resizes fire many events; save once the window settles.
-	const saveGeometry = debounce(() => void saveRect(), 400);
+	const saveGeometry = debounce(saveRect, 400);
+
+	// The last rename's save. Hiding and Quit wait for it.
+	let renaming: Promise<void> = Promise.resolve();
+
+	// Before the window goes: a title still being typed (A-10) and a move made
+	// just before (A-11) are saved. Leaving the field saves the title.
+	async function finishUp() {
+		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+		await Promise.all([renaming, saveGeometry.flush()]);
+	}
+
+	// D-44: what Narrator and window lists call this window, once the title or
+	// the first line stops changing. Rust opens it as "Note".
+	const windowName = $derived(note ? windowTitle(note) : null);
+	const nameWindow = debounce(() => {
+		if (windowName) return appWindow.setTitle(windowName);
+	}, 300);
+	$effect(() => {
+		if (windowName) nameWindow();
+	});
 
 	async function saveRect() {
 		if (!note) return;
+		// Minimised, the window is 160×28 at (-32000, -32000): not a size to keep (C-29).
+		if (await appWindow.isMinimized()) return;
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
@@ -105,8 +139,9 @@
 	// Home if it's reachable, else where it was, else rescued onto a screen.
 	async function targetRect(): Promise<Rect | null> {
 		if (!note) return null;
-		const current = savedPlacement(note);
-		if (!current) return null;
+		const saved = savedPlacement(note);
+		if (!saved) return null;
+		const current = usableSize(saved, note.scale ?? 1);
 		const home =
 			note.homeX !== null && note.homeY !== null ? { x: note.homeX, y: note.homeY } : null;
 		const screens = (await availableMonitors()).map(toScreen);
@@ -116,6 +151,17 @@
 	async function moveTo(rect: Rect) {
 		await appWindow.setPosition(new PhysicalPosition(rect.x, rect.y));
 		await appWindow.setSize(new PhysicalSize(rect.width, rect.height));
+	}
+
+	async function isAt(rect: Rect): Promise<boolean> {
+		const position = await appWindow.outerPosition();
+		const size = await appWindow.innerSize();
+		return (
+			position.x === rect.x &&
+			position.y === rect.y &&
+			size.width === rect.width &&
+			size.height === rect.height
+		);
 	}
 
 	// A monitor came or went (Rust's watcher): go home, or get rescued.
@@ -162,6 +208,8 @@
 		const rect = await targetRect();
 		if (rect) await moveTo(rect);
 		await setNoteLayer(note.layer, wantsFocus);
+		// A note on top is in front already.
+		if (woken && note.layer === 'desktop') await bringBack();
 		// Rescued: remember where it is now (its home stays as it was).
 		const moved =
 			rect &&
@@ -179,7 +227,7 @@
 			focused = payload;
 			if (note?.layer === 'desktop') void setNoteRaised(payload);
 			// Never hold unsaved text while another window might edit this note.
-			if (!payload) saveContent.flush();
+			if (!payload) void saveContent.flush();
 		});
 		await onNoteChanged((id) => {
 			// 'all': a restore or Empty Trash touched many notes at once. Reload
@@ -197,9 +245,11 @@
 		await listen('notes:hide-all', () => void hide());
 		await listen('monitors:changed', () => void replace());
 		// Quit and Restart to update: save now, before the app ends.
-		await listen('app:before-exit', () => {
-			saveContent.flush();
-			saveGeometry.flush();
+		// Rust waits for every window's answer, up to 2 s (C-15).
+		await listen<number>('app:before-exit', ({ payload }) => {
+			void Promise.all([saveContent.flush(), finishUp()]).finally(
+				() => void invoke('exit_saved', { id: payload })
+			);
 		});
 
 		if (wantsFocus) await appWindow.setFocus();
@@ -223,9 +273,28 @@
 			await appWindow.destroy();
 			return;
 		}
+		// You typed while it was being read: that wins, as it does before (A-09).
+		if (saveContent.pending()) return;
 		if (fresh.layer !== note?.layer) await setNoteLayer(fresh.layer);
 		const unchanged = note && fresh.content === note.content && fresh.kind === note.kind;
+		// Its home counts too: targetRect() sends a note home when it can.
+		const placed =
+			!note ||
+			(['x', 'y', 'width', 'height', 'homeX', 'homeY'] as const).every(
+				(side) => fresh[side] === note?.[side]
+			);
 		note = fresh;
+		// A restore gave it another place (C-27). A move of yours that hasn't
+		// been saved yet wins, as typing does.
+		if (!placed && !saveGeometry.pending()) {
+			const rect = await targetRect();
+			// In place already: no move would follow to clear movedByApp, and your
+			// next drag would count as the app's (A-12).
+			if (rect && !(await isAt(rect))) {
+				movedByApp = true;
+				await moveTo(rect);
+			}
+		}
 		if (unchanged) return;
 		// Remounting the editor drops the caret; put it back where it was.
 		const at = editor?.caret() ?? null;
@@ -278,8 +347,9 @@
 
 	// The note's own keys, anywhere in it. Ctrl+Z here is for outside the text
 	// (the header, after a kind switch): the text handles its own and marks the
-	// event, so it isn't done twice.
+	// event, so it isn't done twice. So does the title's field (A-08).
 	function onkeydown(event: KeyboardEvent) {
+		if (onTextSizeKey(event)) return;
 		if (!event.ctrlKey || event.altKey) return;
 		if (event.code === 'KeyW' && !event.shiftKey) {
 			// Ctrl+W hides the note, like ×.
@@ -288,7 +358,11 @@
 		} else if (event.code === 'KeyP' && event.shiftKey) {
 			event.preventDefault();
 			void togglePin();
-		} else if ((event.code === 'KeyZ' || event.code === 'KeyY') && !event.defaultPrevented) {
+		} else if (
+			(event.code === 'KeyZ' || event.code === 'KeyY') &&
+			!event.defaultPrevented &&
+			!isTextField(event.target)
+		) {
 			event.preventDefault();
 			if (event.code === 'KeyY' || event.shiftKey) editor?.redo();
 			else editor?.undo();
@@ -299,6 +373,13 @@
 		if (!note) return;
 		note.color = color;
 		await persist({ color });
+	}
+
+	async function rename(title: string) {
+		if (!note) return;
+		note.title = title;
+		renaming = persist({ title });
+		await renaming;
 	}
 
 	async function togglePin() {
@@ -316,13 +397,26 @@
 	// so it stops using memory. Unsaved text goes in the same write.
 	async function hide() {
 		if (!note) return;
+		await finishUp();
 		saveContent.cancel();
 		await persist({ visible: false, content: note.content });
 		await appWindow.destroy();
 	}
 
+	// "Hide until…" (R-09): hidden as × hides it, and Rust told when to bring
+	// it back.
+	async function hideUntil(at: number) {
+		if (!note) return;
+		await finishUp();
+		saveContent.cancel();
+		await persist({ visible: false, wakeAt: at, content: note.content });
+		await scheduleWake(at);
+		await appWindow.destroy();
+	}
+
 	async function moveToTrash() {
 		if (!note) return;
+		await finishUp();
 		saveContent.cancel();
 		await updateNote(db, params.id, { content: note.content });
 		await trashNote(db, params.id);
@@ -340,7 +434,7 @@
 	// A copy a little below and to the right, in its own window, with focus.
 	async function duplicate() {
 		if (!note) return;
-		saveContent.flush();
+		await saveContent.flush();
 		const position = await appWindow.outerPosition();
 		const size = await appWindow.innerSize();
 		const scale = await appWindow.scaleFactor();
@@ -353,6 +447,7 @@
 			color: note.color,
 			layer: note.layer,
 			hideCompleted: note.hideCompleted,
+			title: note.title,
 			x,
 			y,
 			width: size.width,
@@ -363,15 +458,6 @@
 		});
 		await announceChange(copy.id);
 		await openNoteWindow(copy.id, true);
-	}
-
-	// The Dashboard, with this note open in its pane. Save first, so it
-	// shows what you just typed.
-	async function showInDashboard() {
-		if (!note) return;
-		saveContent.cancel();
-		await persist({ content: note.content });
-		await invoke('show_in_dashboard', { id: note.id });
 	}
 
 	// Escape in the text: to the header's first button. Escape there: back.
@@ -385,6 +471,11 @@
 		// An open popover takes its own Escape.
 		if (event.key !== 'Escape' || document.querySelector(':popover-open')) return;
 		event.preventDefault();
+		backToText();
+	}
+
+	// To where the caret was when you left the text, or the first row.
+	function backToText() {
 		const row = leftAt?.startContainer.parentElement?.closest<HTMLElement>('[data-row-id]');
 		if (leftAt && row?.isConnected) {
 			row.focus();
@@ -403,8 +494,22 @@
 		editor?.focusNear(event.clientX, event.clientY);
 	}
 
+	// A setup that throws (the database is locked, say) would leave a hidden
+	// webview behind: log why, and close the window (C-14).
+	async function failed(error: unknown) {
+		const reason =
+			error instanceof Error
+				? `${error.message}
+${error.stack ?? ''}`
+				: String(error);
+		await invoke('report_error', { message: `Note ${params.id} couldn't open: ${reason}` }).catch(
+			() => {}
+		);
+		await appWindow.destroy();
+	}
+
 	onMount(() => {
-		void setUp();
+		setUp().catch(failed);
 	});
 </script>
 
@@ -413,23 +518,27 @@
 <div class="group h-screen p-2">
 	{#if note}
 		<!-- Settings' note opacity fades the whole note; it turns solid while the
-		     pointer is over it or it has focus (!important beats the inline style). -->
+		     pointer is over it or it has focus (!important beats the inline style).
+		     Contrast themes drop the shadow, so the paper gets an edge (D-20). -->
 		<article
-			class="flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100!"
+			class="relative flex h-full flex-col overflow-hidden rounded-md bg-(--paper) text-note-ink shadow-note transition-opacity duration-150 selection-note group-hover:opacity-100! forced-colors:border forced-colors:border-[color:CanvasText]"
 			style:--paper="var(--paper-{note.color})"
 			style:opacity={focused ? undefined : 'var(--note-opacity, 1)'}>
-			<!-- "deep": a press anywhere in the header drags the window; the
-			     buttons inside still click. -->
-			<!-- Escape from a header button returns to the text. -->
+			<!-- A press anywhere in the header but its buttons drags the window
+			     once it moves; a double-click there opens the title (O-01).
+			     Escape from a header button returns to the text. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<header
 				bind:this={header}
+				{@attach dragsWindow(() => void appWindow.startDragging())}
 				onkeydown={onHeaderKeydown}
-				data-tauri-drag-region="deep"
-				class="flex h-5 shrink-0 items-center justify-between bg-note-header px-0.5">
+				ondblclick={(event) => {
+					if (onHeaderSpace(event)) editingTitle = true;
+				}}
+				class="grid h-5 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 bg-note-header px-0.5">
 				<!-- DESIGN.md: the buttons fade in while the pointer is over the note
 				     or the note has focus. The drag region always works. -->
-				<div class={['flex', fade]}>
+				<div class={['flex justify-self-start', fade]}>
 					<NoteHeaderButton
 						label={note.kind === 'text' ? 'Switch to checklist' : 'Switch to text'}
 						onclick={() => void toggleKind()}>
@@ -440,19 +549,29 @@
 						{/if}
 					</NoteHeaderButton>
 				</div>
-				<div class={['flex gap-1', fade]}>
-					<ColorPicker value={note.color} onpick={(color: NoteColor) => void pickColor(color)} />
-					<NoteHeaderButton
-						label="Keep on top"
-						aria-pressed={note.layer === 'top'}
-						onclick={() => void togglePin()}>
+				<!-- The title, centred between the button groups (O-01). The sides
+				     share the space evenly, so it's truly centred until it's too
+				     long, when it slides towards the narrower side and then cuts off. -->
+				<div class="flex min-w-0 justify-center">
+					<NoteTitle
+						title={note.title}
+						bind:editing={editingTitle}
+						onrename={(title: string) => void rename(title)}
+						ondone={backToText} />
+				</div>
+				<div class={['flex gap-1 justify-self-end', fade]}>
+					<!-- Says what a click does, like the Dashboard's layer button (D-34). -->
+					<NoteHeaderButton label={layerAction(note.layer)} onclick={() => void togglePin()}>
 						{#if note.layer === 'top'}
 							<PinFillIcon class="size-3.5" />
 						{:else}
 							<PinIcon class="size-3.5" />
 						{/if}
 					</NoteHeaderButton>
+					<!-- Colour lives in the menu; the header has no colour button. -->
 					<NoteMenu
+						color={{ value: note.color, onpick: (color: NoteColor) => void pickColor(color) }}
+						title={{ has: note.title !== '', onedit: () => (editingTitle = true) }}
 						completed={note.kind === 'checklist'
 							? {
 									hidden: note.hideCompleted,
@@ -460,9 +579,9 @@
 								}
 							: undefined}
 						onduplicate={() => void duplicate()}
-						ondashboard={() => void showInDashboard()}
+						onhideuntil={(at: number) => void hideUntil(at)}
 						ontrash={() => void moveToTrash()} />
-					<NoteHeaderButton label="Hide" onclick={() => void hide()}>
+					<NoteHeaderButton label="Hide note" onclick={() => void hide()}>
 						<MultiplyIcon class="size-3.5" />
 					</NoteHeaderButton>
 				</div>
@@ -486,6 +605,11 @@
 						onshowcompleted={() => void setHideCompleted(false)} />
 				{/key}
 			</div>
+			<!-- Above the text and the scrollbar's end, and it fades with the
+			     header buttons, so a note at rest stays clean (D-30). -->
+			<ResizeGrip
+				class={['absolute right-0 bottom-0 z-10', fade]}
+				onresize={() => void appWindow.startResizeDragging('SouthEast')} />
 		</article>
 	{/if}
 </div>

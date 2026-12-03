@@ -4,7 +4,7 @@ use tauri::{
   tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{app_windows, hotkey, notes, updates};
+use crate::{app_windows, chores, hotkey, notes, updates};
 
 /// The icon in the notification area: left-click opens the main window,
 /// right-click shows the menu.
@@ -56,13 +56,14 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     app,
     &[
       &MenuItem::with_id(app, "new-note", new_note, true, None::<&str>)?,
-      &MenuItem::with_id(app, "dashboard", "Dashboard", true, None::<&str>)?,
+      &MenuItem::with_id(app, "dashboard", "Open Dashboard", true, None::<&str>)?,
       &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
       &MenuItem::with_id(app, "show-all", "Show all notes", true, None::<&str>)?,
       &MenuItem::with_id(app, "hide-all", "Hide all notes", true, None::<&str>)?,
+      &MenuItem::with_id(app, "tidy", "Tidy notes", true, None::<&str>)?,
       &PredefinedMenuItem::separator(app)?,
-      &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
+      &MenuItem::with_id(app, "quit", "Quit Stucky Notes", true, None::<&str>)?,
     ],
   )?;
   if let Some(version) = updates::ready_version(app) {
@@ -81,7 +82,13 @@ fn on_pick(app: &AppHandle, event: MenuEvent) {
     "new-note" => notes::new_note(app),
     "dashboard" => app_windows::open_main(app, None),
     "settings" => app_windows::open_main(app, Some("settings")),
-    "show-all" => app_windows::run_chore(app, "show-all"),
+    "show-all" => {
+      chores::run(app, "show-all");
+    }
+    // The chore lines the shown notes up; each note moves itself (R-11).
+    "tidy" => {
+      chores::run(app, "tidy");
+    }
     // Each note window hides itself, saving as it goes.
     "hide-all" => {
       if let Err(error) = app.emit("notes:hide-all", ()) {

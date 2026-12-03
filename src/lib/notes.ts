@@ -14,6 +14,11 @@ export const NOTE_COLORS: readonly NoteColor[] = [
 ];
 export const NOTE_LAYERS: readonly NoteLayer[] = ['desktop', 'top'];
 
+/** The layer button's name: what a click does, not where the note is (D-34). */
+export function layerAction(layer: NoteLayer): string {
+	return layer === 'top' ? 'Put on the desktop' : 'Keep on top';
+}
+
 export type Note = {
 	id: string;
 	kind: NoteKind;
@@ -34,6 +39,12 @@ export type Note = {
 	homeMonitor: string | null;
 	/** A checklist hides its ticked items. New notes start with it on. */
 	hideCompleted: boolean;
+	/** A short title for the header. Empty means none. */
+	title: string;
+	/** When a note hidden with "Hide until…" comes back. Null while it isn't waiting. */
+	wakeAt: number | null;
+	/** Its place in the Dashboard's "Your order": smaller comes first. New notes take -now. */
+	position: number;
 	createdAt: number;
 	/** Any change at all, a drag or a hide included. */
 	updatedAt: number;
@@ -73,6 +84,9 @@ type NoteRow = {
 	home_y: number | null;
 	home_monitor: string | null;
 	hide_completed: number;
+	title: string;
+	wake_at: number | null;
+	position: number;
 	created_at: number;
 	updated_at: number;
 	edited_at: number;
@@ -94,7 +108,10 @@ const COLUMNS = {
 	homeX: 'home_x',
 	homeY: 'home_y',
 	homeMonitor: 'home_monitor',
-	hideCompleted: 'hide_completed'
+	hideCompleted: 'hide_completed',
+	title: 'title',
+	wakeAt: 'wake_at',
+	position: 'position'
 } as const satisfies Record<keyof NoteChanges, string>;
 
 type Field = keyof typeof COLUMNS;
@@ -116,6 +133,9 @@ function fromRow(row: NoteRow): Note {
 		homeY: row.home_y,
 		homeMonitor: row.home_monitor,
 		hideCompleted: row.hide_completed === 1,
+		title: row.title,
+		wakeAt: row.wake_at,
+		position: row.position,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 		editedAt: row.edited_at,
@@ -126,7 +146,7 @@ function fromRow(row: NoteRow): Note {
 /** The known fields that have a value, ready to bind. SQLite has no booleans, so true/false become 1/0. */
 function changedFields(changes: NoteChanges): [Field, unknown][] {
 	return Object.entries(changes)
-		.filter(([key, value]) => key in COLUMNS && value !== undefined)
+		.filter(([key, value]) => Object.hasOwn(COLUMNS, key) && value !== undefined)
 		.map(([key, value]) => [key as Field, typeof value === 'boolean' ? Number(value) : value]);
 }
 
@@ -142,8 +162,9 @@ export async function createNote(
 	// Rust picks the id when it opens a new note's window (Ctrl+Alt+N).
 	id: string = crypto.randomUUID()
 ): Promise<Note> {
-	// New notes hide their ticked items; notes from before 1.1 don't.
-	const fields = changedFields({ hideCompleted: true, ...init });
+	// New notes hide their ticked items (notes from before 1.1 don't) and go
+	// to the top of your order.
+	const fields = changedFields({ hideCompleted: true, position: -now, ...init });
 	const columns = [
 		'id',
 		'created_at',
@@ -167,6 +188,8 @@ export async function updateNote(
 	changes: NoteChanges,
 	now = Date.now()
 ): Promise<void> {
+	// Showing a note, by any route, cancels its "Hide until…" (R-09).
+	if (changes.visible === true && !('wakeAt' in changes)) changes = { ...changes, wakeAt: null };
 	const fields = changedFields(changes);
 	if (fields.length === 0) return;
 	// $1 is the id and $2 the time, so the changed fields start at $3.
@@ -186,8 +209,8 @@ export async function updateNote(
 	]);
 }
 
-// The fields that count as editing a note.
-const EDITS: readonly Field[] = ['content', 'kind'];
+// The fields that count as editing a note: its words, its kind and its title.
+const EDITS: readonly Field[] = ['content', 'kind', 'title'];
 
 export async function listNotes(db: Db): Promise<Note[]> {
 	const rows = await db.select<NoteRow[]>(
@@ -203,9 +226,16 @@ export async function listTrash(db: Db): Promise<Note[]> {
 	return rows.map(fromRow);
 }
 
+/** What a backup holds: every note, and the Trash. */
+export async function listEverything(db: Db): Promise<Note[]> {
+	const [notes, trash] = await Promise.all([listNotes(db), listTrash(db)]);
+	return [...notes, ...trash];
+}
+
 export async function trashNote(db: Db, id: string, now = Date.now()): Promise<void> {
 	await db.execute(
-		'UPDATE notes SET deleted_at = $2, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL',
+		// A note restored from the Trash comes back hidden, not later on its own.
+		'UPDATE notes SET deleted_at = $2, wake_at = NULL, updated_at = $2 WHERE id = $1 AND deleted_at IS NULL',
 		[id, now]
 	);
 }
@@ -220,9 +250,23 @@ export async function restoreNote(db: Db, id: string, now = Date.now()): Promise
 /** "Show all notes" in the tray: every hidden note outside the Trash becomes visible. */
 export async function showAllNotes(db: Db, now = Date.now()): Promise<void> {
 	await db.execute(
-		'UPDATE notes SET visible = 1, updated_at = $1 WHERE visible = 0 AND deleted_at IS NULL',
+		'UPDATE notes SET visible = 1, wake_at = NULL, updated_at = $1 WHERE visible = 0 AND deleted_at IS NULL',
 		[now]
 	);
+}
+
+/**
+ * "Hide until…" (R-09): shows every hidden note whose time has come, outside
+ * the Trash, and returns their ids. One statement, so a note wakes once.
+ */
+export async function wakeDueNotes(db: Db, now = Date.now()): Promise<string[]> {
+	const rows = await db.select<{ id: string }[]>(
+		`UPDATE notes SET visible = 1, wake_at = NULL, updated_at = $1
+		 WHERE wake_at IS NOT NULL AND wake_at <= $1 AND visible = 0 AND deleted_at IS NULL
+		 RETURNING id`,
+		[now]
+	);
+	return rows.map((row) => row.id);
 }
 
 /** Only notes already in the Trash can be deleted for good. */
@@ -234,9 +278,49 @@ export async function emptyTrash(db: Db): Promise<void> {
 	await db.execute('DELETE FROM notes WHERE deleted_at IS NOT NULL');
 }
 
-/** Restore: writes the note exactly as given, times and Trash state included,
- *  adding it or replacing the one with the same id. */
-export async function upsertNote(db: Db, note: Note): Promise<void> {
+/**
+ * Your order (L-02): each given note's new position. Like `restoreNotes`, one
+ * statement with every note in one JSON parameter, so a renumber is all or
+ * nothing. A move isn't an edit: `updated_at` moves, `edited_at` doesn't.
+ */
+export async function setPositions(
+	db: Db,
+	positions: Map<string, number>,
+	now = Date.now()
+): Promise<void> {
+	if (positions.size === 0) return;
+	const moves = JSON.stringify([...positions].map(([id, position]) => ({ id, position })));
+	await db.execute(
+		`UPDATE notes SET updated_at = $2,
+		   position = (SELECT json_extract(value, '$.position') FROM json_each($1)
+		               WHERE json_extract(value, '$.id') = notes.id)
+		 WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each($1))`,
+		[moves, now]
+	);
+}
+
+/**
+ * Tidy (R-11): each note's window position, saved as where it is and where
+ * it lives, all in one statement.
+ */
+export async function setPlaces(
+	db: Db,
+	places: Map<string, { x: number; y: number }>,
+	now = Date.now()
+): Promise<void> {
+	if (places.size === 0) return;
+	const moves = JSON.stringify([...places].map(([id, { x, y }]) => ({ id, x, y })));
+	await db.execute(
+		`UPDATE notes SET x = p.x, y = p.y, home_x = p.x, home_y = p.y, updated_at = $2
+		 FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.x') AS x,
+		              json_extract(value, '$.y') AS y FROM json_each($1)) AS p
+		 WHERE notes.id = p.id`,
+		[moves, now]
+	);
+}
+
+/** A note as its database row, times and Trash state included. */
+function toRow(note: Note): Record<string, unknown> {
 	const row: Record<string, unknown> = { id: note.id };
 	for (const column of Object.values(COLUMNS)) row[column] = null;
 	for (const [key, value] of changedFields(note)) row[COLUMNS[key]] = value;
@@ -244,12 +328,32 @@ export async function upsertNote(db: Db, note: Note): Promise<void> {
 	row.updated_at = note.updatedAt;
 	row.edited_at = note.editedAt;
 	row.deleted_at = note.deletedAt;
-	const columns = Object.keys(row);
-	const placeholders = columns.map((_, i) => `$${i + 1}`);
+	return row;
+}
+
+/**
+ * Restore: writes each note exactly as given, adding it or replacing the copy
+ * here, but only where the given copy is newer (backup.ts's mergeBackup rule).
+ * The database checks that itself, so a note edited after the backup was
+ * chosen keeps its edit (C-27).
+ *
+ * One statement, with every note in one JSON parameter: SQLite runs it all or
+ * nothing. A transaction from the page wouldn't hold, since the SQL plugin
+ * runs each execute on any connection in its pool.
+ */
+export async function restoreNotes(db: Db, notes: Note[]): Promise<void> {
+	if (notes.length === 0) return;
+	const rows = notes.map(toRow);
+	const columns = Object.keys(rows[0]);
+	const values = columns.map((c) => `json_extract(value, '$.${c}')`);
 	const updates = columns.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`);
+	// "WHERE true" lets SQLite tell the upsert's ON from a join's.
 	await db.execute(
-		`INSERT INTO notes (${columns.join(', ')}) VALUES (${placeholders.join(', ')})
-		 ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}`,
-		Object.values(row)
+		`INSERT INTO notes (${columns.join(', ')})
+		 SELECT ${values.join(', ')} FROM json_each($1) WHERE true
+		 ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}
+		 WHERE excluded.edited_at > notes.edited_at
+		    OR (excluded.edited_at = notes.edited_at AND excluded.updated_at > notes.updated_at)`,
+		[JSON.stringify(rows)]
 	);
 }

@@ -3,6 +3,8 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod app_windows;
+mod chores;
+mod daily;
 mod database;
 mod files;
 mod hotkey;
@@ -11,10 +13,14 @@ mod monitors;
 mod notes;
 mod settings;
 mod show_desktop;
+mod snap;
 mod tray;
 mod updates;
+mod wake;
 #[cfg(windows)]
 mod win32;
+#[cfg(windows)]
+mod woken;
 
 // Schema versions, applied in order. The plugin records which versions a
 // database has had, so each runs once. include_str! copies the SQL file into
@@ -33,6 +39,12 @@ fn migrations() -> Vec<Migration> {
       sql: include_str!("../migrations/0002_edited_and_hide_completed.sql"),
       kind: MigrationKind::Up,
     },
+    Migration {
+      version: 3,
+      description: "title, wake_at and position",
+      sql: include_str!("../migrations/0003_title_wake_and_position.sql"),
+      kind: MigrationKind::Up,
+    },
   ]
 }
 
@@ -44,6 +56,30 @@ pub(crate) const DATABASE: &str = if tauri::is_dev() {
 } else {
   "sqlite:notes.db"
 };
+
+/// Start with Windows. The installed app keeps the plugin's default entry
+/// name; a dev run gets its own, so it never repoints the real one (C-17).
+fn autostart() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+  let builder = tauri_plugin_autostart::Builder::new();
+  if tauri::is_dev() {
+    builder.app_name("Stucky Notes (dev)").build()
+  } else {
+    builder.build()
+  }
+}
+
+/// Start with Windows saves the exe's path when you turn it on. If the app
+/// has moved since (a reinstall elsewhere), the entry still says "on" but
+/// points at nothing, so write the current path again (C-17).
+fn refresh_autostart(app: &tauri::AppHandle) {
+  use tauri_plugin_autostart::ManagerExt;
+  let autolaunch = app.autolaunch();
+  if autolaunch.is_enabled().unwrap_or(false)
+    && let Err(error) = autolaunch.enable()
+  {
+    log::warn!("Couldn't refresh Start with Windows: {error}");
+  }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -64,7 +100,7 @@ pub fn run() {
     // settings.json, shared by Rust and every window (src/lib/settings.ts).
     .plugin(tauri_plugin_store::Builder::new().build())
     // Start with Windows: Settings adds or removes the app in Windows' startup list.
-    .plugin(tauri_plugin_autostart::Builder::new().build())
+    .plugin(autostart())
     // Folder and file pickers for export and backup. Only Rust calls it.
     .plugin(tauri_plugin_dialog::init())
     .plugin(
@@ -89,34 +125,49 @@ pub fn run() {
       notes::open_note,
       notes::create_note,
       notes::close_note,
+      notes::exit_saved,
       notes::set_note_layer,
       notes::set_note_raised,
+      notes::bring_back,
       settings::set_theme,
       hotkey::hotkey_status,
       hotkey::set_hotkey,
+      hotkey::pause_hotkey,
+      hotkey::resume_hotkey,
       app_windows::take_view,
       app_windows::show_welcome,
       app_windows::open_dashboard,
-      app_windows::show_in_dashboard,
+      chores::finish_chore,
       files::export_markdown,
       files::save_backup,
       files::open_backup,
+      daily::daily_status,
+      daily::choose_daily_folder,
+      daily::stop_daily_backups,
+      daily::save_daily_backup,
       updates::update_status,
       updates::check_for_updates,
       updates::install_update,
       logs::report_error,
-      logs::open_log_folder
+      logs::open_log_folder,
+      wake::schedule_wake
     ])
     .setup(move |app| {
       logs::start(app.handle())?;
       app.manage(app_windows::PendingView::default());
-      app.manage(show_desktop::ShowDesktop::default());
+      app.manage(chores::Chores::default());
+      show_desktop::manage(app.handle());
+      app.manage(notes::ExitSaves::default());
+      app.manage(notes::Opening::default());
       hotkey::register_saved(app.handle());
+      refresh_autostart(app.handle());
       // Before any window opens, so none flashes the other theme.
       settings::apply_saved_theme(app.handle());
       tray::create(app.handle())?;
-      // Reopen every visible note.
-      app_windows::run_chore(app.handle(), "restore");
+      // "Hide until…" times, handed over by the restore chore below (R-09).
+      wake::watch(app.handle());
+      // Reopen every visible note, and any that came due while the app was closed.
+      chores::run(app.handle(), "restore");
       // The first launch: say hello, with a sample note.
       if !settings::welcomed(app.handle()) {
         app_windows::open_welcome(app.handle());
@@ -125,6 +176,8 @@ pub fn run() {
       hotkey::warn_if_taken(app.handle());
       // Keep notes.db itself current (src/database.rs).
       database::watch(app.handle());
+      // A backup each day, if you picked a folder for them (R-04).
+      daily::watch(app.handle());
       monitors::watch(app.handle().clone());
       // Desktop notes stay visible through Win+D.
       #[cfg(windows)]
@@ -144,4 +197,44 @@ pub fn run() {
         api.prevent_exit();
       }
     });
+}
+
+#[cfg(test)]
+mod tests {
+  use super::migrations;
+
+  // A migration file that isn't in migrations() would pass every other test
+  // (they apply the whole folder) and never run in the app. Keep the two in
+  // step: same files, same order, same SQL.
+  #[test]
+  fn every_migration_file_is_listed() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/migrations");
+    let mut files: Vec<_> = std::fs::read_dir(folder)
+      .unwrap()
+      .map(|entry| entry.unwrap().path())
+      .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
+      .collect();
+    files.sort();
+
+    let listed = migrations();
+    assert_eq!(
+      files.len(),
+      listed.len(),
+      "migrations() and {folder} differ"
+    );
+    for (n, (path, migration)) in files.iter().zip(&listed).enumerate() {
+      let name = path.file_name().unwrap().to_string_lossy();
+      assert_eq!(migration.version, n as i64 + 1, "{name} is out of order");
+      assert!(
+        name.starts_with(&format!("{:04}_", migration.version)),
+        "{name} doesn't match version {}",
+        migration.version
+      );
+      assert_eq!(
+        migration.sql,
+        std::fs::read_to_string(path).unwrap(),
+        "{name} isn't the SQL migrations() includes"
+      );
+    }
+  }
 }

@@ -49,6 +49,11 @@ export function isBrowserKey(event: Keys): boolean {
 	return event.altKey && !event.ctrlKey && !event.metaKey && ALT.has(event.code);
 }
 
+/** A place you type in, with its own Ctrl+Z. */
+export function isTextField(target: EventTarget | null): boolean {
+	return target instanceof HTMLElement && target.matches('input, textarea, [contenteditable]');
+}
+
 /** Right-click keeps its menu only where you type: Cut, Copy, Paste and spelling. */
 export function keepsContextMenu(target: EventTarget | null): boolean {
 	if (!(target instanceof Element)) return false;

@@ -12,6 +12,9 @@ const HEADER = 20;
 const NEW_WINDOW = 260 + 2 * MARGIN;
 // How much of the header must be on a screen for you to grab it.
 const GRAB_WIDTH = 48;
+// The smallest a note window can be (NOTE_MIN_SIZE in notes.rs, plus margins).
+const MIN_WIDTH = 200 + 2 * MARGIN;
+const MIN_HEIGHT = 160 + 2 * MARGIN;
 
 function overlap(a: Rect, b: Rect): Rect | null {
 	const x = Math.max(a.x, b.x);
@@ -61,20 +64,35 @@ function centreDistance(a: Rect, b: Rect): number {
 	return Math.hypot(dx, dy);
 }
 
-/** Moves a note fully onto the screen it overlaps most, or the nearest one if it overlaps none. */
-export function rescue(rect: Rect, screens: Screen[]): Rect {
-	if (screens.length === 0) return rect;
+/** The screen a rect overlaps most, or the nearest one if it overlaps none. */
+export function screenOf(rect: Rect, screens: Screen[]): Screen {
 	const area = (screen: Screen) => {
 		const shared = overlap(rect, screen.workArea);
 		return shared ? shared.width * shared.height : 0;
 	};
-	const target = screens.reduce((best, screen) => {
+	return screens.reduce((best, screen) => {
 		if (area(screen) !== area(best)) return area(screen) > area(best) ? screen : best;
 		return centreDistance(rect, screen.workArea) < centreDistance(rect, best.workArea)
 			? screen
 			: best;
 	});
-	return clampInto(rect, target.workArea);
+}
+
+/** Moves a note fully onto the screen it overlaps most, or the nearest one if it overlaps none. */
+export function rescue(rect: Rect, screens: Screen[]): Rect {
+	if (screens.length === 0) return rect;
+	return clampInto(rect, screenOf(rect, screens).workArea);
+}
+
+/**
+ * A saved size the note can be used at. A window minimised when its size was
+ * saved comes back as 160×28 (C-29), and setSize doesn't enforce the minimum,
+ * so a note smaller than that gets a new note's size instead.
+ */
+export function usableSize(rect: Rect, scale: number): Rect {
+	if (rect.width >= MIN_WIDTH * scale && rect.height >= MIN_HEIGHT * scale) return rect;
+	const size = Math.round(NEW_WINDOW * scale);
+	return { ...rect, width: size, height: size };
 }
 
 /** Where a note window should be: home if reachable, else where it is now if reachable, else rescued. */
@@ -121,4 +139,89 @@ export function besideRect(anchor: Rect, screen: Screen): Rect {
 	const right = anchor.x + anchor.width + gap;
 	const x = right + width <= area.x + area.width ? right : anchor.x - gap - width;
 	return clampInto({ x, y: anchor.y, width, height }, area);
+}
+
+// Tidy (R-11): the space between papers and from the screen's edge, and how
+// far each layer starts from the last when the columns run out. Logical px.
+const TIDY_GAP = 8;
+const TIDY_STEP = 24;
+
+/** A note's window rect, as saved. */
+export type Placed = { id: string; rect: Rect };
+type Place = { x: number; y: number };
+
+const centreX = (rect: Rect) => rect.x + rect.width / 2;
+
+/**
+ * The order Tidy keeps: columns as the notes sit now, rightmost first, each
+ * top to bottom. A note joins a column when its centre is within the
+ * column's first note's width.
+ */
+export function tidyOrder(notes: Placed[]): Placed[] {
+	const columns: Placed[][] = [];
+	for (const note of [...notes].sort((a, b) => centreX(b.rect) - centreX(a.rect))) {
+		const column = columns.at(-1);
+		const first = column?.[0].rect;
+		const within =
+			first !== undefined &&
+			centreX(note.rect) >= first.x &&
+			centreX(note.rect) <= first.x + first.width;
+		if (column && within) column.push(note);
+		else columns.push([note]);
+	}
+	return columns.flatMap((column) => column.sort((a, b) => a.rect.y - b.rect.y));
+}
+
+/**
+ * Tidy on one screen: papers right-aligned in columns from the top right,
+ * 8px apart, each column 8px left of the widest paper before it. When the
+ * columns reach the left edge, the rest start over 24px in. Returns each
+ * window's new position.
+ */
+export function tidyColumns(notes: Placed[], screen: Screen): Map<string, Place> {
+	const s = screen.scale;
+	const area = screen.workArea;
+	const gap = TIDY_GAP * s;
+	const margin = MARGIN * s;
+	const step = TIDY_STEP * s;
+	const bottom = area.y + area.height - gap;
+	// The layer's first column and top, and the column being filled.
+	let layerRight = area.x + area.width - gap;
+	let top = area.y + gap;
+	let right = layerRight;
+	let y = top;
+	let widest = 0;
+	const places = new Map<string, Place>();
+	for (const { id, rect } of tidyOrder(notes)) {
+		const width = rect.width - 2 * margin;
+		const height = rect.height - 2 * margin;
+		// Past the bottom: a new column to the left (unless this one's empty).
+		if (y > top && y + height > bottom) {
+			right -= widest + gap;
+			y = top;
+			widest = 0;
+			// Past the left edge too: start over at the top right, one step in.
+			if (right - width < area.x + gap) {
+				layerRight -= step;
+				top += step;
+				right = layerRight;
+				y = top;
+			}
+		}
+		places.set(id, { x: Math.round(right - width - margin), y: Math.round(y - margin) });
+		y += height + gap;
+		widest = Math.max(widest, width);
+	}
+	return places;
+}
+
+/** Tidy on every screen: each note on the screen it's on. */
+export function tidyNotes(notes: Placed[], screens: Screen[]): Map<string, Place> {
+	if (screens.length === 0) return new Map();
+	const groups = new Map<Screen, Placed[]>();
+	for (const note of notes) {
+		const screen = screenOf(note.rect, screens);
+		groups.set(screen, [...(groups.get(screen) ?? []), note]);
+	}
+	return new Map([...groups].flatMap(([screen, group]) => [...tidyColumns(group, screen)]));
 }

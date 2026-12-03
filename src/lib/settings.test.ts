@@ -12,7 +12,7 @@ describe('readSettings', () => {
 	});
 
 	it('replaces values of the wrong kind', () => {
-		const raw = { theme: 'blue', noteFontSize: 15, noteBlur: 'yes', defaultLayer: 'middle' };
+		const raw = { theme: 'blue', noteFontSize: 15, defaultLayer: 'middle' };
 		expect(readSettings(raw)).toEqual(DEFAULT_SETTINGS);
 	});
 
@@ -32,6 +32,11 @@ describe('readSettings', () => {
 		expect(readSettings({}).surviveShowDesktop).toBe(true);
 		expect(readSettings({ surviveShowDesktop: false }).surviveShowDesktop).toBe(false);
 		expect(readSettings({ surviveShowDesktop: 0 }).surviveShowDesktop).toBe(true);
+	});
+
+	it('drops settings it no longer has, such as noteBlur (N-01)', () => {
+		expect(readSettings({ noteBlur: true })).not.toHaveProperty('noteBlur');
+		expect(DEFAULT_SETTINGS).not.toHaveProperty('noteBlur');
 	});
 
 	it('keeps welcomed only when it is a boolean', () => {

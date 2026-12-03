@@ -4,12 +4,16 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { innerWidth } from 'svelte/reactivity/window';
+	import { isTextField } from '#lib/browser-keys.ts';
+	import { dailyStatus, NO_DAILY, onDailyStatus, type DailyStatus } from '#lib/daily-backup.ts';
 	import { db } from '#lib/db.ts';
 	import {
 		compactRows,
 		filterNotes,
+		focusAfterRemoval,
 		isSort,
 		sidebarCollapsed,
+		placeNote,
 		sortNotes,
 		type Show,
 		type Sort,
@@ -22,12 +26,19 @@
 		emptyTrash,
 		restoreNote,
 		trashNote,
+		setPositions,
 		updateNote,
 		type Note,
 		type NoteChanges,
 		type NoteColor
 	} from '#lib/notes.ts';
-	import { closeNoteWindow, debounce, openNoteWindow, otherLayer } from '#lib/note-window.ts';
+	import {
+		closeNoteWindow,
+		debounce,
+		openNoteWindow,
+		otherLayer,
+		scheduleWake
+	} from '#lib/note-window.ts';
 	import { hotkeyWorks, keysOf } from '#lib/hotkey.ts';
 	import { switchKind, type KindSwitch } from '#lib/rows.ts';
 	import {
@@ -39,6 +50,7 @@
 		type Settings
 	} from '#lib/settings.ts';
 	import { announceChange, onNoteChanged } from '#lib/sync.ts';
+	import { onTextSizeKey } from '#lib/text-size.ts';
 	import { historyFor, type Snapshot } from '#lib/editor/history.ts';
 	import { installUpdate, onUpdateStatus, updateStatus, type UpdateStatus } from '#lib/updates.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -47,7 +59,7 @@
 	import ListMenu from '#lib/ui/ListMenu.svelte';
 	import NotePane from '#lib/ui/NotePane.svelte';
 	import type { CaretKeeper } from '#lib/editor/handle.ts';
-	import NoteRow from '#lib/ui/NoteRow.svelte';
+	import NoteList from '#lib/ui/NoteList.svelte';
 	import SearchInput from '#lib/ui/SearchInput.svelte';
 	import SettingsView from '#lib/ui/SettingsView.svelte';
 	import ShortcutsDialog from '#lib/ui/ShortcutsDialog.svelte';
@@ -66,6 +78,7 @@
 		void hotkeyWorks().then((works) => (hotkeyTaken = !works));
 	});
 	let update: UpdateStatus = $state({ state: 'unknown' });
+	let daily: DailyStatus = $state(NO_DAILY);
 	// Your own choice, remembered on this PC.
 	let collapsedByYou = $state(readCollapsed());
 	const width = $derived(innerWidth.current ?? 1040);
@@ -170,19 +183,38 @@
 
 	const saveContent = debounce(() => {
 		if (!draft) return;
-		const { id, content } = draft;
-		draft = null;
-		void persist(id, { content });
+		const saving = draft;
+		// Kept until it's written: a reload meanwhile could read the older row
+		// (A-09). Typing more makes a new draft, which stays.
+		return persist(saving.id, { content: saving.content }).finally(() => {
+			if (draft === saving) draft = null;
+		});
 	}, 300);
 
 	function select(note: Note) {
-		saveContent.flush();
+		void saveContent.flush();
 		selectedId = selectedId === note.id ? null : note.id;
 	}
 
 	function closePane() {
-		saveContent.flush();
+		void saveContent.flush();
 		selectedId = null;
+	}
+
+	// D-39: focus never drops to the top of the page. After the list changes,
+	// it goes to a row (found by its data-note-id), or to search if none is left.
+	async function focusRow(id: string | null) {
+		await tick();
+		const row = id && document.querySelector(`li[data-note-id="${CSS.escape(id)}"] > button`);
+		if (row instanceof HTMLElement) row.focus();
+		else search?.focus();
+	}
+
+	// The pane's × or Escape: back to the row that was open.
+	function closePaneToRow() {
+		const id = selectedId;
+		closePane();
+		void focusRow(id);
 	}
 
 	function showView(next: View) {
@@ -191,24 +223,19 @@
 		view = next;
 	}
 
+	// The sidebar's "Daily backup failed": its row in Settings says why. Focus
+	// scrolls it into view.
+	async function showDailyBackup() {
+		showView('settings');
+		await tick();
+		document.querySelector<HTMLElement>('[data-daily-backup]')?.focus();
+	}
+
 	// The tray's Settings item asks Rust for a view; Rust holds it until we take
-	// it. A note's "Show in Dashboard" asks for "note:<id>": Notes, with that
-	// note open in the pane.
+	// it.
 	async function takeView() {
 		const wanted = await invoke<string | null>('take_view');
 		if (wanted === 'notes' || wanted === 'trash' || wanted === 'settings') showView(wanted);
-		if (wanted?.startsWith('note:')) {
-			showView('notes');
-			show = 'all';
-			color = null;
-			query = '';
-			await load();
-			selectedId = wanted.slice('note:'.length);
-			await tick();
-			document
-				.querySelector('li > button[aria-pressed="true"]')
-				?.scrollIntoView({ block: 'nearest' });
-		}
 	}
 
 	async function changeSetting<K extends EditableSetting>(key: K, value: Settings[K]) {
@@ -284,6 +311,12 @@
 		await persist(selected.id, { color });
 	}
 
+	async function rename(title: string) {
+		if (!selected) return;
+		selected.title = title;
+		await persist(selected.id, { title });
+	}
+
 	async function setHideCompleted(hideCompleted: boolean) {
 		if (!selected) return;
 		selected.hideCompleted = hideCompleted;
@@ -310,7 +343,34 @@
 		await load();
 	}
 
+	// "Hide until…" (R-09), from the pane's More actions: hidden as the eye
+	// hides it, and Rust told when to bring it back.
+	async function hideUntil(note: Note, at: number) {
+		await updateNote(db, note.id, { visible: false, wakeAt: at });
+		await closeNoteWindow(note.id);
+		await announceChange(note.id);
+		await scheduleWake(at);
+		await load();
+	}
+
 	// An open note window follows when it hears the change.
+	// Your order (L-02): the new place on screen first, then saved. Only the
+	// Dashboard shows positions, so no other window needs telling.
+	async function move(id: string, to: number) {
+		const positions = placeNote(
+			notes,
+			rows.map((row) => row.id),
+			id,
+			to
+		);
+		if (positions.size === 0) return;
+		notes = notes.map((note) => {
+			const position = positions.get(note.id);
+			return position === undefined ? note : { ...note, position };
+		});
+		await setPositions(db, positions);
+	}
+
 	async function toggleLayer(note: Note) {
 		await updateNote(db, note.id, { layer: otherLayer(note.layer) });
 		await announceChange(note.id);
@@ -318,6 +378,10 @@
 	}
 
 	async function moveToTrash(note: Note) {
+		const next = focusAfterRemoval(
+			rows.map((row) => row.id),
+			note.id
+		);
 		const wasSelected = note.id === selectedId;
 		if (wasSelected) closePane();
 		await closeNoteWindow(note.id);
@@ -325,6 +389,7 @@
 		await announceChange(note.id);
 		await load();
 		trashed = { note, wasSelected, key: (trashed?.key ?? 0) + 1 };
+		await focusRow(next);
 	}
 
 	// Undo: the note comes back as it was, and so does its pane.
@@ -334,6 +399,17 @@
 		if (!target) return;
 		await restore(target.note);
 		if (target.wasSelected) selectedId = target.note.id;
+	}
+
+	// The Trash's Restore (its row or its pane): the note leaves the list.
+	async function restoreFromTrash(note: Note) {
+		const next = focusAfterRemoval(
+			rows.map((row) => row.id),
+			note.id
+		);
+		if (note.id === selectedId) closePane();
+		await restore(note);
+		await focusRow(next);
 	}
 
 	async function restore(note: Note) {
@@ -352,7 +428,12 @@
 		// Cleared first, so the dialog's close doesn't count as a cancel.
 		confirming = null;
 		if (!target) return;
+		let next: string | null = null;
 		if (target.kind === 'one') {
+			next = focusAfterRemoval(
+				rows.map((row) => row.id),
+				target.note.id
+			);
 			if (target.note.id === selectedId) closePane();
 			await deleteForever(db, target.note.id);
 		} else {
@@ -361,14 +442,12 @@
 		}
 		await announceChange('all');
 		await load();
-	}
-
-	function isTextField(target: EventTarget | null): boolean {
-		return target instanceof HTMLElement && target.matches('input, textarea, [contenteditable]');
+		await focusRow(next);
 	}
 
 	// event.code, so the keys work with Caps Lock on and on any layout.
 	function onkeydown(event: KeyboardEvent) {
+		if (onTextSizeKey(event)) return;
 		const ctrlOnly = event.ctrlKey && !event.altKey && !event.shiftKey;
 		if (ctrlOnly && event.code === 'KeyF') {
 			event.preventDefault();
@@ -391,9 +470,23 @@
 			shortcutsOpen = true;
 		} else if (event.key === 'Escape' && selectedId && !confirming && !shortcutsOpen) {
 			// With a dialog open, Escape only closes the dialog.
-			closePane();
+			closePaneToRow();
 		}
 	}
+
+	// "Just now" becomes "1 min ago" without a reload, and "today" stays today
+	// while the Dashboard is left open (D-27). Skipped while it's hidden.
+	onMount(() => {
+		const tickNow = () => {
+			if (!document.hidden) now = Date.now();
+		};
+		const clock = setInterval(tickNow, 60_000);
+		window.addEventListener('focus', tickNow);
+		return () => {
+			clearInterval(clock);
+			window.removeEventListener('focus', tickNow);
+		};
+	});
 
 	onMount(() => {
 		const slowTimer = setTimeout(() => (slow = true), 150);
@@ -404,11 +497,16 @@
 		void loadSettings().then((saved) => (settings = saved));
 		void takeView().finally(() => (viewKnown = true));
 		void updateStatus().then((status) => (update = status));
+		void dailyStatus().then((status) => (daily = status));
 		const stops = [
 			onSettingsChanged((changes) => Object.assign(settings, changes)),
 			onUpdateStatus((status) => (update = status)),
+			onDailyStatus((status) => (daily = status)),
 			// Quit and Restart to update: save what's typed in the pane first.
-			listen('app:before-exit', () => saveContent.flush()),
+			// Rust waits for every window's answer, up to 2 s (C-15).
+			listen<number>('app:before-exit', ({ payload }) => {
+				void saveContent.flush().finally(() => void invoke('exit_saved', { id: payload }));
+			}),
 			listen('dashboard:view', () => void takeView()),
 			onNoteChanged((id) => {
 				// Another window changed something: refresh the list, and the pane
@@ -419,12 +517,12 @@
 			}),
 			appWindow.onFocusChanged(({ payload }) => {
 				// Never hold unsaved text while another window might edit the note.
-				if (!payload) saveContent.flush();
+				if (!payload) void saveContent.flush();
 			})
 		];
 		return () => {
 			clearTimeout(slowTimer);
-			saveContent.flush();
+			void saveContent.flush();
 			for (const stop of stops) void stop.then((unlisten) => unlisten());
 		};
 	});
@@ -441,10 +539,12 @@
 		hotkey={settings.hotkey}
 		hotkeyWorks={!hotkeyTaken}
 		{update}
+		backupFailed={daily.problem !== null}
 		onview={showView}
 		ontoggle={toggleSidebar}
 		onnew={() => void invoke('create_note')}
 		onupdate={() => void installUpdate()}
+		onbackup={() => void showDailyBackup()}
 		onhelp={() => (shortcutsOpen = true)} />
 	<main class="mr-3 mb-3 flex min-w-0 flex-1 gap-3 pt-3">
 		{#if !viewKnown}
@@ -453,6 +553,7 @@
 			<SettingsView
 				{settings}
 				{update}
+				{daily}
 				onupdate={() => void installUpdate()}
 				oncheck={(status: UpdateStatus) => (update = status)}
 				onshortcuts={() => (shortcutsOpen = true)}
@@ -502,23 +603,21 @@
 						</ul>
 					{/if}
 				{:else if rows.length > 0}
-					<ul class="scrollbar-app min-h-0 flex-1 overflow-auto">
-						{#each rows as note (note.id)}
-							<NoteRow
-								{note}
-								{compact}
-								{now}
-								selected={note.id === selectedId}
-								inTrash={view === 'trash'}
-								onselect={() => select(note)}
-								onshow={() => void bringToFront(note)}
-								onvisible={() => void toggleVisible(note)}
-								onlayer={() => void toggleLayer(note)}
-								ontrash={() => void moveToTrash(note)}
-								onrestore={() => void restore(note)}
-								ondelete={() => (confirming = { kind: 'one', note })} />
-						{/each}
-					</ul>
+					<NoteList
+						{rows}
+						{selectedId}
+						{compact}
+						{now}
+						inTrash={view === 'trash'}
+						reorderable={view === 'notes' && sort === 'position'}
+						onselect={select}
+						onshow={(note: Note) => void bringToFront(note)}
+						onvisible={(note: Note) => void toggleVisible(note)}
+						onlayer={(note: Note) => void toggleLayer(note)}
+						ontrash={(note: Note) => void moveToTrash(note)}
+						onrestore={(note: Note) => void restoreFromTrash(note)}
+						ondelete={(note: Note) => (confirming = { kind: 'one', note })}
+						onmove={(id: string, to: number) => void move(id, to)} />
 				{:else}
 					<p class="m-auto flex items-center gap-1.5 px-6 text-center type-body text-ink-muted">
 						{#if query.trim()}
@@ -556,11 +655,18 @@
 					onrestore={(snapshot: Snapshot) => void restoreStep(snapshot)}
 					ontogglekind={() => void toggleKind()}
 					onpickcolor={(color: NoteColor) => void pickColor(color)}
+					onrename={(title: string) => void rename(title)}
 					onhidecompleted={(hide: boolean) => void setHideCompleted(hide)}
 					onfront={() => {
 						if (selected) void bringToFront(selected);
 					}}
-					onclose={closePane} />
+					onhideuntil={(at: number) => {
+						if (selected) void hideUntil(selected, at);
+					}}
+					onclose={closePaneToRow}
+					onuntrash={() => {
+						if (selected) void restoreFromTrash(selected);
+					}} />
 			{/if}
 		{/if}
 	</main>
