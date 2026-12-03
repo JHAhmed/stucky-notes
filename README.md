@@ -9,6 +9,8 @@ Website: [stucky.wurks.studio](https://stucky.wurks.studio)
 ## Features
 
 - Text notes and checklists with one level of sub-tasks, clickable links and six paper colours
+- Short titles, and "Hide until…" a time, when the note comes back in front
+- Notes snap to each other and the screen's edge, and "Tidy notes" lines them up
 - Undo and redo for every edit in a note, and checklists that can hide their ticked items
 - Each note is its own window: pin it on top, or keep it on the desktop, where it stays through Win+D
 - Ctrl+Alt+N opens a new note under the mouse cursor, from any app
