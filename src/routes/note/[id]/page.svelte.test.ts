@@ -436,3 +436,125 @@ describe('note page: Ctrl+Z in the title', () => {
 		await expect.element(field()).toHaveValue('Shop');
 	});
 });
+
+/** Waits out the delayed saves of the test before, so they don't count here. */
+async function quiet() {
+	await new Promise((resolve) => setTimeout(resolve, 450));
+	fake.updateNote.mockClear();
+}
+
+// A-09: the other window's change is read from the database, which takes a
+// moment. What you type meanwhile mustn't be replaced by the older row.
+describe('note page: a reload while you type', () => {
+	const row = () => document.querySelector<HTMLElement>('[data-row-id]')!;
+
+	async function type(text: string) {
+		await userEvent.click(row());
+		await userEvent.keyboard(`{End}${text}`);
+	}
+
+	it('keeps text typed while the row is being read', async () => {
+		await open(savedNote());
+		let read: (note: Note) => void = () => {};
+		fake.getNote.mockReturnValue(new Promise<Note>((resolve) => (read = resolve)));
+		fake.noteChanged?.('all');
+		await type(' and eggs');
+		read(savedNote({ color: 'mint' }));
+		await settle();
+		expect(row().textContent).toBe('Milk and eggs');
+	});
+
+	it('keeps text whose save is still on its way', async () => {
+		await quiet();
+		await open(savedNote());
+		let saved = () => {};
+		fake.updateNote.mockReturnValue(new Promise<void>((resolve) => (saved = resolve)));
+		await type(' and eggs');
+		await vi.waitFor(() => expect(fake.updateNote).toHaveBeenCalled());
+		// The row from before that save.
+		fake.getNote.mockResolvedValue(savedNote());
+		fake.noteChanged?.('all');
+		await settle();
+		expect(row().textContent).toBe('Milk and eggs');
+		saved();
+	});
+});
+
+describe('note page: hiding', () => {
+	const field = () => page.getByRole('textbox', { name: 'Title' });
+	const press = (code: string) =>
+		document.activeElement!.dispatchEvent(
+			new KeyboardEvent('keydown', { code, ctrlKey: true, bubbles: true, cancelable: true })
+		);
+
+	async function retitle() {
+		await open(savedNote({ title: 'Shop' }));
+		await userEvent.dblClick(page.getByText('Shop', { exact: true }));
+		await userEvent.fill(field(), 'Groceries');
+	}
+
+	// A-10: the window went before the field lost focus, so nothing saved it.
+	it('keeps a title you were still typing, with Ctrl+W', async () => {
+		await retitle();
+		press('KeyW');
+		await vi.waitFor(() => expect(fake.window.destroy).toHaveBeenCalled());
+		expect(fake.updateNote).toHaveBeenCalledWith({}, 'n1', { title: 'Groceries' });
+	});
+
+	it('waits for that title to be saved, and so does Quit', async () => {
+		fake.invoke.mockResolvedValue(undefined);
+		await retitle();
+		let saved = () => {};
+		fake.updateNote.mockReturnValueOnce(new Promise<void>((resolve) => (saved = resolve)));
+		await fire('event', 'app:before-exit', 7);
+		expect(fake.updateNote).toHaveBeenCalledWith({}, 'n1', { title: 'Groceries' });
+		press('KeyW');
+		await settle();
+		expect(fake.invoke).not.toHaveBeenCalledWith('exit_saved', { id: 7 });
+		expect(fake.window.destroy).not.toHaveBeenCalled();
+		saved();
+		await settle();
+		expect(fake.invoke).toHaveBeenCalledWith('exit_saved', { id: 7 });
+		expect(fake.window.destroy).toHaveBeenCalled();
+	});
+
+	// A-11: a move is saved 400ms after it ends.
+	it.each(['Hide note', 'Move to Trash'])('%s keeps a move made just before', async (name) => {
+		fake.window.focused = true;
+		await open(savedNote());
+		if (name !== 'Hide note') {
+			await userEvent.click(page.getByRole('button', { name: 'More actions' }));
+		}
+		const button = page.getByRole('button', { name }).element() as HTMLElement;
+		fake.window.position = { x: 500, y: 400 };
+		for (const handler of fake.windowHandlers.moved ?? []) handler({ payload: null });
+		button.click();
+		await vi.waitFor(() => expect(fake.window.destroy).toHaveBeenCalled());
+		expect(fake.updateNote).toHaveBeenCalledWith(
+			{},
+			'n1',
+			expect.objectContaining({ x: 500, y: 400, homeX: 500, homeY: 400 })
+		);
+	});
+});
+
+// A-12: a reload that moved nothing still marked the next move as the app's.
+describe('note page: your move after a reload', () => {
+	it('becomes its home, though the reload found it in place already', async () => {
+		await quiet();
+		fake.window.focused = true;
+		await open(savedNote());
+		// Another place in the row, but the same home, where the window is.
+		fake.getNote.mockResolvedValue(savedNote({ x: 310 }));
+		fake.noteChanged?.('all');
+		await settle();
+		fake.window.position = { x: 500, y: 400 };
+		await fire('window', 'moved');
+		await vi.waitFor(() => expect(fake.updateNote).toHaveBeenCalled());
+		expect(fake.updateNote).toHaveBeenCalledWith(
+			{},
+			'n1',
+			expect.objectContaining({ homeX: 500, homeY: 400 })
+		);
+	});
+});

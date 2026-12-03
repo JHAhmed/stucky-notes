@@ -106,6 +106,32 @@ describe('debounce', () => {
 		expect(done).toBe(true);
 	});
 
+	// A-09: a save on its way isn't saved yet.
+	it('counts a call that is still running', async () => {
+		vi.useFakeTimers();
+		let finish = () => {};
+		const write = new Promise<void>((resolve) => (finish = resolve));
+		const later = debounce(() => write, 400);
+
+		later();
+		vi.advanceTimersByTime(400);
+		expect(later.pending()).toBe(true);
+		let done = false;
+		const flushed = later.flush().then(() => (done = true));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(done).toBe(false);
+		finish();
+		await flushed;
+		expect(later.pending()).toBe(false);
+	});
+
+	it('is done with a call that failed, and hands its error to flush', async () => {
+		const later = debounce(() => Promise.reject(new Error('locked')), 400);
+		later();
+		await expect(later.flush()).rejects.toThrow('locked');
+		expect(later.pending()).toBe(false);
+	});
+
 	it('flush with nothing waiting resolves at once', async () => {
 		const later = debounce(() => {}, 400);
 		await expect(later.flush()).resolves.toBeUndefined();

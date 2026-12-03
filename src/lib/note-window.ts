@@ -27,35 +27,43 @@ export function otherLayer(layer: NoteLayer): NoteLayer {
 }
 
 export type Debounced = (() => void) & {
-	/** Runs a waiting call now. Resolves when it's done, at once if none was waiting. */
+	/** Runs a waiting call now. Resolves when every call is done, at once if there's none. */
 	flush(): Promise<void>;
+	/** Drops a waiting call. One already running carries on. */
 	cancel(): void;
+	/** A call is waiting, or still running: a save on its way isn't saved yet (A-09). */
 	pending(): boolean;
 };
 
 /** Calls fn once the calls stop for ms. fn may return a promise (a save), which flush hands back. */
 export function debounce(fn: () => void | Promise<void>, ms: number): Debounced {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	const running = new Set<Promise<void>>();
 	const run = () => {
 		timer = undefined;
-		return Promise.resolve(fn());
+		const result = fn();
+		if (!result) return;
+		const call: Promise<void> = result.finally(() => running.delete(call));
+		running.add(call);
 	};
 	const later = () => {
 		clearTimeout(timer);
-		timer = setTimeout(() => void run(), ms);
+		timer = setTimeout(run, ms);
 	};
 	return Object.assign(later, {
-		flush() {
-			if (timer === undefined) return Promise.resolve();
-			clearTimeout(timer);
-			return run();
+		async flush() {
+			if (timer !== undefined) {
+				clearTimeout(timer);
+				run();
+			}
+			await Promise.all(running);
 		},
 		cancel() {
 			clearTimeout(timer);
 			timer = undefined;
 		},
 		pending() {
-			return timer !== undefined;
+			return timer !== undefined || running.size > 0;
 		}
 	});
 }

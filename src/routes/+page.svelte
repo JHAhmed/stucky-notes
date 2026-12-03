@@ -183,9 +183,12 @@
 
 	const saveContent = debounce(() => {
 		if (!draft) return;
-		const { id, content } = draft;
-		draft = null;
-		return persist(id, { content });
+		const saving = draft;
+		// Kept until it's written: a reload meanwhile could read the older row
+		// (A-09). Typing more makes a new draft, which stays.
+		return persist(saving.id, { content: saving.content }).finally(() => {
+			if (draft === saving) draft = null;
+		});
 	}, 300);
 
 	function select(note: Note) {
