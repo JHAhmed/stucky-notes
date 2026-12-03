@@ -4,6 +4,7 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { innerWidth } from 'svelte/reactivity/window';
+	import { isTextField } from '#lib/browser-keys.ts';
 	import { dailyStatus, NO_DAILY, onDailyStatus, type DailyStatus } from '#lib/daily-backup.ts';
 	import { db } from '#lib/db.ts';
 	import {
@@ -439,10 +440,6 @@
 		await announceChange('all');
 		await load();
 		await focusRow(next);
-	}
-
-	function isTextField(target: EventTarget | null): boolean {
-		return target instanceof HTMLElement && target.matches('input, textarea, [contenteditable]');
 	}
 
 	// event.code, so the keys work with Caps Lock on and on any layout.

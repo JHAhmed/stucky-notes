@@ -478,6 +478,9 @@
 		if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
 			// The browser's own undo (a menu, not the keys, which keydown takes).
 			event.preventDefault();
+			// Chromium has one undo list for the whole page: Ctrl+Z in a title or
+			// the search with nothing left to undo comes here instead (A-08).
+			if (document.activeElement !== event.currentTarget) return;
 			step(event.inputType === 'historyRedo', { index: i, offset: start });
 			return;
 		}

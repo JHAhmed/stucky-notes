@@ -103,6 +103,19 @@ describe('NotePane title', () => {
 		await expect.element(field()).toHaveFocus();
 	});
 
+	// A-08: it undid the note's text.
+	it('leaves the note’s text alone on Ctrl+Z', async () => {
+		const pane = { ...props(false), note: { ...note, deletedAt: null, title: 'Groceries' } };
+		await render(NotePane, pane);
+		const row = document.querySelector<HTMLElement>('[data-row-id]')!;
+		await userEvent.click(row);
+		await userEvent.keyboard('{End} and eggs');
+		await userEvent.dblClick(page.getByText('Groceries'));
+		await userEvent.keyboard('{Control>}z{/Control}{Control>}z{/Control}');
+		expect(row.textContent).toBe('Buy milk and eggs');
+		expect(pane.onrestore).not.toHaveBeenCalled();
+	});
+
 	it('shows the title of a note in the Trash, but won’t rename it', async () => {
 		await render(NotePane, { ...props(true), note: { ...note, title: 'Groceries' } });
 		await userEvent.dblClick(page.getByText('Groceries'));
